@@ -66,3 +66,14 @@ button:focus-visible {
     background-color: #f9f9f9;
   }
 }
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+   font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  background: #f3f4f6;
+}a {
+  color: inherit;
+}
