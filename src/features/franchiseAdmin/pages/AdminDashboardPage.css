@@ -1,18 +1,4 @@
-.admin-page {
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: 1.5rem;
-  color: #111827;
-}
-
-.admin-page__header h1 {
-  margin: 0;
-}
-
-.admin-page__header p {
-  margin-top: 0.4rem;
-  color: #6b7280;
-}
+@import './AdminShared.css';
 
 .stats-grid {
   display: grid;
@@ -27,52 +13,42 @@
   gap: 1rem;
 }
 
-.panel {
-  background: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  padding: 1rem;
-}
-
 .panel h2 {
+  position: relative;
   margin-top: 0;
   margin-bottom: 1rem;
-  font-size: 1.1rem;
+  font-size: 1.15rem;
+  letter-spacing: -0.02em;
 }
 
 .revenue-bars {
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
+  gap: 1rem;
+}
+
+.revenue-bars__item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
 }
 
 .revenue-bars__label-row {
   display: flex;
   justify-content: space-between;
-  margin-bottom: 0.35rem;
+  align-items: center;
+  gap: 0.75rem;
 }
 
-.revenue-bars__track {
-  height: 10px;
-  background: #e5e7eb;
-  border-radius: 999px;
-  overflow: hidden;
+.top-store-list span {
+  color: var(--nike-white);
 }
 
-.revenue-bars__fill {
-  height: 100%;
-  background: linear-gradient(90deg, #2563eb, #1d4ed8);
-}
-
-.top-store-list {
-  margin: 0;
-  padding-left: 1.2rem;
-}
-
-.top-store-list li {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 0.75rem;
+.top-store-list strong {
+  color: #ff9d52;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
 }
 
 @media (max-width: 900px) {
@@ -81,6 +57,12 @@
   }
 
   .admin-section-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .stats-grid {
     grid-template-columns: 1fr;
   }
 }

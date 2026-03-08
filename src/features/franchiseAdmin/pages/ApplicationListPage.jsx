@@ -47,26 +47,30 @@ const ApplicationListPage = () => {
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
 
+  const normalizedSearch = search.trim().toLowerCase();
+
   const data = useMemo(() => {
     return mockApplications.filter((item) => {
+      const fullName = item.fullName.toLowerCase();
+      const email = item.email.toLowerCase();
       const matchStatus = status === 'All' || item.status === status;
       const matchRegion = region === 'All' || item.region === region;
-      const keyword = search.trim().toLowerCase();
       const matchSearch =
-        !keyword ||
-        item.fullName.toLowerCase().includes(keyword) ||
-        item.email.toLowerCase().includes(keyword);
+        !normalizedSearch ||
+        fullName.includes(normalizedSearch) ||
+        email.includes(normalizedSearch);
       const matchFrom = !fromDate || item.submittedAt >= fromDate;
       const matchTo = !toDate || item.submittedAt <= toDate;
 
       return matchStatus && matchRegion && matchSearch && matchFrom && matchTo;
     });
-  }, [status, region, search, fromDate, toDate]);
+  }, [status, region, normalizedSearch, fromDate, toDate]);
 
   return (
     <section className="admin-page">
       <header className="admin-page__header">
         <h1>Danh sách hồ sơ đăng ký Franchisee</h1>
+        <p>Quản lý hồ sơ theo trạng thái, khu vực và thời gian nộp.</p>
       </header>
 
       <AdminMenu />
@@ -121,7 +125,11 @@ const ApplicationListPage = () => {
           </thead>
           <tbody>
             {data.map((item) => (
-              <tr key={item.id} onClick={() => navigate(`/admin/applications/${item.id}`)}>
+              <tr
+                key={item.id}
+                className="application-table__row"
+                onClick={() => navigate(`/admin/applications/${item.id}`)}
+              >
                 <td>{item.fullName}</td>
                 <td>{item.email}</td>
                 <td>{item.region}</td>
