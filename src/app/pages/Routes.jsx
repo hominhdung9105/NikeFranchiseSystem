@@ -1,14 +1,11 @@
-import { Navigate, Route, Routes } from "react-router-dom";
-import NotFound from "@/shared/pages/NotFound.jsx";
-import {HomePage} from "@/features/home";
-
-
+import React from 'react';
+import { Routes, Route } from 'react-router-dom';
+import HomePage from '../../features/home/pages/HomePage';
 
 const AppRoutes = () => {
   return (
-    <Routes> 
+    <Routes>
       <Route path="/" element={<HomePage />} />
-      <Route path="*" element={<NotFound />} />
     </Routes>
   );
 };

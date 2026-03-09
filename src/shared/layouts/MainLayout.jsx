@@ -1,16 +1,14 @@
-import Header from '@/components/organisms/Header';
-import Footer from '@/components/organisms/Footer';
-import { Outlet } from 'react-router-dom';
+import React from 'react';
+import Header from '../components/organisms/Header';
+import Footer from '../components/organisms/Footer';
 
-const MainLayout = () => {
+const MainLayout = ({ children }) => {
   return (
-    <>
+    <div>
       <Header />
-      <main>
-        <Outlet />
-      </main>
+      <main>{children}</main>
       <Footer />
-    </>
+    </div>
   );
 };
 
