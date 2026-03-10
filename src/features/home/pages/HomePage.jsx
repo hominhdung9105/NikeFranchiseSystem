@@ -11,9 +11,16 @@ import SectionDivider from '../components/SectionDivider';
 import FallingShoes from '../components/FallingShoes';
 import { useState } from 'react';
 import FranchiseModal from '../components/FranchiseModal.jsx';
+import FranchiseSuccess from '../components/FranchiseSuccess.jsx';
 
 const HomePage = () => {
   const [modalOpen, setModalOpen] = useState(false);
+  const [successOpen, setSuccessOpen] = useState(false);
+  const [applicationId, setApplicationId] = useState('');
+  const handleSubmitSuccess = (id) => {
+    setApplicationId(id);
+    setSuccessOpen(true);
+  };
   return (
     <MainLayout onJoinClick={() => setModalOpen(true)}>
       <FallingShoes />
@@ -29,7 +36,8 @@ const HomePage = () => {
       <SectionDivider />
       <SuccessStories />
       <CTASection onApplyClick={() => setModalOpen(true)} />
-      <FranchiseModal isOpen={modalOpen} onClose={() => setModalOpen(false)} />
+      <FranchiseModal isOpen={modalOpen} onClose={() => setModalOpen(false)} onSuccess={handleSubmitSuccess} />
+      <FranchiseSuccess isOpen={successOpen} onClose={() => setSuccessOpen(false)} applicationId={applicationId} />
     </MainLayout>
   );
 };

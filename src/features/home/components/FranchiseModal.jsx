@@ -6,7 +6,7 @@ const PROVINCES = [
   'Nghe An', 'Ha Tinh', 'Hue', 'Quang Nam', 'Binh Dinh',
   'Lam Dong', 'Ba Ria - Vung Tau', 'Long An', 'Tien Giang', 'An Giang',
 ];
-const FranchiseModal = ({ isOpen, onClose }) => {
+const FranchiseModal = ({ isOpen, onClose, onSuccess }) => {
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
@@ -23,12 +23,14 @@ const FranchiseModal = ({ isOpen, onClose }) => {
   };
   const handleSubmit = (e) => {
     e.preventDefault();
+    const id = 'NKF-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).substring(2, 6).toUpperCase();
     console.log('Franchise application submitted:', formData);
-    onClose();
     setFormData({
       fullName: '', email: '', phone: '', idNumber: '',
       address: '', experience: '', investmentCapital: '', preferredLocation: '',
     });
+    onClose();
+    if (onSuccess) onSuccess(id);
   };
   if (!isOpen) return null;
   return (
