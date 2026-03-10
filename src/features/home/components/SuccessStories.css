@@ -48,13 +48,12 @@
   position: relative;
   max-width: 700px;
   margin: 0 auto;
-  min-height: 320px;
+  min-height: 340px; 
 }
 
 .stories__card {
   position: absolute;
   inset: 0;
-  bottom: 60px;
   opacity: 0;
   transform: translateX(60px) scale(0.95);
   transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
@@ -72,6 +71,7 @@
   border: 1px solid var(--color-gray-200);
   border-radius: 20px;
   padding: 40px;
+  padding-bottom: 40px; 
   box-shadow: var(--shadow-md);
   height: 100%;
   overflow: hidden;
@@ -165,7 +165,7 @@
 /* Controls */
 .stories__controls {
   position: absolute;
-  bottom: 0;
+  bottom: -40px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
