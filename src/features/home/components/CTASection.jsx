@@ -3,7 +3,7 @@ import Button from '../../../shared/components/atoms/Button';
 import useScrollReveal from '../../../shared/hooks/useScrollReveal';
 import './CTASection.css';
 
-const CTASection = () => {
+const CTASection = ({ onApplyClick }) => {
   const [ref, isVisible] = useScrollReveal();
 
   return (
@@ -29,7 +29,7 @@ const CTASection = () => {
               <span>Proven business model</span>
             </div>
           </div>
-          <Button variant="accent" size="lg" className="btn-animate">Apply for Franchise</Button>
+          <Button variant="accent" size="lg" className="btn-animate" onClick={onApplyClick}>Apply for Franchise</Button>
         </div>
       </div>
     </section>
