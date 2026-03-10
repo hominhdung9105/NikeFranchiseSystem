@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import Button from '../atoms/Button';
 import './Header.css';
 
-const Header = () => {
+const Header = ({ onJoinClick }) => {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -40,7 +40,7 @@ const Header = () => {
           <Button variant="accent" size="sm" className="btn-animate">
             Sign in
           </Button>
-          <Button variant="accent" size="sm" className="btn-animate">
+         <Button variant="accent" size="sm" className="btn-animate" onClick={onJoinClick}>
             Join now
           </Button>
         </div>

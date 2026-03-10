@@ -2,10 +2,10 @@ import React from 'react';
 import Header from '../components/organisms/Header';
 import Footer from '../components/organisms/Footer';
 
-const MainLayout = ({ children }) => {
+const MainLayout = ({ children, onJoinClick }) => {
   return (
     <div>
-      <Header />
+      <Header onJoinClick={onJoinClick} />
       <main>{children}</main>
       <Footer />
     </div>
