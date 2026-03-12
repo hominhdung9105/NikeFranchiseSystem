@@ -1,6 +1,6 @@
 import React from 'react';
 import './FranchiseSuccess.css';
-const FranchiseSuccess = ({ isOpen, onClose, applicationId }) => {
+const FranchiseSuccess = ({ isOpen, onClose, applicationCode, applicationStatus }) => {
     if (!isOpen) return null;
     return (
         <div className="franchise-overlay" onClick={onClose}>
@@ -49,11 +49,11 @@ const FranchiseSuccess = ({ isOpen, onClose, applicationId }) => {
                     <div className="franchise-success__status-card">
                         <div className="franchise-success__status-row">
                             <span className="franchise-success__status-label">Current Status</span>
-                            <span className="franchise-success__status-badge">PENDING</span>
+                            <span className="franchise-success__status-badge">{applicationStatus || 'PENDING'}</span>
                         </div>
                         <div className="franchise-success__status-row">
-                            <span className="franchise-success__status-label">Application ID</span>
-                            <span className="franchise-success__status-id">{applicationId}</span>
+                            <span className="franchise-success__status-label">Application Code</span>
+                            <span className="franchise-success__status-id">{applicationCode}</span>
                         </div>
                     </div>
                     <div className="franchise-success__info-box">
@@ -63,7 +63,7 @@ const FranchiseSuccess = ({ isOpen, onClose, applicationId }) => {
                         </div>
                         <div className="franchise-success__info-box-item">
                             <span className="franchise-success__info-box-icon">📋</span>
-                            <span>Save your Application ID for future reference</span>
+                            <span>Save your Application Code for future reference</span>
                         </div>
                         <div className="franchise-success__info-box-item">
                             <span className="franchise-success__info-box-icon">⚠️</span>

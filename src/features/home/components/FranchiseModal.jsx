@@ -57,7 +57,8 @@ const FranchiseModal = ({ isOpen, onClose, onSuccess }) => {
         {
           method: "POST",
           headers: {
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
+            "ngrok-skip-browser-warning": "true"
           },
           body: JSON.stringify(payload)
         }
@@ -67,15 +68,12 @@ const FranchiseModal = ({ isOpen, onClose, onSuccess }) => {
 
       console.log("API response:", result);
 
-      if (!response.ok) {
+      if (!response.ok || !result?.succeeded) {
         throw new Error("Failed to submit application");
       }
 
-      const id =
-        "NKF-" +
-        Date.now().toString(36).toUpperCase() +
-        "-" +
-        Math.random().toString(36).substring(2, 6).toUpperCase();
+      const applicationCode = result?.data?.code || "";
+      const applicationStatus = result?.data?.status || "";
 
       alert("Application submitted successfully!");
 
@@ -92,7 +90,12 @@ const FranchiseModal = ({ isOpen, onClose, onSuccess }) => {
 
       onClose();
 
-      if (onSuccess) onSuccess(id);
+      if (onSuccess) {
+        onSuccess({
+          code: applicationCode,
+          status: applicationStatus
+        });
+      }
 
     } catch (error) {
 
