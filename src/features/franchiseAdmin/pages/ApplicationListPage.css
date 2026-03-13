@@ -1,0 +1,33 @@
+.application-table {
+  width: 100%;
+  min-width: 760px;
+}
+
+.application-table thead th {
+  text-align: left;
+  padding: 18px 20px;
+  color: var(--brand-2);
+  font-weight: 700;
+  font-size: 1.05rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.application-table tbody td {
+  padding: 18px 20px;
+  color: var(--text-primary);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  vertical-align: middle;
+}
+
+.application-table__row {
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.application-table__row:hover {
+  background: rgba(255, 140, 26, 0.06);
+}
+
+.application-table tbody tr:last-child td {
+  border-bottom: none;
+}

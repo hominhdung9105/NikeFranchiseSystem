@@ -11,13 +11,23 @@ import SectionDivider from '../components/SectionDivider';
 import FallingShoes from '../components/FallingShoes';
 import { useState } from 'react';
 import FranchiseModal from '../components/FranchiseModal.jsx';
+import FranchiseSuccess from '../components/FranchiseSuccess.jsx';
 
 const HomePage = () => {
   const [modalOpen, setModalOpen] = useState(false);
+  const [successOpen, setSuccessOpen] = useState(false);
+  const [applicationCode, setApplicationCode] = useState('');
+  const [applicationStatus, setApplicationStatus] = useState('');
+
+  const handleSubmitSuccess = (applicationData) => {
+    setApplicationCode(applicationData?.code || '');
+    setApplicationStatus(applicationData?.status || '');
+    setSuccessOpen(true);
+  };
   return (
     <MainLayout onJoinClick={() => setModalOpen(true)}>
       <FallingShoes />
-      <HeroBanner />
+      <HeroBanner onApplyClick={() => setModalOpen(true)} />
       <SectionDivider />
       <BrandStory />
       <SectionDivider variant="accent" />
@@ -29,7 +39,13 @@ const HomePage = () => {
       <SectionDivider />
       <SuccessStories />
       <CTASection onApplyClick={() => setModalOpen(true)} />
-      <FranchiseModal isOpen={modalOpen} onClose={() => setModalOpen(false)} />
+      <FranchiseModal isOpen={modalOpen} onClose={() => setModalOpen(false)} onSuccess={handleSubmitSuccess} />
+      <FranchiseSuccess
+        isOpen={successOpen}
+        onClose={() => setSuccessOpen(false)}
+        applicationCode={applicationCode}
+        applicationStatus={applicationStatus}
+      />
     </MainLayout>
   );
 };
