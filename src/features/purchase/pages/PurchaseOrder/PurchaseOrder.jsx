@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { toast } from 'sonner';
 import './PurchaseOrder.css';
 
 const mockCatalog = [
@@ -46,10 +47,10 @@ export default function PurchaseOrder() {
 
     const handleSubmitPO = () => {
         if (selectedItems.length === 0) {
-            alert("Vui lòng chọn ít nhất một sản phẩm!");
+            toast.warning("Vui lòng chọn ít nhất một sản phẩm!");
             return;
         }
-        alert("PO đã được gửi lên HQ! (Mock success)");
+        toast.success("PO đã được gửi lên HQ!");
         setSelectedItems([]);
         setShowCreateModal(false);
     };

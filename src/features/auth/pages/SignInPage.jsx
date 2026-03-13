@@ -71,6 +71,8 @@ const SignInPage = () => {
         navigate('/franchisee/dashboard');
       } else if (role === 'Manager') {
         navigate('/manager/stores');
+      } else if (role === 'Consultant') {
+        navigate('/consultant/dashboard');
       } else {
         navigate('/');
       }
