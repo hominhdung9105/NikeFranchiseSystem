@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import { getContractFileUrl } from "../../api/contractApi";
+import { getContractFileUrl, submitSignedContract } from "../../api/contractApi";
+import { Document, Page } from "react-pdf";
 import "./ContractViewPage.css";
 
 const ContractViewPage = () => {
@@ -9,6 +10,12 @@ const ContractViewPage = () => {
   const [pdfUrl, setPdfUrl] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [submitLoading, setSubmitLoading] = useState(false);
+  const [submitSuccess, setSubmitSuccess] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     if (!contractId) {
@@ -32,6 +39,38 @@ const ContractViewPage = () => {
 
     load();
   }, [contractId]);
+
+  const handleFileChange = (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+    if (file.type !== "application/pdf") {
+      setSubmitError("Only PDF files are accepted.");
+      setSelectedFile(null);
+      return;
+    }
+    setSelectedFile(file);
+    setSubmitError("");
+    setSubmitSuccess(false);
+  };
+
+  const handleSubmit = async () => {
+    if (!selectedFile) {
+      setSubmitError("Please select a signed PDF file first.");
+      return;
+    }
+    try {
+      setSubmitLoading(true);
+      setSubmitError("");
+      await submitSignedContract(contractId, selectedFile);
+      setSubmitSuccess(true);
+      setSelectedFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    } catch (err) {
+      setSubmitError(err.message || "Submission failed.");
+    } finally {
+      setSubmitLoading(false);
+    }
+  };
 
   return (
     <div className="contract-view">
@@ -69,12 +108,54 @@ const ContractViewPage = () => {
                 ↓ Open in new tab
               </a>
             </div>
+
             <iframe
               className="contract-view__iframe"
               src={pdfUrl}
               title="Franchise Contract PDF"
               allowFullScreen
             />
+
+            <div className="contract-view__submit-section">
+              <h2 className="contract-view__submit-title">Submit Signed Contract</h2>
+              <p className="contract-view__submit-hint">
+                Download the contract, sign it, then upload the signed PDF below.
+              </p>
+
+              <div className="contract-view__file-row">
+                <label className="contract-view__file-label" htmlFor="signedPdfInput">
+                  {selectedFile ? selectedFile.name : "Choose signed PDF…"}
+                </label>
+                <input
+                  id="signedPdfInput"
+                  ref={fileInputRef}
+                  type="file"
+                  accept="application/pdf"
+                  className="contract-view__file-input"
+                  onChange={handleFileChange}
+                />
+
+                <button
+                  type="button"
+                  className="contract-view__submit-btn"
+                  onClick={handleSubmit}
+                  disabled={submitLoading || !selectedFile}
+                >
+                  {submitLoading ? "Uploading…" : "Save & Submit"}
+                </button>
+              </div>
+
+              {submitError && (
+                <p className="contract-view__submit-feedback contract-view__submit-feedback--error">
+                  {submitError}
+                </p>
+              )}
+              {submitSuccess && (
+                <p className="contract-view__submit-feedback contract-view__submit-feedback--success">
+                  ✓ Signed contract submitted successfully.
+                </p>
+              )}
+            </div>
           </div>
         )}
       </main>
