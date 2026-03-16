@@ -1,7 +1,7 @@
 import NotFound from "@/shared/pages/NotFound.jsx";
 import { HomePage } from "@/features/home";
 import { CreateContractPage } from "@/features/admin";
-import { FranchiseeDashboardPage } from "@/features/franchisee";
+import { FranchiseeDashboardPage, FranchiseeStorePage } from "@/features/franchisee";
 import { StoreManager, StaffManager } from '../../features/manager';
 import PurchaseOrder from '../../features/purchase/pages/PurchaseOrder/PurchaseOrder';
 import { Navigate, Route, Routes } from 'react-router-dom';
@@ -19,6 +19,7 @@ const AppRoutes = () => {
        <Route path="/signin" element={<SignInPage />} />
       <Route path="/admin/tao-hop-dong" element={<CreateContractPage />} />
       <Route path="/franchisee/dashboard" element={<FranchiseeDashboardPage />} />
+      <Route path="/franchisee/stores" element={<FranchiseeStorePage />} />
       <Route path="/" element={<Navigate to="/admin/dashboard" replace />} />
       <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
       <Route path="/admin/applications" element={<ApplicationListPage />} />
