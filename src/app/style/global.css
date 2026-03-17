@@ -25,6 +25,29 @@
   --transition-fast: 0.2s ease;
   --transition-normal: 0.3s ease;
   --transition-slow: 0.5s ease;
+
+  --page-max-width: 100%;
+  --page-padding-x: clamp(16px, 2.2vw, 32px);
+  --page-padding-y: clamp(20px, 2vw, 30px);
+
+  --text-primary: #f5f7ff;
+  --text-secondary: #c5cddd;
+  --text-muted: #9ea8bb;
+
+  --brand-2: #ff9f43;
+  --border-soft: rgba(255, 255, 255, 0.1);
+
+  --nike-white: #f8f8f8;
+  --nike-black: #0b0b0b;
+  --nike-black-soft: #141414;
+  --nike-surface: #181818;
+  --nike-surface-alt: #202020;
+  --nike-orange: #ff6a00;
+  --nike-orange-deep: #ff8b33;
+  --nike-border: rgba(255, 255, 255, 0.08);
+  --nike-text-muted: #a1a1aa;
+  --nike-text-soft: #6b7280;
+  --nike-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
 }
 
 * {
@@ -44,6 +67,11 @@ body {
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  width: 100%;
+  min-height: 100vh;
 }
 
 a {
