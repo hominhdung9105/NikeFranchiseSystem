@@ -6,20 +6,18 @@ const mockCatalog = [
     { id: 1, name: "Nike Air Max 90", price: 139, maxQty: 100 },
     { id: 2, name: "Nike Dunk Low Retro", price: 125, maxQty: 80 },
     { id: 3, name: "Nike Air Jordan 1 Mid", price: 145, maxQty: 50 },
-    { id: 4, name: "Nike Pegasus 40", price: 139, maxQty: 120 },
 ];
 
-const mockPOs = [
-    { id: 'PO-001', date: '2025-03-01', status: 'Submitted', total: 2500, items: 20 },
-    { id: 'PO-002', date: '2025-02-20', status: 'Approved', total: 4800, items: 35 },
-    { id: 'PO-003', date: '2025-02-10', status: 'Rejected', total: 1200, items: 10, reason: 'Thiếu ngân sách' },
-    { id: 'PO-004', date: '2025-01-15', status: 'Delivered', total: 3800, items: 28 },
+const initialPOs = [
+    { id: 'PO-001', date: '2025-03-01', status: 'Submitted', total: 2500, itemsCount: 20, items: [] },
 ];
 
 export default function PurchaseOrder() {
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [selectedItems, setSelectedItems] = useState([]);
-    const [poList] = useState(mockPOs);
+    const [poList, setPoList] = useState(initialPOs);
+    const [selectedPO, setSelectedPO] = useState(null);
+    const [quantities, setQuantities] = useState({});
 
     const [statusFilter, setStatusFilter] = useState('All');
     const [searchTerm, setSearchTerm] = useState('');
@@ -30,34 +28,60 @@ export default function PurchaseOrder() {
         return matchStatus && matchSearch;
     });
 
-    const addToPO = (product, qty = 1) => {
-        const existing = selectedItems.find(item => item.id === product.id);
-        if (existing) {
-            setSelectedItems(selectedItems.map(item =>
-                item.id === product.id ? { ...item, qty: item.qty + qty } : item
-            ));
-        } else {
-            setSelectedItems([...selectedItems, { ...product, qty }]);
+    const addToPO = (product) => {
+        const qty = quantities[product.id] || 1;
+
+        if (qty < 1 || qty > product.maxQty) {
+            toast.warning(`Qty phải từ 1 - ${product.maxQty}`);
+            return;
         }
+
+        setSelectedItems(prev => {
+            const existing = prev.find(item => item.id === product.id);
+            if (existing) {
+                return prev.map(item =>
+                    item.id === product.id ? { ...item, qty: item.qty + qty } : item
+                );
+            }
+            return [...prev, { ...product, qty }];
+        });
     };
 
-    const calculateTotal = () => {
-        return selectedItems.reduce((sum, item) => sum + item.price * item.qty, 0);
+    const removeFromPO = (id) => {
+        setSelectedItems(prev => prev.filter(item => item.id !== id));
     };
+
+    const calculateTotal = () =>
+        selectedItems.reduce((sum, item) => sum + item.price * item.qty, 0);
+
+    const calculateItemsCount = () =>
+        selectedItems.reduce((sum, item) => sum + item.qty, 0);
 
     const handleSubmitPO = () => {
         if (selectedItems.length === 0) {
-            toast.warning("Vui lòng chọn ít nhất một sản phẩm!");
+            toast.warning("Chọn sản phẩm trước!");
             return;
         }
-        toast.success("PO đã được gửi lên HQ!");
+
+        const newPO = {
+            id: `PO-${Date.now()}`,
+            date: new Date().toISOString().split('T')[0],
+            status: 'Submitted',
+            total: calculateTotal(),
+            itemsCount: calculateItemsCount(),
+            items: selectedItems
+        };
+
+        setPoList(prev => [newPO, ...prev]);
+
+        toast.success("Gửi PO thành công!");
         setSelectedItems([]);
         setShowCreateModal(false);
     };
 
     return (
         <div className="admin-page">
-            <h1 className="page-title">Purchase Order</h1>
+            <h1 className="page-title">My Purchase Orders</h1>
 
             <div className="filter-bar">
                 <select
@@ -65,7 +89,7 @@ export default function PurchaseOrder() {
                     value={statusFilter}
                     onChange={e => setStatusFilter(e.target.value)}
                 >
-                    <option>Status: All</option>
+                    <option value="All">All</option>
                     <option>Submitted</option>
                     <option>Approved</option>
                     <option>Rejected</option>
@@ -74,7 +98,7 @@ export default function PurchaseOrder() {
 
                 <input
                     type="text"
-                    placeholder="Tìm theo mã PO..."
+                    placeholder="Search PO..."
                     className="search-input"
                     value={searchTerm}
                     onChange={e => setSearchTerm(e.target.value)}
@@ -83,7 +107,7 @@ export default function PurchaseOrder() {
 
             <div className="action-bar">
                 <button className="add-btn" onClick={() => setShowCreateModal(true)}>
-                    + Create New PO
+                    + Create PO
                 </button>
             </div>
 
@@ -91,12 +115,12 @@ export default function PurchaseOrder() {
                 <table>
                     <thead>
                         <tr>
-                            <th>PO code</th>
-                            <th>Date of Creation</th>
+                            <th>PO</th>
+                            <th>Date</th>
                             <th>Status</th>
-                            <th>Total (USD)</th>
-                            <th>Quantity</th>
-                            <th>Actions</th>
+                            <th>Total</th>
+                            <th>Qty</th>
+                            <th>Action</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -104,13 +128,11 @@ export default function PurchaseOrder() {
                             <tr key={po.id}>
                                 <td>{po.id}</td>
                                 <td>{po.date}</td>
-                                <td className={`status ${po.status.toLowerCase()}`}>
-                                    {po.status}
-                                </td>
-                                <td>${po.total.toLocaleString()}</td>
-                                <td>{po.items}</td>
+                                <td className={`status ${po.status.toLowerCase()}`}>{po.status}</td>
+                                <td>${po.total}</td>
+                                <td>{po.itemsCount}</td>
                                 <td>
-                                    <button className="btn-detail">Detail</button>
+                                    <button onClick={() => setSelectedPO(po)}>Detail</button>
                                 </td>
                             </tr>
                         ))}
@@ -118,68 +140,48 @@ export default function PurchaseOrder() {
                 </table>
             </div>
 
+            {/* CREATE MODAL */}
             {showCreateModal && (
                 <div className="modal-overlay" onClick={() => setShowCreateModal(false)}>
                     <div className="modal" onClick={e => e.stopPropagation()}>
-                        <h2>Tạo Purchase Order mới</h2>
+                        <h2>Create PO</h2>
 
-                        <div className="sub-title">Catalog sản phẩm từ HQ</div>
-                        <div className="catalog-grid">
-                            {mockCatalog.map(product => (
-                                <div key={product.id} className="catalog-card">
-                                    <h4>{product.name}</h4>
-                                    <p>Giá: ${product.price}</p>
-                                    <p>Tối đa: {product.maxQty} đôi</p>
-                                    <div className="add-controls">
-                                        <input
-                                            type="number"
-                                            min="1"
-                                            max={product.maxQty}
-                                            defaultValue="1"
-                                            className="qty-input"
-                                            id={`qty-${product.id}`}
-                                        />
-                                        <button
-                                            className="add-btn-small"
-                                            onClick={() => {
-                                                const qtyInput = document.getElementById(`qty-${product.id}`);
-                                                const qty = parseInt(qtyInput.value) || 1;
-                                                addToPO(product, qty);
-                                            }}
-                                        >
-                                            Thêm
-                                        </button>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-
-                        <div className="sub-title">Sản phẩm trong PO</div>
-                        {selectedItems.length > 0 ? (
-                            <div className="selected-items">
-                                {selectedItems.map((item, idx) => (
-                                    <div key={idx} className="selected-row">
-                                        <span>{item.name} × {item.qty}</span>
-                                        <span>${(item.price * item.qty).toLocaleString()}</span>
-                                    </div>
-                                ))}
-                                <div className="total-row">
-                                    <span>Tổng giá trị</span>
-                                    <span>${calculateTotal().toLocaleString()}</span>
-                                </div>
+                        {mockCatalog.map(p => (
+                            <div key={p.id}>
+                                {p.name} - ${p.price}
+                                <input
+                                    type="number"
+                                    min="1"
+                                    value={quantities[p.id] || 1}
+                                    onChange={(e) =>
+                                        setQuantities({
+                                            ...quantities,
+                                            [p.id]: Number(e.target.value)
+                                        })
+                                    }
+                                />
+                                <button onClick={() => addToPO(p)}>Add</button>
                             </div>
-                        ) : (
-                            <p className="no-items">Chưa chọn sản phẩm nào</p>
-                        )}
+                        ))}
 
-                        <div className="modal-actions">
-                            <button className="btn-cancel" onClick={() => setShowCreateModal(false)}>
-                                Hủy
-                            </button>
-                            <button className="btn-submit" onClick={handleSubmitPO}>
-                                Gửi lên HQ
-                            </button>
-                        </div>
+                        <div>Total: ${calculateTotal()}</div>
+
+                        <button onClick={handleSubmitPO}>Submit</button>
+                    </div>
+                </div>
+            )}
+
+            {/* DETAIL MODAL */}
+            {selectedPO && (
+                <div className="modal-overlay" onClick={() => setSelectedPO(null)}>
+                    <div className="modal" onClick={e => e.stopPropagation()}>
+                        <h2>{selectedPO.id}</h2>
+
+                        {selectedPO.items.map((item, i) => (
+                            <div key={i}>
+                                {item.name} x {item.qty}
+                            </div>
+                        ))}
                     </div>
                 </div>
             )}

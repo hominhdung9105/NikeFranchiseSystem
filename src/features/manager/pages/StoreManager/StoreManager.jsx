@@ -95,8 +95,8 @@ export default function StoreManager() {
                                 <input type="text" value={newStore.area} onChange={e => setNewStore({ ...newStore, area: e.target.value })} required />
                             </div>
                             <div className="modal-actions">
-                                <button type="button" className="btn-cancel" onClick={() => setShowModal(false)}>Hủy</button>
-                                <button type="submit" className="btn-submit">Thêm Store</button>
+                                <button type="button" className="btn-cancel" onClick={() => setShowModal(false)}>Cancel</button>
+                                <button type="submit" className="btn-submit">Add Store</button>
                             </div>
                         </form>
                     </div>

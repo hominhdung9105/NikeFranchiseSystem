@@ -5,7 +5,7 @@ import { ContractViewPage } from "@/features/contract";
 import { FranchiseeDashboardPage } from "@/features/franchisee";
 import { StoreManager, StaffManager } from '../../features/manager';
 import { ConsultantApplicationDetailPage, ConsultantDashboardPage, PoolApplicationPage } from '../../features/consultant';
-import PurchaseOrder from '../../features/purchase/pages/PurchaseOrder/PurchaseOrder';
+import { PurchaseOrder, PurchaseOrderManagement } from '../../features/purchase';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import SignInPage from '@/features/auth/pages/SignInPage.jsx';
 import {
@@ -21,7 +21,7 @@ const AppRoutes = () => {
   return (
     <Routes>
       <Route path="/" element={<HomePage />} />
-       <Route path="/signin" element={<SignInPage />} />
+      <Route path="/signin" element={<SignInPage />} />
       <Route path="/admin/tao-hop-dong" element={<CreateContractPage />} />
       <Route path="/franchisee/dashboard" element={<FranchiseeDashboardPage />} />
       <Route path="/" element={<Navigate to="/admin/dashboard" replace />} />
@@ -36,9 +36,11 @@ const AppRoutes = () => {
       <Route path="*" element={<NotFound />} />
       <Route path="/manager/stores" element={<StoreManager />} />
       <Route path="/manager/staff" element={<StaffManager />} />
-        <Route path="/consultant/dashboard" element={<ConsultantDashboardPage />} />
-        <Route path="/consultant/applications/:id" element={<ConsultantApplicationDetailPage />} />
-        <Route path="/consultant/pool" element={<PoolApplicationPage />} />
+      <Route path="/purchase/orders" element={<PurchaseOrder />} />
+      <Route path="/purchase/management" element={<PurchaseOrderManagement />} />
+      <Route path="/consultant/dashboard" element={<ConsultantDashboardPage />} />
+      <Route path="/consultant/applications/:id" element={<ConsultantApplicationDetailPage />} />
+      <Route path="/consultant/pool" element={<PoolApplicationPage />} />
     </Routes>
   );
 };

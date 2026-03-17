@@ -1,0 +1,124 @@
+.admin-page {
+    padding: 3rem 5%;
+    background: #ffffff;
+    min-height: 100vh;
+    box-sizing: border-box;
+}
+
+.page-title {
+    font-size: 3rem;
+    font-weight: 800;
+    text-align: center;
+    margin-bottom: 2.5rem;
+    color: #111;
+}
+
+.filter-bar {
+    margin-bottom: 2rem;
+}
+
+.filter-bar select {
+    padding: 0.7rem 1rem;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+}
+
+.table-container {
+    width: 90%;
+    margin: 0 auto;
+    overflow-x: auto;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th,
+td {
+    padding: 1rem;
+    border-bottom: 1px solid #eee;
+}
+
+th {
+    background: #f8f9fa;
+}
+
+tr:hover {
+    background: #f9fafb;
+}
+
+.status {
+    font-weight: 600;
+}
+
+.status.submitted {
+    color: #f59e0b;
+}
+
+.status.approved {
+    color: #10b981;
+}
+
+.status.rejected {
+    color: #ef4444;
+}
+
+.status.delivered {
+    color: #3b82f6;
+}
+
+table button {
+    background: #f35000;
+    color: white;
+    border: none;
+    padding: 0.4rem 0.9rem;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.6);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.modal {
+    background: white;
+    padding: 2rem;
+    border-radius: 12px;
+    width: 90%;
+    max-width: 500px;
+}
+
+.modal h2 {
+    margin-bottom: 1rem;
+}
+
+.modal>div {
+    margin-bottom: 0.5rem;
+}
+
+.modal textarea {
+    width: 100%;
+    padding: 0.6rem;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    margin-top: 0.5rem;
+}
+
+.modal button {
+    margin-top: 0.8rem;
+    margin-right: 0.5rem;
+    background: #f35000;
+    color: white;
+    border: none;
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    cursor: pointer;
+}

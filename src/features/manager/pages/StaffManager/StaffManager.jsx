@@ -33,7 +33,7 @@ export default function StaffManager() {
     const handleAddStaff = (e) => {
         e.preventDefault();
         if (!newStaff.name || !newStaff.email || !newStaff.store) {
-            toast.warning("Vui lòng điền đầy đủ thông tin bắt buộc!");
+            toast.warning("Please fill in all required fields.");
             return;
         }
 
@@ -55,7 +55,6 @@ export default function StaffManager() {
         ));
     };
 
-    // Lấy danh sách store unique để filter
     const uniqueStores = [...new Set(staffList.map(s => s.store))];
 
     return (
@@ -176,7 +175,7 @@ export default function StaffManager() {
                                     value={newStaff.store}
                                     onChange={e => setNewStaff({ ...newStaff, store: e.target.value })}
                                     required
-                                    placeholder="Ví dụ: Nike HCMC 01"
+                                    placeholder="Ex: Nike HCMC 01"
                                 />
                             </div>
                             <div className="modal-actions">
