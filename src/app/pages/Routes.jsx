@@ -3,7 +3,7 @@ import { HomePage } from "@/features/home";
 import { CreateContractPage } from "@/features/admin";
 import { ContractViewPage } from "@/features/contract";
 import { FranchiseeDashboardPage } from "@/features/franchisee";
-import { StoreManager, StaffManager } from "../../features/manager";
+import { StoreManager, StaffManager, WarehouseManager } from "../../features/manager";
 import {
   ConsultantApplicationDetailPage,
   ConsultantDashboardPage,
@@ -20,6 +20,7 @@ import {
   FranchiseeListPage,
   StoresPage,
   PurchaseOrderPage,
+  AdminQuarterlyRevenuePage,
 } from "@/features/franchiseAdmin";
 
 const AppRoutes = () => {
@@ -34,6 +35,10 @@ const AppRoutes = () => {
       />
       <Route path="/" element={<Navigate to="/admin/dashboard" replace />} />
       <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
+      <Route
+        path="/admin/quarterly-revenue"
+        element={<AdminQuarterlyRevenuePage />}
+      />
       <Route path="/admin/stores" element={<StoresPage />} />
       <Route path="/admin/purchase-orders" element={<PurchaseOrderPage />} />
       <Route path="/admin/applications" element={<ApplicationListPage />} />
@@ -52,6 +57,7 @@ const AppRoutes = () => {
       <Route path="*" element={<NotFound />} />
       <Route path="/manager/stores" element={<StoreManager />} />
       <Route path="/manager/staff" element={<StaffManager />} />
+      <Route path="/manager/warehouse" element={<WarehouseManager />} />
       <Route
         path="/consultant/dashboard"
         element={<ConsultantDashboardPage />}
