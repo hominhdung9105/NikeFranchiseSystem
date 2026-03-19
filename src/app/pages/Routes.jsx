@@ -8,6 +8,8 @@ import { ConsultantApplicationDetailPage, ConsultantDashboardPage, PoolApplicati
 import PurchaseOrder from '../../features/purchase/pages/PurchaseOrder/PurchaseOrder';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import SignInPage from '@/features/auth/pages/SignInPage.jsx';
+import PosPage from '@/features/staff/NikePosPage.jsx';
+import ShiftManagePage from '@/features/manager/pages/ShiftManager/ShiftManager.jsx';
 import {
   AdminDashboardPage,
   ApplicationDetailPage,
@@ -22,6 +24,8 @@ const AppRoutes = () => {
     <Routes>
       <Route path="/" element={<HomePage />} />
        <Route path="/signin" element={<SignInPage />} />
+       <Route path="/pos" element={<PosPage />} />
+       <Route path="/manager/shift" element={<ShiftManagePage />} />
       <Route path="/admin/tao-hop-dong" element={<CreateContractPage />} />
       <Route path="/franchisee/dashboard" element={<FranchiseeDashboardPage />} />
       <Route path="/" element={<Navigate to="/admin/dashboard" replace />} />
