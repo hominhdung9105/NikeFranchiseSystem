@@ -56,7 +56,6 @@ const AppRoutes = () => {
 
         {/* Manager */}
         <Route path="/manager/shift" element={<ShiftManagePage />} />
-        <Route path="/manager/stores" element={<StoreManager />} />
         <Route path="/manager/staff" element={<StaffManager />} />
         <Route path="/manager/warehouse" element={<WarehouseManager />} />
         <Route path="/manager/inventory" element={<ManagerInventoryPage />} />
@@ -86,9 +85,6 @@ const AppRoutes = () => {
         {/* Contract */}
         <Route path="/contracts" element={<ContractViewPage />} />
         <Route path="/contracts/:contractId" element={<ContractViewPage />} />
-
-        {/* Redirect */}
-        <Route path="/" element={<Navigate to="/admin/dashboard" replace />} />
 
         {/* Not Found */}
         <Route path="*" element={<NotFound />} />
