@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { getFranchiseeDashboard } from "../../api/dashboard";
 import "./FranchiseeDashboardPage.css";
+import RevenueChart from "../../components/RevenueChart/RevenueChart";
 
 const formatVND = (n) =>
   new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND", maximumFractionDigits: 0 }).format(Number(n));
@@ -73,17 +74,17 @@ const FranchiseeDashboardPage = () => {
     );
   }
 
-  if (error) {
-    return (
-      <div className="franchisee-dashboard">
-        <header className="franchisee-dashboard__header">
-          <h1 className="franchisee-dashboard__title">Franchisee Dashboard</h1>
-          <p className="franchisee-dashboard__error">{error}</p>
-        </header>
-        <p className="franchisee-dashboard__hint">Vui lòng đăng nhập với tài khoản Franchisee (BE Task 1.2 Login).</p>
-      </div>
-    );
-  }
+  // if (error) {
+  //   return (
+  //     <div className="franchisee-dashboard">
+  //       <header className="franchisee-dashboard__header">
+  //         <h1 className="franchisee-dashboard__title">Franchisee Dashboard</h1>
+  //         <p className="franchisee-dashboard__error">{error}</p>
+  //       </header>
+  //       <p className="franchisee-dashboard__hint">Vui lòng đăng nhập với tài khoản Franchisee (BE Task 1.2 Login).</p>
+  //     </div>
+  //   );
+  // }
 
   return (
     <div className="franchisee-dashboard">
@@ -111,39 +112,74 @@ const FranchiseeDashboardPage = () => {
       </nav>
 
       <section className="franchisee-dashboard__cards">
-        <div className="franchisee-dashboard__card franchisee-dashboard__card--revenue">
-          <TrendingUp size={24} />
-          <div>
-            <span className="franchisee-dashboard__card-label">Tổng doanh thu (tất cả store) tháng này</span>
-            <span className="franchisee-dashboard__card-value">{formatVND(stats.totalRevenue)}</span>
+        <div className="dashboard-left">
+          <div className="franchisee-dashboard__cards">
+            <div className="franchisee-dashboard__card franchisee-dashboard__card--revenue">
+              <TrendingUp size={28} />
+              <div>
+                <span className="franchisee-dashboard__card-label">
+                  Tổng doanh thu (tất cả store) tháng này
+                </span>
+                <span className="franchisee-dashboard__card-value">
+                  {formatVND(stats.totalRevenue)}
+                </span>
+              </div>
+            </div>
+
+            <div className="franchisee-dashboard__card franchisee-dashboard__card--royalty">
+              <Wallet size={28} />
+              <div>
+                <span className="franchisee-dashboard__card-label">
+                  Royalty Fee phải trả tháng này
+                </span>
+                <span className="franchisee-dashboard__card-value">
+                  {formatVND(stats.royaltyFeeThisMonth)}
+                </span>
+              </div>
+            </div>
+
+            <div className="franchisee-dashboard__card franchisee-dashboard__card--net">
+              <BarChart3 size={28} />
+              <div>
+                <span className="franchisee-dashboard__card-label">
+                  Lợi nhuận thuần (Doanh thu - Royalty)
+                </span>
+                <span className="franchisee-dashboard__card-value">
+                  {formatVND(stats.netRevenue)}
+                </span>
+              </div>
+            </div>
+
+            <div className="franchisee-dashboard__card">
+              <Store size={28} />
+              <div>
+                <span className="franchisee-dashboard__card-label">
+                  Số store đang hoạt động
+                </span>
+                <span className="franchisee-dashboard__card-value">
+                  {stats.activeStoresCount}
+                </span>
+              </div>
+            </div>
+
+            <div className="franchisee-dashboard__card">
+              <ClipboardList size={28} />
+              <div>
+                <span className="franchisee-dashboard__card-label">
+                  Purchase Order đang chờ duyệt
+                </span>
+                <span className="franchisee-dashboard__card-value">
+                  {stats.poPendingCount}
+                </span>
+              </div>
+            </div>
           </div>
         </div>
-        <div className="franchisee-dashboard__card franchisee-dashboard__card--royalty">
-          <Wallet size={24} />
-          <div>
-            <span className="franchisee-dashboard__card-label">Royalty Fee phải trả tháng này</span>
-            <span className="franchisee-dashboard__card-value">{formatVND(stats.royaltyFeeThisMonth)}</span>
-          </div>
-        </div>
-        <div className="franchisee-dashboard__card franchisee-dashboard__card--net">
-          <BarChart3 size={24} />
-          <div>
-            <span className="franchisee-dashboard__card-label">Lợi nhuận thuần (Doanh thu - Royalty)</span>
-            <span className="franchisee-dashboard__card-value">{formatVND(stats.netRevenue)}</span>
-          </div>
-        </div>
-        <div className="franchisee-dashboard__card">
-          <Store size={24} />
-          <div>
-            <span className="franchisee-dashboard__card-label">Số store đang hoạt động (Operational)</span>
-            <span className="franchisee-dashboard__card-value">{stats.activeStoresCount}</span>
-          </div>
-        </div>
-        <div className="franchisee-dashboard__card">
-          <ClipboardList size={24} />
-          <div>
-            <span className="franchisee-dashboard__card-label">Purchase Order đang chờ duyệt (Submitted)</span>
-            <span className="franchisee-dashboard__card-value">{stats.poPendingCount}</span>
+
+        <div className="dashboard-right">
+          <div className="franchisee-dashboard__chart-card chart-main">
+            <h2>Biểu đồ doanh thu 6 tháng gần nhất</h2>
+            <RevenueChart />
           </div>
         </div>
       </section>
