@@ -25,7 +25,6 @@ const AppRoutes = () => {
     <Routes>
       <Route path="/" element={<HomePage />} />
       <Route path="/signin" element={<SignInPage />} />
-       <Route path="/signin" element={<SignInPage />} />
        <Route path="/pos" element={<PosPage />} />
        <Route path="/manager/shift" element={<ShiftManagePage />} />
       <Route path="/admin/tao-hop-dong" element={<CreateContractPage />} />
