@@ -1,0 +1,275 @@
+.manager-container {
+  display: flex;
+  height: 100vh;
+  font-family: "Segoe UI", sans-serif;
+}
+
+/* Sidebar */
+.sidebar {
+  width: 220px;
+  background: #111;
+  color: white;
+  padding: 20px;
+}
+
+.sidebar h4 {
+  margin-bottom: 20px;
+  color: #f5a623;
+}
+
+.sidebar ul {
+  list-style: none;
+}
+
+.sidebar li {
+  padding: 10px;
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.sidebar li:hover,
+.sidebar .active {
+  background: #f5a623;
+  color: black;
+}
+
+/* Main */
+.main {
+  flex: 1;
+  background: #f5f6fa;
+  padding: 20px;
+}
+
+/* Header ngay trên bảng */
+.shift-header {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 10px;
+  gap: 20px;
+}
+
+.week-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: relative; 
+}
+
+.week-label {
+  font-weight: bold;
+  font-size: 16px;
+}
+
+
+.shift-header .week-label {
+  font-weight: bold;
+  font-size: 16px;
+}
+
+.calendar-icon {
+  display: flex;             /* // icon + input nằm ngang */
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+
+.calendar-icon input {
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  padding: 4px;
+}
+
+.calendar-wrapper {
+  position: relative; /* để popup nằm ngay dưới */
+}
+
+.calendar-wrapper button {
+  background: transparent;
+  border: none;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.calendar-btn {
+  background: transparent;
+  border: none;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.calendar-popup {
+  position: absolute;
+  top: 30px;
+  left: 0;
+  background: white;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  padding: 20px 15px 15px 15px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 10;
+}
+
+.close-popup {
+  position: absolute;
+  top: 0.5px;
+  right: 12px;
+
+  background: transparent;
+  border: none;
+  font-size: 16px;
+  cursor: pointer;
+  width: 5px;
+}
+
+.close-popup:hover {
+  color: #161313; 
+}
+
+
+.calendar-popup input {
+  padding: 4px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+}
+
+/* Table */
+.table {
+  background: white;
+  border-radius: 10px;
+  overflow-x: auto;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 200px repeat(7, 1fr);
+  border-bottom: 1px solid #eee;
+}
+
+.header-row {
+  background: #f0f0f0;
+  font-weight: bold;
+}
+
+.cell {
+  padding: 10px;
+  border-right: 1px solid #eee;
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.employee-col {
+  font-weight: bold;
+  justify-content: flex-start;
+}
+
+/* Shift styles */
+.shift {
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  width: 100%;
+  text-align: center;
+  position: relative;
+}
+
+.shift.normal {
+  background: #d4f5e9;
+  color: #0a8f5b;
+}
+
+.shift.overtime {
+  background: #d0ebff;
+  color: #1c7ed6;
+}
+
+.shift.warning {
+  background: #ffe3e3;
+  color: #c92a2a;
+}
+
+/* Buttons inside cells */
+.add-btn,
+.edit-btn {
+  margin-left: 5px;
+  font-size: 12px;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+}
+
+.add-btn {
+  color: #1c7ed6;
+}
+
+.edit-btn {
+  color: #f59f00;
+}
+
+/* Modal styles */
+.modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-content {
+  background: white;
+  padding: 20px;
+  border-radius: 8px;
+  width: 300px;
+}
+
+.modal-content h3 {
+  margin-bottom: 15px;
+}
+
+.modal-content form {
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-content input,
+.modal-content select {
+  margin-bottom: 10px;
+  padding: 8px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: space-between;
+}
+
+.modal-actions button {
+  padding: 6px 12px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.modal-actions button:first-child {
+  background: #0a8f5b;
+  color: white;
+}
+
+.modal-actions .delete-btn {
+  background: #c92a2a;
+  color: white;
+}
+
+.modal-actions button:last-child {
+  background: #ccc;
+}

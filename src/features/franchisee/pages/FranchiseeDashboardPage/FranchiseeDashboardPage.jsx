@@ -33,13 +33,11 @@ const FranchiseeDashboardPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const token = typeof window !== "undefined" ? localStorage.getItem("token") || localStorage.getItem("authToken") : null;
-
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
     setError(null);
-    getFranchiseeDashboard({ token })
+    getFranchiseeDashboard()
       .then((data) => {
         if (cancelled) return;
         setStats({
@@ -59,7 +57,7 @@ const FranchiseeDashboardPage = () => {
         if (!cancelled) setLoading(false);
       });
     return () => { cancelled = true; };
-  }, [token]);
+  }, []);
 
   const maxStoreRevenue = revenueByStore.length ? Math.max(...revenueByStore.map((s) => Number(s.revenue ?? 0))) : 1;
   const maxMonthValue = revenueByMonth.length ? Math.max(...revenueByMonth.map((m) => Number(m.value ?? 0))) : 1;

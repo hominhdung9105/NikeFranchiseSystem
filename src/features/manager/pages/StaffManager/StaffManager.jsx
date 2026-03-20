@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { toast } from 'sonner';
 import './StaffManager.css';
 
 const mockStaff = [
@@ -32,7 +33,7 @@ export default function StaffManager() {
     const handleAddStaff = (e) => {
         e.preventDefault();
         if (!newStaff.name || !newStaff.email || !newStaff.store) {
-            alert("Vui lòng điền đầy đủ thông tin bắt buộc!");
+            toast.warning("Vui lòng điền đầy đủ thông tin bắt buộc!");
             return;
         }
 

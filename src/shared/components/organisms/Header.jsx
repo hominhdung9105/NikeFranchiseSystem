@@ -1,18 +1,36 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Button from '../atoms/Button';
+import { getAuthIdentity, clearAuthSession } from '../../api/http';
 import './Header.css';
 
 const Header = ({ onJoinClick }) => {
   const navigate = useNavigate();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [identity, setIdentity] = useState(() => getAuthIdentity());
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 50);
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  useEffect(() => {
+    const syncIdentity = () => setIdentity(getAuthIdentity());
+    window.addEventListener('storage', syncIdentity);
+    window.addEventListener('focus', syncIdentity);
+    return () => {
+      window.removeEventListener('storage', syncIdentity);
+      window.removeEventListener('focus', syncIdentity);
+    };
+  }, []);
+
+  const handleSignOut = () => {
+    clearAuthSession();
+    setIdentity(getAuthIdentity());
+    navigate('/signin', { replace: true });
+  };
 
   return (
     <header className={`header ${scrolled ? 'header--scrolled' : ''}`}>
@@ -46,23 +64,41 @@ const Header = ({ onJoinClick }) => {
         </nav>
 
         <div className="header__actions">
-          <Button
-            variant="accent"
-            size="sm"
-            className="btn-animate"
-            onClick={() => navigate('/signin')}
-          >
-            Sign in
-          </Button>
+          {identity.displayName ? (
+            <>
+              <span className="header__welcome">
+                Welcome <strong>{identity.displayName}</strong>
+              </span>
+              <Button
+                variant="accent"
+                size="sm"
+                className="btn-animate"
+                onClick={handleSignOut}
+              >
+                Sign Out
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                variant="accent"
+                size="sm"
+                className="btn-animate"
+                onClick={() => navigate('/signin')}
+              >
+                Sign in
+              </Button>
 
-          <Button
-            variant="accent"
-            size="sm"
-            className="btn-animate"
-            onClick={onJoinClick}
-          >
-            Join now
-          </Button>
+              <Button
+                variant="accent"
+                size="sm"
+                className="btn-animate"
+                onClick={onJoinClick}
+              >
+                Join now
+              </Button>
+            </>
+          )}
         </div>
 
       </div>

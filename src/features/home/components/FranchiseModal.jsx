@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { toast } from "sonner";
 import "./FranchiseModal.css";
 
 const PROVINCES = [
@@ -75,7 +76,7 @@ const FranchiseModal = ({ isOpen, onClose, onSuccess }) => {
       const applicationCode = result?.data?.code || "";
       const applicationStatus = result?.data?.status || "";
 
-      alert("Application submitted successfully!");
+      toast.success("Application submitted successfully!");
 
       setFormData({
         fullName: "",
@@ -101,7 +102,7 @@ const FranchiseModal = ({ isOpen, onClose, onSuccess }) => {
 
       console.error("Submit error:", error);
 
-      alert("Submit failed. Please try again.");
+      toast.error("Submit failed. Please try again.");
 
     } finally {
 

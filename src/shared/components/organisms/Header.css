@@ -9,6 +9,16 @@
   padding: 8px 0;
 }
 
+.header__welcome {
+  color: var(--color-white);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.header__welcome strong {
+  color: var(--color-accent, #fa5400);
+}
+
 .header--scrolled {
   background: rgba(17, 17, 17, 0.95);
   backdrop-filter: blur(20px);
