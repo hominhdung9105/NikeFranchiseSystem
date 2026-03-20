@@ -9,6 +9,7 @@ const menuItems = [
   { label: "Stores", to: "/admin/stores" },
   { label: "Purchase Orders", to: "/admin/purchase-orders" },
   { label: "Reports", to: "/admin/reports" },
+  { label: "Inventory", to: "/admin/inventory" },
 ];
 
 const AdminMenu = () => {

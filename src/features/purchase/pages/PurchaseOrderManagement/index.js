@@ -1,1 +1,0 @@
-export { default as PurchaseOrderManagement } from '../PurchaseOrderManagement/PurchaseOrderManagement.jsx';
