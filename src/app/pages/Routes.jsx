@@ -4,9 +4,10 @@ import { CreateContractPage } from "@/features/admin";
 import  FranchiseeDashboardPage  from "@/features/franchisee/pages/FranchiseeDashboardPage/FranchiseeDashboardPage.jsx";
 import  FranchiseeStorePage  from "@/features/franchisee/pages/FranchiseeStorePage/FranchiseeStorePage.jsx";
 import { ContractViewPage } from "@/features/contract";
+import { FranchiseeDashboardPage, RevenueChart } from "@/features/franchisee";
 import { StoreManager, StaffManager } from '../../features/manager';
 import { ConsultantApplicationDetailPage, ConsultantDashboardPage, PoolApplicationPage } from '../../features/consultant';
-import PurchaseOrder from '../../features/purchase/pages/PurchaseOrder/PurchaseOrder';
+import { ManagerInventoryPage } from "../../features/manager";
 import { Navigate, Route, Routes } from 'react-router-dom';
 import SignInPage from '@/features/auth/pages/SignInPage.jsx';
 import PosPage from '@/features/staff/NikePOSPage.jsx';
@@ -18,6 +19,8 @@ import {
   AdminInspectionPage,
   AdminInspectionDetailPage,
   FranchiseeListPage,
+  AdminPurchaseOrdersPage,
+  AdminInventoryPage,
 } from '@/features/franchiseAdmin';
 
 const AppRoutes = () => {
@@ -25,10 +28,11 @@ const AppRoutes = () => {
     <Routes>
       <Route path="/" element={<HomePage />} />
       <Route path="/signin" element={<SignInPage />} />
-       <Route path="/pos" element={<PosPage />} />
-       <Route path="/manager/shift" element={<ShiftManagePage />} />
+      <Route path="/pos" element={<PosPage />} />
+      <Route path="/manager/shift" element={<ShiftManagePage />} />
       <Route path="/admin/tao-hop-dong" element={<CreateContractPage />} />
       <Route path="/franchisee/dashboard" element={<FranchiseeDashboardPage />} />
+      <Route path="/franchisee/revenue" element={<RevenueChart />} />
       <Route path="/franchisee/stores" element={<FranchiseeStorePage />} />
       <Route path="/" element={<Navigate to="/admin/dashboard" replace />} />
       <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
@@ -37,17 +41,18 @@ const AppRoutes = () => {
       <Route path="/admin/inspections" element={<AdminInspectionPage />} />
       <Route path="/admin/inspections/:id" element={<AdminInspectionDetailPage />} />
       <Route path="/admin/franchisees" element={<FranchiseeListPage />} />
+      <Route path="/admin/purchase-orders" element={<AdminPurchaseOrdersPage />} />
+      <Route path="/admin/inventory" element={<AdminInventoryPage />} />
       <Route path="/contracts" element={<ContractViewPage />} />
       <Route path="/contracts/:contractId" element={<ContractViewPage />} />
       <Route path="*" element={<NotFound />} />
-      <Route path="/manager/stores" element={<StoreManager />} />
-      <Route path="/manager/staff" element={<StaffManager />} />
       <Route path="/purchase/orders" element={<PurchaseOrder />} />
       <Route path="/staff/pos" element={<PosPage />} />
       
-        <Route path="/consultant/dashboard" element={<ConsultantDashboardPage />} />
-        <Route path="/consultant/applications/:id" element={<ConsultantApplicationDetailPage />} />
-        <Route path="/consultant/pool" element={<PoolApplicationPage />} />
+      <Route path="/consultant/dashboard" element={<ConsultantDashboardPage />} />
+      <Route path="/consultant/applications/:id" element={<ConsultantApplicationDetailPage />} />
+      <Route path="/consultant/pool" element={<PoolApplicationPage />} />
+      <Route path="/manager/inventory" element={<ManagerInventoryPage />} />
     </Routes>
     
   );

@@ -1,0 +1,25 @@
+.manager-page__header {
+    margin-bottom: 16px;
+}
+
+.manager-table-wrap {
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.manager-table {
+    width: 100%;
+}
+
+.manager-table th {
+    text-align: left;
+    padding: 16px;
+    background: #f5f5f5;
+    font-weight: 700;
+}
+
+.manager-table td {
+    padding: 14px 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
