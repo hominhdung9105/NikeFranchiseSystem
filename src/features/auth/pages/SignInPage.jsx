@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import AuthLayout from '../../../shared/layouts/AuthLayout';
+import { request, persistAuthSession } from '@/shared/api/http.js';
 import './SignInPage.css';
-
-const LOGIN_URL = 'https://freckly-hyperarchaeological-thea.ngrok-free.dev/api/auth/login';
 
 const SignInPage = () => {
   const navigate = useNavigate();
@@ -32,38 +31,27 @@ const SignInPage = () => {
     setLoading(true);
 
     try {
-      const response = await fetch(LOGIN_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
+      const data = await request(
+        { path: '/api/auth/login', method: 'POST' },
+        {
           username: formData.username,
           password: formData.password,
-        }),
-      });
+        },
+        { skipAuth: true }
+      );
 
-      const data = await response.json().catch(() => null);
-
-      if (!response.ok) {
+      if (data?.succeeded === false) {
         throw new Error(data?.message || 'Sign in failed');
       }
 
+      const sessionData =
+        data && typeof data.data === 'object' && data.data !== null ? data.data : data;
+
       setSuccess('Sign in successful');
 
-      if (data?.token) {
-        localStorage.setItem('token', data.token);
-      }
+      persistAuthSession(data, formData.username);
 
-      if (data?.accessToken) {
-        localStorage.setItem('token', data.accessToken);
-      }
-
-      if (data?.user) {
-        localStorage.setItem('user', JSON.stringify(data.user));
-      }
-
-      const role = data?.user?.role || data?.role;
+      const role = sessionData?.user?.role || sessionData?.role;
 
       if (role === 'Admin') {
         navigate('/admin/dashboard');

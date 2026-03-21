@@ -1,4 +1,4 @@
-import { httpRequest } from "@/shared/api/http.js";
+import { request } from "@/shared/api/http.js";
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK_API !== "false";
 
@@ -107,7 +107,7 @@ export async function getFranchiseeStores() {
   if (USE_MOCK) {
     return new Promise((resolve) => setTimeout(() => resolve(MOCK_STORES), 400));
   }
-  return httpRequest("/api/franchisee/stores");
+  return request("/api/franchisee/stores");
 }
 
 // Task 4.8
@@ -121,7 +121,7 @@ export async function getStoreInventory(storeId, lowStockOnly = false) {
     });
   }
   const qs = lowStockOnly ? "?lowStockOnly=true" : "";
-  return httpRequest(`/api/stores/${storeId}/inventory${qs}`);
+  return request(`/api/stores/${storeId}/inventory${qs}`);
 }
 
 // Task 4.9
@@ -143,7 +143,7 @@ export async function getProducts({ search = "", page = 1, pageSize = 50 } = {})
   }
   const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
   if (search) params.set("search", search);
-  const result = await httpRequest(`/api/products?${params.toString()}`);
+  const result = await request(`/api/products?${params.toString()}`);
   return Array.isArray(result) ? result : (result?.items ?? result?.data ?? []);
 }
 
@@ -162,7 +162,7 @@ export async function getPurchaseOrders({ storeId, status, page = 1, pageSize = 
   const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
   if (storeId) params.set("storeId", storeId);
   if (status)  params.set("status", status);
-  const result = await httpRequest(`/api/franchisee/purchase-orders?${params.toString()}`);
+  const result = await request(`/api/franchisee/purchase-orders?${params.toString()}`);
   return Array.isArray(result) ? result : (result?.items ?? result?.data ?? []);
 }
 
@@ -198,7 +198,7 @@ export async function createPurchaseOrder({ storeId, note, items }) {
       }, 500);
     });
   }
-  return httpRequest("/api/franchisee/purchase-orders", {
+  return request("/api/franchisee/purchase-orders", {
     method: "POST",
     body: JSON.stringify({ storeId, note, items }),
   });

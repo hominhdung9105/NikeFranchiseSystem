@@ -71,19 +71,22 @@ const getAuthToken = () => {
 export const persistAuthSession = (authData = {}, fallbackUsername = '') => {
   if (typeof window === 'undefined') return;
 
-  if (authData.token) {
-    window.localStorage.setItem('token', authData.token);
+  const sessionData =
+    authData && typeof authData.data === 'object' && authData.data !== null ? authData.data : authData;
+
+  if (sessionData.token) {
+    window.localStorage.setItem('token', sessionData.token);
   }
 
-  if (authData.accessToken) {
-    window.localStorage.setItem('accessToken', authData.accessToken);
+  if (sessionData.accessToken) {
+    window.localStorage.setItem('accessToken', sessionData.accessToken);
   }
 
-  if (authData.refreshToken) {
-    window.localStorage.setItem('refreshToken', authData.refreshToken);
+  if (sessionData.refreshToken) {
+    window.localStorage.setItem('refreshToken', sessionData.refreshToken);
   }
 
-  const normalizedUser = normalizeAuthUser(authData, fallbackUsername);
+  const normalizedUser = normalizeAuthUser(sessionData, fallbackUsername);
 
   if (normalizedUser) {
     window.localStorage.setItem('user', JSON.stringify(normalizedUser));
@@ -147,6 +150,40 @@ const buildUrl = (path) => {
   return `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`;
 };
 
+const applyPathParams = (url, params = {}) => {
+  let resolvedUrl = url;
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    resolvedUrl = resolvedUrl.replace(new RegExp(`:${key}\\b`, 'g'), encodeURIComponent(value));
+  });
+
+  return resolvedUrl;
+};
+
+const appendQueryString = (url, query = {}) => {
+  const searchParams = new URLSearchParams();
+
+  Object.entries(query || {}).forEach(([key, value]) => {
+    if (value === undefined || value === null || value === '') return;
+
+    if (Array.isArray(value)) {
+      value.forEach((item) => {
+        if (item !== undefined && item !== null && item !== '') {
+          searchParams.append(key, String(item));
+        }
+      });
+      return;
+    }
+
+    searchParams.append(key, String(value));
+  });
+
+  const qs = searchParams.toString();
+  if (!qs) return url;
+
+  return `${url}${url.includes('?') ? '&' : '?'}${qs}`;
+};
+
 const parseResponse = async (response) => {
   const contentType = response.headers.get('content-type') || '';
   const isJson = contentType.includes('application/json');
@@ -168,30 +205,182 @@ const parseResponse = async (response) => {
 };
 
 export const httpRequest = async (path, options = {}) => {
-  const headers = new Headers(options.headers || {});
+  return request(path, options);
+};
 
-  if (!headers.has('Content-Type') && options.body && !(options.body instanceof FormData)) {
-    headers.set('Content-Type', 'application/json');
+export const request = async (endpoint, data = {}, extraHeaders = {}) => {
+  let method = 'GET';
+  let customHeaders = {};
+  let targetPath = '';
+
+  if (typeof extraHeaders === 'string') {
+    method = extraHeaders;
+  } else {
+    customHeaders = extraHeaders || {};
   }
 
-  if (!headers.has('Authorization')) {
+  if (typeof endpoint === 'string') {
+    targetPath = endpoint;
+  } else if (endpoint && endpoint.path) {
+    targetPath = endpoint.path;
+    method = endpoint.method || method;
+  } else {
+    throw new Error('Invalid endpoint format');
+  }
+
+  const isLegacyOptionsObject =
+    data &&
+    typeof data === 'object' &&
+    !Array.isArray(data) &&
+    (Object.prototype.hasOwnProperty.call(data, 'method') ||
+      Object.prototype.hasOwnProperty.call(data, 'body') ||
+      Object.prototype.hasOwnProperty.call(data, 'headers'));
+
+  const payload =
+    data && typeof data === 'object' && !Array.isArray(data) && !isLegacyOptionsObject
+      ? { ...data }
+      : {};
+
+  let url = buildUrl(targetPath);
+
+  if (payload.params) {
+    url = applyPathParams(url, payload.params);
+    delete payload.params;
+  }
+
+  const headers = new Headers();
+
+  if (isLegacyOptionsObject) {
+    const legacyOptions = data || {};
+    const legacyHeaders = legacyOptions.headers || {};
+    const shouldSkipAuth = Boolean(legacyHeaders.skipAuth || customHeaders.skipAuth);
+
+    Object.entries({ ...legacyHeaders, ...customHeaders }).forEach(([key, value]) => {
+      if (key === 'skipAuth' || value === undefined || value === null) return;
+      headers.set(key, value);
+    });
+
+    if (!headers.has('Authorization') && !shouldSkipAuth) {
+      const token = getAuthToken();
+      if (token) headers.set('Authorization', `Bearer ${token}`);
+    }
+
+    if (!headers.has('Content-Type') && legacyOptions.body && !(legacyOptions.body instanceof FormData)) {
+      headers.set('Content-Type', 'application/json');
+    }
+
+    if (url.includes('ngrok')) {
+      headers.set('ngrok-skip-browser-warning', 'true');
+    }
+
+    const response = await fetch(url, {
+      ...legacyOptions,
+      headers,
+    });
+
+    return parseResponse(response);
+  }
+
+  const shouldSkipAuth = Boolean(customHeaders.skipAuth);
+  delete customHeaders.skipAuth;
+
+  Object.entries(customHeaders).forEach(([key, value]) => {
+    if (value === undefined || value === null) return;
+    headers.set(key, value);
+  });
+
+  if (!headers.has('Authorization') && !shouldSkipAuth) {
+    const token = getAuthToken();
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+  }
+
+  const finalMethod = String(method || 'GET').toUpperCase();
+  const options = { method: finalMethod, headers };
+
+  if (finalMethod === 'GET') {
+    url = appendQueryString(url, payload);
+  } else if (Object.keys(payload).length > 0) {
+    if (!headers.has('Content-Type')) {
+      headers.set('Content-Type', 'application/json');
+    }
+    options.body = JSON.stringify(payload);
+  }
+
+  if (url.includes('ngrok')) {
+    headers.set('ngrok-skip-browser-warning', 'true');
+  }
+
+  const response = await fetch(url, options);
+  return parseResponse(response);
+};
+
+export const uploadFiles = async (endpoint, dataInput = {}, extraHeaders = {}) => {
+  let method = 'POST';
+  let targetPath = '';
+
+  if (typeof endpoint === 'string') {
+    targetPath = endpoint;
+  } else if (endpoint && endpoint.path) {
+    targetPath = endpoint.path;
+    method = endpoint.method || method;
+  } else {
+    throw new Error('Invalid endpoint format');
+  }
+
+  const data = { ...(dataInput || {}) };
+  let url = buildUrl(targetPath);
+
+  if (data.params) {
+    url = applyPathParams(url, data.params);
+    delete data.params;
+  }
+
+  const headers = new Headers();
+  Object.entries(extraHeaders || {}).forEach(([key, value]) => {
+    if (value === undefined || value === null || key === 'skipAuth') return;
+    headers.set(key, value);
+  });
+
+  const shouldSkipAuth = Boolean(extraHeaders?.skipAuth);
+  if (!headers.has('Authorization') && !shouldSkipAuth) {
     const token = getAuthToken();
     if (token) {
       headers.set('Authorization', `Bearer ${token}`);
     }
   }
 
-  const url = buildUrl(path);
+  headers.delete('Content-Type');
 
-  // ngrok free endpoints show an interstitial warning unless this header is present.
-  // See: https://ngrok.com/docs#getting-started-browser-warning
   if (url.includes('ngrok')) {
     headers.set('ngrok-skip-browser-warning', 'true');
   }
 
+  let formData;
+  if (dataInput instanceof FormData) {
+    formData = dataInput;
+  } else {
+    formData = new FormData();
+    Object.entries(data).forEach(([key, value]) => {
+      if (value === null || value === undefined) return;
+
+      if (value instanceof FileList) {
+        Array.from(value).forEach((file) => formData.append(key, file));
+        return;
+      }
+
+      if (Array.isArray(value)) {
+        value.forEach((item) => formData.append(key, item));
+        return;
+      }
+
+      formData.append(key, value);
+    });
+  }
+
   const response = await fetch(url, {
-    ...options,
+    method: String(method || 'POST').toUpperCase(),
     headers,
+    body: formData,
   });
 
   return parseResponse(response);

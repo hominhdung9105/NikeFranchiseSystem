@@ -1,11 +1,9 @@
-export const API_BASE_URL =
-  typeof import.meta.env?.VITE_API_BASE_URL !== "undefined"
-    ? import.meta.env.VITE_API_BASE_URL
-    : "https://freckly-hyperarchaeological-thea.ngrok-free.dev";
+import { API_BASE_URL as SHARED_API_BASE_URL } from "@/shared/api/http.js";
+
+export const API_BASE_URL = SHARED_API_BASE_URL;
 
 export const DEFAULT_HEADERS = {
   "Content-Type": "application/json",
-  "ngrok-skip-browser-warning": "true",
 };
 
 const _TOKEN_KEYS = ["accessToken", "token", "authToken"];

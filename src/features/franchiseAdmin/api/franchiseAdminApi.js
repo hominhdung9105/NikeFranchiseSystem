@@ -1,4 +1,4 @@
-import { httpRequest } from "@/shared/api/http";
+import { request } from "@/shared/api/http";
 
 /**
  * Switch:
@@ -325,7 +325,7 @@ const includesText = (source, keyword) =>
 
 const realGetAdminApplications = async (params = {}) => {
   const queryString = buildQueryString(params);
-  const payload = await httpRequest(`/api/admin/franchise/applications${queryString}`);
+  const payload = await request(`/api/admin/franchise/applications${queryString}`);
   const items = pickArray(payload).map(normalizeApplicationItem);
 
   return {
@@ -344,32 +344,32 @@ const realGetAdminApplications = async (params = {}) => {
 };
 
 const realGetAdminApplicationDetail = async (id) => {
-  const payload = await httpRequest(`/api/admin/franchise/applications/${id}`);
+  const payload = await request(`/api/admin/franchise/applications/${id}`);
   return normalizeApplicationDetail(payload?.data || payload);
 };
 
 const realApproveAdminApplication = async (id, body = {}) => {
-  return httpRequest(`/api/admin/franchise/applications/${id}/approve`, {
+  return request(`/api/admin/franchise/applications/${id}/approve`, {
     method: "PATCH",
     body: JSON.stringify(body),
   });
 };
 
 const realRejectAdminApplication = async (id, body = {}) => {
-  return httpRequest(`/api/admin/franchise/applications/${id}/reject`, {
+  return request(`/api/admin/franchise/applications/${id}/reject`, {
     method: "PATCH",
     body: JSON.stringify(body),
   });
 };
 
 const realGetConsultantDashboard = async () => {
-  const payload = await httpRequest(`/api/admin/dashboard`);
+  const payload = await request(`/api/admin/dashboard`);
   return normalizeDashboard(payload);
 };
 
 const realGetConsultantPool = async (params = {}) => {
   const queryString = buildQueryString(params);
-  const payload = await httpRequest(`/api/admin/applications/pool${queryString}`);
+  const payload = await request(`/api/admin/applications/pool${queryString}`);
   const items = pickArray(payload).map(normalizeApplicationItem);
 
   return {
@@ -388,24 +388,24 @@ const realGetConsultantPool = async (params = {}) => {
 };
 
 const realAssignConsultantApplication = async (id) => {
-  return httpRequest(`/api/consultant/applications/${id}/assign`, {
+  return request(`/api/consultant/applications/${id}/assign`, {
     method: "PATCH",
   });
 };
 
 const realGetConsultantMine = async () => {
-  return httpRequest(`/api/consultant/applications/mine`);
+  return request(`/api/consultant/applications/mine`);
 };
 
 const realCreateConsultationLog = async (id, body = {}) => {
-  return httpRequest(`/api/consultant/applications/${id}/consultation-logs`, {
+  return request(`/api/consultant/applications/${id}/consultation-logs`, {
     method: "POST",
     body: JSON.stringify(body),
   });
 };
 
 const realCreateSiteInspection = async (id, body = {}) => {
-  return httpRequest(`/api/consultant/applications/${id}/site-inspection`, {
+  return request(`/api/consultant/applications/${id}/site-inspection`, {
     method: "POST",
     body: JSON.stringify(body),
   });
@@ -413,36 +413,36 @@ const realCreateSiteInspection = async (id, body = {}) => {
 
 const realGetSiteInspections = async (params = {}) => {
   const queryString = buildQueryString(params);
-  return httpRequest(`/api/admin/site-inspections${queryString}`);
+  return request(`/api/admin/site-inspections${queryString}`);
 };
 
 const realApproveSiteInspection = async (id, body = {}) => {
-  return httpRequest(`/api/admin/site-inspections/${id}/approve`, {
+  return request(`/api/admin/site-inspections/${id}/approve`, {
     method: "PATCH",
     body: JSON.stringify(body),
   });
 };
 
 const realRejectSiteInspection = async (id, body = {}) => {
-  return httpRequest(`/api/admin/site-inspections/${id}/reject`, {
+  return request(`/api/admin/site-inspections/${id}/reject`, {
     method: "PATCH",
     body: JSON.stringify(body),
   });
 };
 
 const realGetFranchisePackages = async () => {
-  return httpRequest(`/api/franchise-packages`);
+  return request(`/api/franchise-packages`);
 };
 
 const realSelectPackage = async (applicationId, body = {}) => {
-  return httpRequest(`/api/consultant/applications/${applicationId}/package-selection`, {
+  return request(`/api/consultant/applications/${applicationId}/package-selection`, {
     method: "POST",
     body: JSON.stringify(body),
   });
 };
 
 const realCreateFranchiseContract = async (body = {}) => {
-  return httpRequest(`/api/admin/franchise/contracts`, {
+  return request(`/api/admin/franchise/contracts`, {
     method: "POST",
     body: JSON.stringify(body),
   });
@@ -450,7 +450,7 @@ const realCreateFranchiseContract = async (body = {}) => {
 
 const realGetAdminQuarterlyRevenueShare = async (params = {}) => {
   const queryString = buildQueryString(params);
-  const payload = await httpRequest(`/api/admin/revenue-share/quarterly${queryString}`);
+  const payload = await request(`/api/admin/revenue-share/quarterly${queryString}`);
   return normalizeQuarterlyRevenueShare(payload);
 };
 

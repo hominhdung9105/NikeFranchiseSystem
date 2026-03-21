@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { toast } from "sonner";
+import { request } from "@/shared/api/http.js";
 import "./FranchiseModal.css";
 
 const PROVINCES = [
@@ -53,23 +54,11 @@ const FranchiseModal = ({ isOpen, onClose, onSuccess }) => {
         preferredRegion: formData.preferredLocation
       };
 
-      const response = await fetch(
-        "https://freckly-hyperarchaeological-thea.ngrok-free.dev/api/franchise/applications",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "ngrok-skip-browser-warning": "true"
-          },
-          body: JSON.stringify(payload)
-        }
-      );
-
-      const result = await response.json();
+      const result = await request({ path: "/api/franchise/applications", method: "POST" }, payload);
 
       console.log("API response:", result);
 
-      if (!response.ok || !result?.succeeded) {
+      if (!result?.succeeded) {
         throw new Error("Failed to submit application");
       }
 

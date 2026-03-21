@@ -1,4 +1,4 @@
-import { API_BASE_URL, getAuthHeaders } from "@/shared/constants/api.js";
+import { request } from "@/shared/api/http.js";
 
 const parseAllowedRegions = (value) => {
   if (Array.isArray(value)) {
@@ -39,16 +39,8 @@ export async function getConsultantDashboard(params = {}) {
   searchParams.set("page", String(params.page || 1));
   searchParams.set("pageSize", String(params.pageSize || 20));
 
-  const url = `${API_BASE_URL}/api/consultant/dashboard?${searchParams.toString()}`;
-  const response = await fetch(url, {
-    method: "GET",
-    headers: getAuthHeaders(),
-  });
+  const json = await request(`/api/consultant/dashboard?${searchParams.toString()}`);
 
-  const json = await response.json();
-  if (!response.ok) {
-    throw new Error(json?.message || "Failed to fetch consultant dashboard");
-  }
   if (!json?.succeeded || !json?.data) {
     throw new Error(json?.message || "Invalid response");
   }
@@ -100,16 +92,8 @@ export async function getConsultantDashboard(params = {}) {
 }
 
 export async function getConsultantApplicationDetail(applicationId) {
-  const url = `${API_BASE_URL}/api/consultant/applications/${applicationId}`;
-  const response = await fetch(url, {
-    method: "GET",
-    headers: getAuthHeaders(),
-  });
+  const json = await request(`/api/consultant/applications/${applicationId}`);
 
-  const json = await response.json();
-  if (!response.ok) {
-    throw new Error(json?.message || "Failed to fetch application detail");
-  }
   if (!json?.succeeded || !json?.data) {
     throw new Error(json?.message || "Invalid response");
   }
@@ -159,54 +143,22 @@ export async function getConsultantApplicationDetail(applicationId) {
 }
 
 export async function createConsultationLog(applicationId, body = {}) {
-  const url = `${API_BASE_URL}/api/consultant/applications/${applicationId}/consultation-logs`;
-  const response = await fetch(url, {
-    method: "POST",
-    headers: {
-      ...getAuthHeaders(),
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(body),
-  });
-
-  const json = await response.json();
-  if (!response.ok) {
-    throw new Error(json?.message || "Failed to create consultation log");
-  }
-
-  return json;
+  return request(
+    { path: `/api/consultant/applications/${applicationId}/consultation-logs`, method: "POST" },
+    body
+  );
 }
 
 export async function submitSiteInspection(applicationId, body = {}) {
-  const url = `${API_BASE_URL}/api/consultant/applications/${applicationId}/site-inspection`;
-  const response = await fetch(url, {
-    method: "POST",
-    headers: {
-      ...getAuthHeaders(),
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(body),
-  });
-
-  const json = await response.json();
-  if (!response.ok) {
-    throw new Error(json?.message || "Failed to submit site inspection");
-  }
-
-  return json;
+  return request(
+    { path: `/api/consultant/applications/${applicationId}/site-inspection`, method: "POST" },
+    body
+  );
 }
 
 export async function getFranchisePackages() {
-  const url = `${API_BASE_URL}/api/franchise-packages`;
-  const response = await fetch(url, {
-    method: "GET",
-    headers: getAuthHeaders(),
-  });
+  const json = await request("/api/franchise-packages");
 
-  const json = await response.json();
-  if (!response.ok) {
-    throw new Error(json?.message || "Failed to fetch franchise packages");
-  }
   if (json?.succeeded === false) {
     throw new Error(json?.message || "Failed to fetch franchise packages");
   }
@@ -229,20 +181,11 @@ export async function getFranchisePackages() {
 }
 
 export async function submitPackageSelection(applicationId, body = {}) {
-  const url = `${API_BASE_URL}/api/consultant/applications/${applicationId}/package-selection`;
-  const response = await fetch(url, {
-    method: "POST",
-    headers: {
-      ...getAuthHeaders(),
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(body),
-  });
+  const json = await request(
+    { path: `/api/consultant/applications/${applicationId}/package-selection`, method: "POST" },
+    body
+  );
 
-  const json = await response.json();
-  if (!response.ok) {
-    throw new Error(json?.message || "Failed to submit package selection");
-  }
   if (json?.succeeded === false) {
     throw new Error(json?.message || "Failed to submit package selection");
   }
@@ -258,17 +201,8 @@ export async function getPoolApplications(params = {}) {
   if (params.status && params.status !== "All") searchParams.set("status", params.status);
   if (params.search && params.search.trim()) searchParams.set("search", params.search.trim());
 
-  const url = `${API_BASE_URL}/api/consultant/applications/pool?${searchParams.toString()}`;
+  const json = await request(`/api/consultant/applications/pool?${searchParams.toString()}`);
 
-  const response = await fetch(url, {
-    method: "GET",
-    headers: getAuthHeaders(),
-  });
-
-  const json = await response.json();
-  if (!response.ok) {
-    throw new Error(json?.message || "Failed to fetch pool applications");
-  }
   if (!json?.succeeded || !json?.data) {
     throw new Error(json?.message || "Invalid response");
   }
@@ -276,15 +210,5 @@ export async function getPoolApplications(params = {}) {
 }
 
 export async function assignPoolApplication(applicationId) {
-  const url = `${API_BASE_URL}/api/consultant/applications/${applicationId}/assign`;
-  const response = await fetch(url, {
-    method: "PATCH",
-    headers: getAuthHeaders(),
-  });
-
-  const json = await response.json();
-  if (!response.ok) {
-    throw new Error(json?.message || "Failed to assign application");
-  }
-  return json;
+  return request({ path: `/api/consultant/applications/${applicationId}/assign`, method: "PATCH" });
 }

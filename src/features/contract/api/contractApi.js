@@ -1,16 +1,8 @@
-import { API_BASE_URL, DEFAULT_HEADERS } from "@/shared/constants/api.js";
+import { request, uploadFiles } from "@/shared/api/http.js";
 
 export async function getContractFileUrl(contractId) {
-  const url = `${API_BASE_URL}/api/franchisee/contracts/${contractId}/file-url`;
-  const response = await fetch(url, {
-    method: "GET",
-    headers: DEFAULT_HEADERS,
-  });
+  const json = await request(`/api/franchisee/contracts/${contractId}/file-url`);
 
-  const json = await response.json();
-  if (!response.ok) {
-    throw new Error(json?.message || "Failed to fetch contract file URL");
-  }
   if (!json?.succeeded || !json?.data) {
     throw new Error(json?.message || "Invalid response");
   }
@@ -22,19 +14,8 @@ export async function submitSignedContract(contractId, file) {
   formData.append("ContractId", contractId);
   formData.append("file", file);
 
-  const url = `${API_BASE_URL}/api/files/contracts/signed-pdf`;
-  const response = await fetch(url, {
-    method: "POST",
-    headers: {
-      "ngrok-skip-browser-warning": "true",
-    },
-    body: formData,
-  });
+  const json = await uploadFiles({ path: "/api/files/contracts/signed-pdf", method: "POST" }, formData);
 
-  const json = await response.json();
-  if (!response.ok) {
-    throw new Error(json?.message || "Failed to submit signed contract");
-  }
   if (json?.succeeded === false) {
     throw new Error(json?.message || "Submission failed");
   }

@@ -1,23 +1,17 @@
-import { API_BASE_URL, getAuthHeaders } from "@/shared/constants/api.js";
+import { request } from "@/shared/api/http.js";
 
 export async function createContract(packageSelectionId, payload) {
-  const url = `${API_BASE_URL}/api/admin/franchise/contracts`;
-  const response = await fetch(url, {
-    method: "POST",
-    headers: getAuthHeaders(),
-    body: JSON.stringify({
+  const json = await request(
+    { path: "/api/admin/franchise/contracts", method: "POST" },
+    {
       packageSelectionId,
       startDate: payload.startDate,
       endDate: payload.endDate,
       region: payload.region ?? "",
       contractFileUrl: payload.contractFileUrl ?? "",
-    }),
-  });
+    }
+  );
 
-  const json = await response.json();
-  if (!response.ok) {
-    throw new Error(json?.message || "Failed to create contract");
-  }
   if (!json?.succeeded) {
     throw new Error(json?.message || "Invalid response");
   }
@@ -25,16 +19,11 @@ export async function createContract(packageSelectionId, payload) {
 }
 
 export async function sendContract(contractId) {
-  const url = `${API_BASE_URL}/api/admin/franchise/contracts/${contractId}/send`;
-  const response = await fetch(url, {
+  const json = await request({
+    path: `/api/admin/franchise/contracts/${contractId}/send`,
     method: "PATCH",
-    headers: getAuthHeaders(),
   });
 
-  const json = await response.json();
-  if (!response.ok) {
-    throw new Error(json?.message || "Failed to send contract");
-  }
   if (!json?.succeeded) {
     throw new Error(json?.message || "Invalid response");
   }

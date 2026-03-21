@@ -147,7 +147,6 @@
   font-weight: bold;
   cursor: pointer;
 }
-
 /* QTY */
 .qty button {
   width: 24px;
@@ -169,8 +168,6 @@
   text-align: center;
   font-weight: bold;
 }
-
-
 
 /* ===== BILL ===== */
 .bill {
