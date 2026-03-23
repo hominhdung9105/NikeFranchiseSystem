@@ -82,7 +82,7 @@ export async function getAdminFranchisees(params = {}) {
   if (status && status !== "All") searchParams.set("status", status);
   if (search && search.trim()) searchParams.set("search", search.trim());
 
-  const json = await request(`/api/admin/franchisees/all?${searchParams.toString()}`);
+  const json = await request(`/api/admin/franchisees?${searchParams.toString()}`);
 
   if (!json?.succeeded || !json?.data) {
     throw new Error(json?.message || "Invalid response");

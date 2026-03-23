@@ -1,160 +1,112 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import AdminMenu from "../../components/adminMenu/AdminMenu.jsx";
+import { toast } from "sonner";
+import AdminMenu from "../../components/adminMenu/AdminMenu";
+import StatusBadge from "../../components/statusBadge/StatusBadge";
+import { getAdminStores } from "../../api/adminStores.js";
+import "../AdminShared.css";
 import "./StoresPage.css";
 
-const mockStores = [
-  {
-    id: "ST-001",
-    name: "Store Quận 1",
-    address: "12 Nguyễn Huệ, Quận 1, TP.HCM",
-    manager: "Nguyễn Văn An",
-    phone: "0901 234 567",
-    email: "storeq1@franchise.vn",
-    status: "Operating",
-    openTime: "07:00 - 22:00",
-  },
-  {
-    id: "ST-002",
-    name: "Store Cầu Giấy",
-    address: "88 Trần Thái Tông, Cầu Giấy, Hà Nội",
-    manager: "Lê Thu Hà",
-    phone: "0902 888 999",
-    email: "storecaugiay@franchise.vn",
-    status: "Operating",
-    openTime: "07:30 - 21:30",
-  },
-  {
-    id: "ST-003",
-    name: "Store Hải Châu",
-    address: "35 Bạch Đằng, Hải Châu, Đà Nẵng",
-    manager: "Phạm Đức Minh",
-    phone: "0903 111 222",
-    email: "storehaichau@franchise.vn",
-    status: "Maintenance",
-    openTime: "08:00 - 21:00",
-  },
-  {
-    id: "ST-004",
-    name: "Store Ninh Kiều",
-    address: "102 Hòa Bình, Ninh Kiều, Cần Thơ",
-    manager: "Trần Kim Oanh",
-    phone: "0904 456 123",
-    email: "storeninhkieu@franchise.vn",
-    status: "Operating",
-    openTime: "07:00 - 22:00",
-  },
-];
+const fmtArea = (value) => {
+  if (value === null || value === undefined || Number.isNaN(Number(value))) return "-";
+  return Number(value).toLocaleString("en-US");
+};
+
+const fmtDate = (value) => {
+  if (!value) return "-";
+  return String(value).slice(0, 10);
+};
 
 export default function StoresPage() {
-  const navigate = useNavigate();
   const [stores, setStores] = useState([]);
-  const [selectedStore, setSelectedStore] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [apiError, setApiError] = useState("");
 
   useEffect(() => {
-    setStores(mockStores);
-    setSelectedStore(mockStores[0]);
-  }, []);
+    let cancelled = false;
 
-  const handleCreatePO = (store) => {
-    navigate("/admin/purchase-orders", { state: { store } });
-  };
+    const loadStores = async () => {
+      try {
+        setLoading(true);
+        setApiError("");
+        const list = await getAdminStores();
+        if (!cancelled) {
+          setStores(Array.isArray(list) ? list : []);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          const message = error.message || "Unable to load stores.";
+          setApiError(message);
+          setStores([]);
+          toast.error(message);
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    loadStores();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
     <section className="admin-page">
       <header className="admin-page__header">
         <h1>Stores</h1>
-        <p>View store inventory and manage purchase orders.</p>
+        <p>Review all operational stores.</p>
+        {loading && <p className="application-list__feedback">Loading stores...</p>}
+        {!!apiError && <p className="application-list__feedback application-list__feedback--error">{apiError}</p>}
       </header>
 
       <AdminMenu />
 
-      {stores.length === 0 && (
-        <p>No stores available for demo display.</p>
-      )}
-
-      {stores.length > 0 && (
-        <div className="stores-layout">
-          <div className="stores-grid">
+      <div className="admin-table-wrap admin-surface">
+        <table className="application-table stores-table">
+          <thead>
+            <tr>
+              <th>Store Name</th>
+              <th>Address</th>
+              <th>Region</th>
+              <th>Area (m2)</th>
+              <th>Phone</th>
+              <th>Email</th>
+              <th>Status</th>
+              <th>Created At</th>
+            </tr>
+          </thead>
+          <tbody>
             {stores.map((store) => (
-              <article
-                key={store.id}
-                className={`store-card admin-surface ${selectedStore?.id === store.id ? "is-active" : ""}`}
-                onClick={() => setSelectedStore(store)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    setSelectedStore(store);
-                  }
-                }}
-              >
-                <div className="store-card__info">
-                  <div className="store-card__icon" aria-hidden="true">
-                    🏬
-                  </div>
-                  <div>
-                    <h2 className="store-card__name">{store.name}</h2>
-                    <p className="store-card__address">{store.address}</p>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  className="store-card__action"
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    handleCreatePO(store);
-                  }}
-                >
-                  + Create Purchase Order
-                </button>
-              </article>
+              <tr key={store.id || store.code} className="application-table__row">
+                <td>
+                  <div className="stores-table__primary">{store.name}</div>
+                  <div className="stores-table__secondary">{store.code || store.id}</div>
+                </td>
+                <td>
+                  <div>{store.addressLine}</div>
+                  <div className="stores-table__secondary">{store.city}</div>
+                </td>
+                <td>{store.region}</td>
+                <td>{fmtArea(store.area)}</td>
+                <td>{store.phone}</td>
+                <td>{store.email}</td>
+                <td>
+                  <StatusBadge status={store.status} />
+                </td>
+                <td>{fmtDate(store.createdAt)}</td>
+              </tr>
             ))}
-          </div>
 
-          {selectedStore && (
-            <aside className="store-detail admin-surface">
-              <h2>Store Details</h2>
-              <dl className="store-detail__list">
-                <div>
-                  <dt>Store ID</dt>
-                  <dd>{selectedStore.id}</dd>
-                </div>
-                <div>
-                  <dt>Name</dt>
-                  <dd>{selectedStore.name}</dd>
-                </div>
-                <div>
-                  <dt>Address</dt>
-                  <dd>{selectedStore.address}</dd>
-                </div>
-                <div>
-                  <dt>Manager</dt>
-                  <dd>{selectedStore.manager}</dd>
-                </div>
-                <div>
-                  <dt>Phone</dt>
-                  <dd>{selectedStore.phone}</dd>
-                </div>
-                <div>
-                  <dt>Email</dt>
-                  <dd>{selectedStore.email}</dd>
-                </div>
-                <div>
-                  <dt>Status</dt>
-                  <dd>{selectedStore.status}</dd>
-                </div>
-                <div>
-                  <dt>Open Time</dt>
-                  <dd>{selectedStore.openTime}</dd>
-                </div>
-              </dl>
-            </aside>
-          )}
-        </div>
-      )}
+            {!loading && stores.length === 0 && (
+              <tr>
+                <td colSpan={8} style={{ textAlign: "center", padding: "24px", color: "var(--text-secondary)" }}>
+                  No stores found.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

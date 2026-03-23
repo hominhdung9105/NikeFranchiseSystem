@@ -1,8 +1,13 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import AuthLayout from '../../../shared/layouts/AuthLayout';
 import { request, persistAuthSession } from '@/shared/api/http.js';
 import './SignInPage.css';
+
+const normalizeRole = (value) => {
+  if (Array.isArray(value)) return value[0] || '';
+  return String(value || '').trim();
+};
 
 const SignInPage = () => {
   const navigate = useNavigate();
@@ -48,17 +53,18 @@ const SignInPage = () => {
         data && typeof data.data === 'object' && data.data !== null ? data.data : data;
 
       setSuccess('Sign in successful');
-
       persistAuthSession(data, formData.username);
 
-      const role = sessionData?.user?.role || sessionData?.role;
+      const role = normalizeRole(sessionData?.user?.role || sessionData?.role);
 
       if (role === 'Admin') {
         navigate('/admin/dashboard');
       } else if (role === 'Franchisee') {
         navigate('/franchisee/dashboard');
       } else if (role === 'Manager') {
-        navigate('/manager/stores');
+        navigate('/manager/shift');
+      } else if (role === 'Staff') {
+        navigate('/staff/shifts');
       } else if (role === 'Consultant') {
         navigate('/consultant/dashboard');
       } else {
@@ -120,7 +126,7 @@ const SignInPage = () => {
           </form>
 
           <div className="signin-footer">
-            Don’t have an account?{' '}
+            Don&apos;t have an account?{' '}
             <Link to="/" className="signin-link">
               Go back to home
             </Link>

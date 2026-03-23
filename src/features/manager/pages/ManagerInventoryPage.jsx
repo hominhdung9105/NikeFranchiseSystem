@@ -1,55 +1,51 @@
-import { useState } from "react";
-import ManagerMenu from "../components/managerMenu/ManagerMenu";
-import "./ManagerInventoryPage.css";
+﻿import ManagerMenu from "../components/managerMenu/ManagerMenu";
+import "./managerShared.css";
 
 const mockInventory = [
-    { id: 1, name: "Nike Air Max 90", stock: 50, price: 139 },
-    { id: 2, name: "Nike Dunk Low", stock: 30, price: 120 },
-    { id: 3, name: "Nike Jordan 1 Mid", stock: 20, price: 150 },
+  { id: 1, name: "Nike Air Max 90", stock: 50, price: 139 },
+  { id: 2, name: "Nike Dunk Low", stock: 30, price: 120 },
+  { id: 3, name: "Nike Jordan 1 Mid", stock: 20, price: 150 },
 ];
 
 const ManagerInventoryPage = () => {
-    const [inventory] = useState(mockInventory);
+  return (
+    <section className="admin-page manager-page">
+      <header className="admin-page__header">
+        <h1>Inventory</h1>
+        <p className="manager-page__lead">Review core inventory data with the same layout and spacing used across the admin-facing experience.</p>
+      </header>
 
-    return (
-        <section className="manager-page">
-            <header className="manager-page__header">
-                <h1>Inventory</h1>
-                <p>Manage store inventory.</p>
-            </header>
+      <ManagerMenu />
 
-            <ManagerMenu />
+      <section className="manager-surface manager-schedule-board">
+        <div className="manager-toolbar">
+          <h2>Store inventory</h2>
+          <div className="manager-toolbar__meta">3 tracked products</div>
+        </div>
 
-            <div className="manager-table-wrap">
-                <table className="manager-table">
-                    <thead>
-                        <tr>
-                            <th>Product</th>
-                            <th>Stock</th>
-                            <th>Price</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {inventory.map((item) => (
-                            <tr key={item.id}>
-                                <td>{item.name}</td>
-                                <td>{item.stock}</td>
-                                <td>${item.price}</td>
-                            </tr>
-                        ))}
-
-                        {inventory.length === 0 && (
-                            <tr>
-                                <td colSpan="3" style={{ textAlign: "center", padding: "16px" }}>
-                                    No inventory found.
-                                </td>
-                            </tr>
-                        )}
-                    </tbody>
-                </table>
-            </div>
-        </section>
-    );
+        <div className="manager-table-wrap">
+          <table className="manager-table">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Stock</th>
+                <th>Price</th>
+              </tr>
+            </thead>
+            <tbody>
+              {mockInventory.map((item) => (
+                <tr key={item.id}>
+                  <td>{item.name}</td>
+                  <td>{item.stock}</td>
+                  <td>${item.price}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+  );
 };
 
 export default ManagerInventoryPage;

@@ -1,0 +1,52 @@
+﻿.staff-shell__content {
+  display: grid;
+  gap: 16px;
+}
+
+.staff-card {
+  background: linear-gradient(135deg, rgba(18, 21, 29, 0.96), rgba(12, 14, 20, 0.92));
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 24px;
+  padding: 20px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.28);
+  color: var(--text-primary, #f5f7ff);
+}
+
+.staff-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.staff-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: rgba(255, 140, 26, 0.12);
+  color: var(--text-primary, #f5f7ff);
+  font-weight: 700;
+}
+
+.staff-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 680px;
+}
+
+.staff-table th,
+.staff-table td {
+  padding: 14px 12px;
+  text-align: left;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.staff-table th {
+  color: var(--text-secondary, #b7bfcc);
+}
+
+.staff-table-wrap {
+  overflow-x: auto;
+}

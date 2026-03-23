@@ -1,0 +1,195 @@
+﻿.franchisee-page {
+  position: relative;
+}
+
+.franchisee-page__header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.franchisee-menu__links {
+  gap: 10px;
+}
+
+.franchisee-menu__item {
+  gap: 8px;
+}
+
+.franchisee-menu__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.franchisee-shell__content {
+  display: grid;
+  gap: 16px;
+}
+
+.franchisee-card {
+  background: linear-gradient(135deg, rgba(18, 21, 29, 0.96), rgba(12, 14, 20, 0.92));
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 24px;
+  padding: 20px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.28);
+  color: var(--text-primary, #f5f7ff);
+}
+
+.franchisee-card h2 {
+  margin: 0 0 14px;
+  font-size: 1.1rem;
+}
+
+.franchisee-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+}
+
+.franchisee-kpi {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 18px;
+  padding: 16px;
+  background: rgba(17, 19, 26, 0.92);
+}
+
+.franchisee-kpi__label,
+.franchisee-table th,
+.franchisee-feedback {
+  color: var(--text-secondary, #b7bfcc);
+}
+
+.franchisee-kpi__value {
+  margin-top: 6px;
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.franchisee-toolbar,
+.franchisee-form-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.franchisee-toolbar {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.franchisee-form-grid {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+.franchisee-input,
+.franchisee-select {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 140, 26, 0.22);
+  background: rgba(17, 19, 26, 0.92);
+  color: var(--text-primary, #f5f7ff);
+  outline: none;
+}
+
+.franchisee-input:focus,
+.franchisee-select:focus {
+  border-color: rgba(255, 140, 26, 0.58);
+  box-shadow: 0 0 0 4px rgba(255, 140, 26, 0.12);
+}
+
+.franchisee-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.franchisee-btn:hover {
+  transform: translateY(-1px);
+}
+
+.franchisee-btn--primary {
+  background: linear-gradient(135deg, #ff8c1a, #ff9f43);
+  color: #1b1207;
+  border-color: transparent;
+  box-shadow: 0 8px 20px rgba(255, 140, 26, 0.28);
+}
+
+.franchisee-btn--secondary {
+  background: rgba(17, 19, 26, 0.92);
+  color: var(--text-primary, #f5f7ff);
+}
+
+.franchisee-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.franchisee-table-wrap {
+  overflow-x: auto;
+}
+
+.franchisee-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 720px;
+}
+
+.franchisee-table th,
+.franchisee-table td {
+  text-align: left;
+  padding: 14px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  vertical-align: middle;
+}
+
+.franchisee-table td {
+  color: var(--text-primary, #f5f7ff);
+}
+
+.franchisee-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 5px 10px;
+}
+
+.franchisee-badge--ok {
+  background: rgba(46, 125, 50, 0.22);
+  color: #9be0a5;
+}
+
+.franchisee-badge--off {
+  background: rgba(198, 40, 40, 0.2);
+  color: #ffadad;
+}
+
+.franchisee-feedback {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 12px 14px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.franchisee-feedback--error {
+  border-color: rgba(198, 40, 40, 0.5);
+  color: #ffadad;
+}
+
+@media (max-width: 768px) {
+  .franchisee-toolbar {
+    grid-template-columns: 1fr;
+  }
+}

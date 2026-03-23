@@ -1,12 +1,20 @@
 import { useEffect, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { getContractFileUrl, submitSignedContract } from "../../api/contractApi";
-import { Document, Page } from "react-pdf";
+import { getAuthIdentity } from "@/shared/api/http.js";
 import "./ContractViewPage.css";
 
 const ContractViewPage = () => {
-  const { contractId } = useParams();
+  const { contractId: routeContractId } = useParams();
+  const [searchParams] = useSearchParams();
 
+  const queryContractId = searchParams.get("contractId") || "";
+  const accessToken = searchParams.get("token") || "";
+  const resolvedContractId = routeContractId || queryContractId;
+  const hasSession = Boolean(getAuthIdentity()?.user);
+
+  const [contractCode, setContractCode] = useState("");
+  const [contractStatus, setContractStatus] = useState("");
   const [pdfUrl, setPdfUrl] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -18,9 +26,15 @@ const ContractViewPage = () => {
   const fileInputRef = useRef(null);
 
   useEffect(() => {
-    if (!contractId) {
+    if (!resolvedContractId) {
       setLoading(false);
       setError("No contract ID provided.");
+      return;
+    }
+
+    if (!accessToken && !hasSession) {
+      setLoading(false);
+      setError("Invalid or expired contract link.");
       return;
     }
 
@@ -28,8 +42,15 @@ const ContractViewPage = () => {
       try {
         setLoading(true);
         setError("");
-        const url = await getContractFileUrl(contractId);
-        setPdfUrl(url);
+
+        const contract = await getContractFileUrl(resolvedContractId, accessToken);
+        setPdfUrl(contract.fileUrl || "");
+        setContractCode(contract.code || resolvedContractId);
+        setContractStatus(contract.status || "");
+
+        if (!contract.fileUrl) {
+          setError("Contract file is not available.");
+        }
       } catch (err) {
         setError(err.message || "Failed to load contract.");
       } finally {
@@ -38,30 +59,43 @@ const ContractViewPage = () => {
     };
 
     load();
-  }, [contractId]);
+  }, [accessToken, hasSession, resolvedContractId]);
 
   const handleFileChange = (event) => {
-    const file = event.target.files[0];
+    const file = event.target.files?.[0];
     if (!file) return;
+
     if (file.type !== "application/pdf") {
       setSubmitError("Only PDF files are accepted.");
       setSelectedFile(null);
       return;
     }
+
     setSelectedFile(file);
     setSubmitError("");
     setSubmitSuccess(false);
   };
 
   const handleSubmit = async () => {
+    if (!resolvedContractId) {
+      setSubmitError("Missing contract ID.");
+      return;
+    }
+
     if (!selectedFile) {
       setSubmitError("Please select a signed PDF file first.");
       return;
     }
+
+    if (!accessToken && !hasSession) {
+      setSubmitError("Invalid or expired contract link.");
+      return;
+    }
+
     try {
       setSubmitLoading(true);
       setSubmitError("");
-      await submitSignedContract(contractId, selectedFile);
+      await submitSignedContract(resolvedContractId, selectedFile, accessToken);
       setSubmitSuccess(true);
       setSelectedFile(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -77,9 +111,8 @@ const ContractViewPage = () => {
       <header className="contract-view__header">
         <div className="contract-view__logo">Nike Franchise System</div>
         <h1 className="contract-view__title">Franchise Contract</h1>
-        {contractId && (
-          <p className="contract-view__code">{contractId}</p>
-        )}
+        {resolvedContractId && <p className="contract-view__code">{contractCode || resolvedContractId}</p>}
+        {contractStatus ? <p className="contract-view__code">Status: {contractStatus}</p> : null}
       </header>
 
       <main className="contract-view__body">
@@ -105,7 +138,7 @@ const ContractViewPage = () => {
                 rel="noopener noreferrer"
                 className="contract-view__download-btn"
               >
-                ↓ Open in new tab
+                Open in new tab
               </a>
             </div>
 
@@ -124,7 +157,7 @@ const ContractViewPage = () => {
 
               <div className="contract-view__file-row">
                 <label className="contract-view__file-label" htmlFor="signedPdfInput">
-                  {selectedFile ? selectedFile.name : "Choose signed PDF…"}
+                  {selectedFile ? selectedFile.name : "Choose signed PDF..."}
                 </label>
                 <input
                   id="signedPdfInput"
@@ -141,7 +174,7 @@ const ContractViewPage = () => {
                   onClick={handleSubmit}
                   disabled={submitLoading || !selectedFile}
                 >
-                  {submitLoading ? "Uploading…" : "Save & Submit"}
+                  {submitLoading ? "Uploading..." : "Save & Submit"}
                 </button>
               </div>
 
@@ -152,7 +185,7 @@ const ContractViewPage = () => {
               )}
               {submitSuccess && (
                 <p className="contract-view__submit-feedback contract-view__submit-feedback--success">
-                  ✓ Signed contract submitted successfully.
+                  Signed contract submitted successfully.
                 </p>
               )}
             </div>

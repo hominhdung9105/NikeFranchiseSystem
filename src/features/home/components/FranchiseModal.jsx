@@ -4,10 +4,7 @@ import { request } from "@/shared/api/http.js";
 import "./FranchiseModal.css";
 
 const PROVINCES = [
-  "Ha Noi","Ho Chi Minh City","Da Nang","Hai Phong","Can Tho",
-  "Binh Duong","Dong Nai","Khanh Hoa","Quang Ninh","Thanh Hoa",
-  "Nghe An","Ha Tinh","Hue","Quang Nam","Binh Dinh",
-  "Lam Dong","Ba Ria - Vung Tau","Long An","Tien Giang","An Giang"
+"North", "South", "East", "West", "Central"
 ];
 
 const FranchiseModal = ({ isOpen, onClose, onSuccess }) => {
