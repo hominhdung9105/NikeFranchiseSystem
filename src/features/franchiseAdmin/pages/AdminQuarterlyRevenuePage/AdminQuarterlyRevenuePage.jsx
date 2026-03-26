@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { toast } from "sonner";
 import {
   CartesianGrid,
   Legend,
@@ -11,7 +12,7 @@ import {
   YAxis,
 } from "recharts";
 import AdminMenu from "../../components/adminMenu/AdminMenu";
-import { getAdminQuarterlyRevenueShare } from "../../api/franchiseAdminApi";
+import { getAdminQuarterlyRevenueShare } from "../../api/adminOperationsApi.js";
 import "./AdminQuarterlyRevenuePage.css";
 
 const formatCurrency = (value) =>
@@ -44,7 +45,9 @@ const AdminQuarterlyRevenuePage = () => {
         const response = await getAdminQuarterlyRevenueShare();
         setRows(Array.isArray(response) ? response : []);
       } catch (error) {
-        setApiError(`Unable to load quarterly revenue share data. Details: ${error.message}`);
+        const message = `Unable to load quarterly revenue share data. Details: ${error.message}`;
+        setApiError(message);
+        toast.error(message);
       } finally {
         setLoading(false);
       }
@@ -60,11 +63,11 @@ const AdminQuarterlyRevenuePage = () => {
         acc.adminRevenue += Number(row.adminRevenue || 0);
         return acc;
       },
-      { totalRevenue: 0, adminRevenue: 0 }
+      { totalRevenue: 0, adminRevenue: 0 },
     );
   }, [rows]);
 
-   const quarterlyHistory = useMemo(() => {
+  const quarterlyHistory = useMemo(() => {
     const quarterMap = rows.reduce((acc, row) => {
       const quarter = row.quarter || "Unknown";
       if (!acc[quarter]) {
@@ -88,7 +91,7 @@ const AdminQuarterlyRevenuePage = () => {
       <header className="admin-page__header">
         <h1>Quarterly Revenue Share</h1>
         <p>
-          Track each franchise store&apos;s quarterly revenue and calculate the admin share based
+          Track each franchise group&apos;s quarterly revenue and calculate the admin share based
           on the negotiated royalty percentage.
         </p>
       </header>
@@ -97,7 +100,7 @@ const AdminQuarterlyRevenuePage = () => {
 
       <div className="admin-quarterly-page__actions">
         <Link to="/admin/dashboard" className="admin-quarterly-page__back-button">
-          ← Back to Admin Dashboard
+          Back to Admin Dashboard
         </Link>
       </div>
 
@@ -107,12 +110,12 @@ const AdminQuarterlyRevenuePage = () => {
       <div className="admin-quarterly-summary">
         <article className="panel admin-surface admin-quarterly-summary__card">
           <h2>Total Franchise Revenue (Quarterly)</h2>
-          <p>{formatCurrency(summary.totalRevenue)} đ</p>
+          <p>{formatCurrency(summary.totalRevenue)} VND</p>
         </article>
 
         <article className="panel admin-surface admin-quarterly-summary__card">
           <h2>Total Admin Share</h2>
-          <p>{formatCurrency(summary.adminRevenue)} đ</p>
+          <p>{formatCurrency(summary.adminRevenue)} VND</p>
         </article>
       </div>
 
@@ -136,7 +139,7 @@ const AdminQuarterlyRevenuePage = () => {
                     borderRadius: 12,
                     color: "#f6f8ff",
                   }}
-                  formatter={(value, name) => [`${formatCurrency(value)} đ`, name]}
+                  formatter={(value, name) => [`${formatCurrency(value)} VND`, name]}
                 />
                 <Legend />
                 <Line
@@ -166,14 +169,14 @@ const AdminQuarterlyRevenuePage = () => {
       </article>
 
       <article className="panel admin-surface admin-quarterly-table-wrap">
-        <h2>Store-level Quarterly Details</h2>
+        <h2>Quarterly Details</h2>
 
         {rows.length > 0 ? (
           <div className="admin-quarterly-table-scroll">
             <table className="admin-quarterly-table">
               <thead>
                 <tr>
-                  <th>Store</th>
+                  <th>Franchisee</th>
                   <th>Quarter</th>
                   <th>Total Revenue</th>
                   <th>Negotiated Rate</th>
@@ -183,11 +186,11 @@ const AdminQuarterlyRevenuePage = () => {
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.id}>
-                    <td>{row.storeName}</td>
+                    <td>{row.franchiseeName || row.storeName}</td>
                     <td>{row.quarter}</td>
-                    <td>{formatCurrency(row.totalRevenue)} đ</td>
+                    <td>{formatCurrency(row.totalRevenue)} VND</td>
                     <td>{formatPercent(row.negotiatedRate)}</td>
-                    <td>{formatCurrency(row.adminRevenue)} đ</td>
+                    <td>{formatCurrency(row.adminRevenue)} VND</td>
                   </tr>
                 ))}
               </tbody>
@@ -202,3 +205,5 @@ const AdminQuarterlyRevenuePage = () => {
 };
 
 export default AdminQuarterlyRevenuePage;
+
+

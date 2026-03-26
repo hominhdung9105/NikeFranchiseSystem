@@ -4,11 +4,11 @@ import { sendWarehouseReportToFranchise } from '../../api/warehouseApi';
 import './WarehouseManager.css';
 
 const defectReasons = [
-  'Thiếu số lượng',
-  'Hàng bị rách',
-  'Hàng bị nhiễm nước',
-  'Sai màu / sai sản phẩm',
-  'Lỗi khác',
+  'Missing quantity',
+  'Torn goods',
+  'Water-damaged goods',
+  'Wrong color / wrong item',
+  'Other issue',
 ];
 
 const initialInboundItems = [
@@ -46,7 +46,7 @@ export default function WarehouseManager() {
       passed,
       failed,
       total: inboundItems.length,
-      generatedAt: new Date().toLocaleString('vi-VN'),
+      generatedAt: new Date().toLocaleString('en-US'),
     };
   }, [inboundItems]);
 
@@ -68,27 +68,27 @@ export default function WarehouseManager() {
   const handleSignOff = (type) => {
     if (type === 'inbound') {
       if (!allItemsReviewed) {
-        toast.warning('Bạn cần kiểm tra và đánh giá toàn bộ sản phẩm trước khi ký nhập hàng.');
+        toast.warning('You need to inspect and evaluate all items before signing inbound receipt.');
         return;
       }
 
       if (!inboundSignOff.managerName.trim()) {
-        toast.warning('Vui lòng nhập tên Warehouse Manager để ký xác nhận nhập hàng.');
+        toast.warning('Please enter the Warehouse Manager name to sign inbound receipt.');
         return;
       }
 
       setInboundSignOff((prev) => ({ ...prev, signedAt: new Date().toISOString() }));
-      toast.success('Đã ký xác nhận nhập hàng thành công.');
+      toast.success('Inbound receipt has been signed successfully.');
       return;
     }
 
     if (!outboundSignOff.managerName.trim()) {
-      toast.warning('Vui lòng nhập tên Warehouse Manager để ký xác nhận xuất hàng.');
+      toast.warning('Please enter the Warehouse Manager name to sign outbound shipment.');
       return;
     }
 
     setOutboundSignOff((prev) => ({ ...prev, signedAt: new Date().toISOString() }));
-    toast.success('Đã ký xác nhận xuất hàng thành công.');
+    toast.success('Outbound shipment has been signed successfully.');
   };
 
   const canSendReport =
@@ -98,7 +98,7 @@ export default function WarehouseManager() {
 
   const handleSendReport = async () => {
     if (!canSendReport) {
-      toast.warning('Hoàn tất ký nhập/xuất và đảm bảo mọi item lỗi đều có lý do trước khi gửi báo cáo.');
+      toast.warning('Complete inbound/outbound sign-off and ensure every failed item has a reason before sending the report.');
       return;
     }
 
@@ -112,9 +112,9 @@ export default function WarehouseManager() {
       });
 
       setLastSentInfo(result);
-      toast.success(`Đã gửi báo cáo tới ${franchiseName}. Mã báo cáo: ${result.reportId}`);
+      toast.success(`Report sent to ${franchiseName}. Report ID: ${result.reportId}`);
     } catch (error) {
-      toast.error('Gửi báo cáo thất bại. Vui lòng thử lại.');
+      toast.error('Failed to send report. Please try again.');
     } finally {
       setIsSending(false);
     }
@@ -122,22 +122,22 @@ export default function WarehouseManager() {
 
   return (
     <div className="warehouse-page">
-      <h1>Warehouse Manager - Ký gửi trạng thái nhập/xuất</h1>
+      <h1>Warehouse Manager - Inbound/Outbound Sign-off Status</h1>
 
       <section className="panel">
-        <h2>1) Ký xác nhận xuất hàng</h2>
+        <h2>1) Sign outbound shipment</h2>
         <div className="signoff-row">
           <input
             type="text"
-            placeholder="Tên Warehouse Manager"
+            placeholder="Warehouse Manager name"
             value={outboundSignOff.managerName}
             onChange={(e) => setOutboundSignOff((prev) => ({ ...prev, managerName: e.target.value }))}
           />
           <button type="button" onClick={() => handleSignOff('outbound')}>
-            Ký xác nhận xuất hàng
+            Sign outbound shipment
           </button>
           {outboundSignOff.signedAt && (
-            <span className="signed-time">Đã ký lúc: {new Date(outboundSignOff.signedAt).toLocaleString('vi-VN')}</span>
+            <span className="signed-time">Signed at: {new Date(outboundSignOff.signedAt).toLocaleString('en-US')}</span>
           )}
         </div>
 
@@ -145,9 +145,9 @@ export default function WarehouseManager() {
           <thead>
             <tr>
               <th>SKU</th>
-              <th>Sản phẩm</th>
-              <th>Số lượng xuất</th>
-              <th>Điểm đến</th>
+              <th>Product</th>
+              <th>Outbound Qty</th>
+              <th>Destination</th>
             </tr>
           </thead>
           <tbody>
@@ -164,18 +164,18 @@ export default function WarehouseManager() {
       </section>
 
       <section className="panel">
-        <h2>2) Kiểm tra chất lượng & ký xác nhận nhập hàng</h2>
-        <p className="hint">Warehouse Manager cần đánh giá từng item đạt/không đạt và ghi lý do chi tiết cho item không đạt.</p>
+        <h2>2) Quality inspection & inbound sign-off</h2>
+        <p className="hint">Warehouse Manager must evaluate each item as pass/fail and provide detailed reasons for failed items.</p>
 
         <table>
           <thead>
             <tr>
               <th>SKU</th>
-              <th>Sản phẩm</th>
-              <th>SL kỳ vọng</th>
-              <th>SL thực nhận</th>
-              <th>Trạng thái</th>
-              <th>Lý do không đạt</th>
+              <th>Product</th>
+              <th>Expected Qty</th>
+              <th>Received Qty</th>
+              <th>Status</th>
+              <th>Failure Reason</th>
             </tr>
           </thead>
           <tbody>
@@ -195,9 +195,9 @@ export default function WarehouseManager() {
                 </td>
                 <td>
                   <select value={item.status} onChange={(e) => handleStatusChange(item.id, e.target.value)}>
-                    <option value="pending">Chưa đánh giá</option>
-                    <option value="passed">Đạt</option>
-                    <option value="failed">Không đạt</option>
+                    <option value="pending">Pending review</option>
+                    <option value="passed">Passed</option>
+                    <option value="failed">Failed</option>
                   </select>
                 </td>
                 <td>
@@ -206,7 +206,7 @@ export default function WarehouseManager() {
                     disabled={item.status !== 'failed'}
                     onChange={(e) => updateItem(item.id, { reason: e.target.value })}
                   >
-                    <option value="">-- Chọn lý do --</option>
+                    <option value="">-- Select reason --</option>
                     {defectReasons.map((reason) => (
                       <option key={reason} value={reason}>
                         {reason}
@@ -222,61 +222,61 @@ export default function WarehouseManager() {
         <div className="signoff-row">
           <input
             type="text"
-            placeholder="Tên Warehouse Manager"
+            placeholder="Warehouse Manager name"
             value={inboundSignOff.managerName}
             onChange={(e) => setInboundSignOff((prev) => ({ ...prev, managerName: e.target.value }))}
           />
           <button type="button" onClick={() => handleSignOff('inbound')}>
-            Ký xác nhận nhập hàng
+            Sign inbound receipt
           </button>
           {inboundSignOff.signedAt && (
-            <span className="signed-time">Đã ký lúc: {new Date(inboundSignOff.signedAt).toLocaleString('vi-VN')}</span>
+            <span className="signed-time">Signed at: {new Date(inboundSignOff.signedAt).toLocaleString('en-US')}</span>
           )}
         </div>
       </section>
 
       <section className="panel report">
-        <h2>3) Báo cáo kiểm tra gửi Franchise</h2>
+        <h2>3) Inspection report to Franchise</h2>
         <div className="report-header">
           <div>
-            <label>Franchise nhận báo cáo</label>
+            <label>Report recipient franchise</label>
             <input value={franchiseName} onChange={(e) => setFranchiseName(e.target.value)} />
           </div>
           <div>
             <button type="button" disabled={isSending} onClick={handleSendReport}>
-              {isSending ? 'Đang gửi...' : 'Gửi báo cáo qua API/Notification'}
+              {isSending ? 'Sending...' : 'Send report via API/Notification'}
             </button>
           </div>
         </div>
 
         <div className="report-grid">
           <div>
-            <h3>Sản phẩm đạt yêu cầu ({report.passed.length})</h3>
+            <h3>Passed items ({report.passed.length})</h3>
             <ul>
               {report.passed.map((item) => (
                 <li key={item.id}>{item.sku} - {item.name}</li>
               ))}
-              {!report.passed.length && <li>Chưa có sản phẩm đạt.</li>}
+              {!report.passed.length && <li>No passed items yet.</li>}
             </ul>
           </div>
 
           <div>
-            <h3>Sản phẩm không đạt ({report.failed.length})</h3>
+            <h3>Failed items ({report.failed.length})</h3>
             <ul>
               {report.failed.map((item) => (
                 <li key={item.id}>
-                  {item.sku} - {item.name} | Lý do: <strong>{item.reason || 'Chưa chọn lý do'}</strong>
+                  {item.sku} - {item.name} | Reason: <strong>{item.reason || 'No reason selected'}</strong>
                 </li>
               ))}
-              {!report.failed.length && <li>Không có sản phẩm lỗi.</li>}
+              {!report.failed.length && <li>No failed items.</li>}
             </ul>
           </div>
         </div>
 
-        <p className="hint">Generated: {report.generatedAt} | Tổng item kiểm tra: {report.total}</p>
+        <p className="hint">Generated: {report.generatedAt} | Total inspected items: {report.total}</p>
         {lastSentInfo && (
           <p className="success-note">
-            Đã gửi thành công tới {lastSentInfo.recipient} ({new Date(lastSentInfo.sentAt).toLocaleString('vi-VN')}) - ID: {lastSentInfo.reportId}
+            Successfully sent to {lastSentInfo.recipient} ({new Date(lastSentInfo.sentAt).toLocaleString('en-US')}) - ID: {lastSentInfo.reportId}
           </p>
         )}
       </section>

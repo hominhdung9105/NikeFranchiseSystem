@@ -15,9 +15,9 @@ const initialForm = {
 
 const toUserId = (item) => item.userId || item.id || item.accountId;
 const toRole = (item) => {
-  if (item?.position) return item.position;
-  if (item?.role) return item.role;
   if (Array.isArray(item?.roles) && item.roles.length > 0) return item.roles.join(", ");
+  if (item?.role) return item.role;
+  if (item?.position) return item.position;
   return "-";
 };
 const toIsActive = (item) => {
@@ -43,7 +43,7 @@ const FranchiseeStaffPage = () => {
       setStaff(Array.isArray(list) ? list : []);
     } catch (apiError) {
       setStaff([]);
-      toast.error(apiError.message || "Khong tai duoc danh sach tai khoan.");
+      toast.error(apiError.message || "Unable to load account list.");
     } finally {
       setLoading(false);
     }
@@ -64,10 +64,10 @@ const FranchiseeStaffPage = () => {
         role: form.role,
       });
       setForm(initialForm);
-      toast.success("Tao tai khoan thanh cong.");
+      toast.success("Account created successfully.");
       await loadStaff();
     } catch (apiError) {
-      toast.error(apiError.message || "Tao tai khoan that bai.");
+      toast.error(apiError.message || "Failed to create account.");
     } finally {
       setCreating(false);
     }
@@ -79,10 +79,10 @@ const FranchiseeStaffPage = () => {
 
     try {
       await toggleFranchiseeStaffStatus(userId, isActive);
-      toast.success(isActive ? "Da vo hieu hoa tai khoan." : "Da kich hoat tai khoan.");
+      toast.success(isActive ? "Account deactivated." : "Account activated.");
       await loadStaff();
     } catch (apiError) {
-      toast.error(apiError.message || "Khong the thay doi trang thai tai khoan.");
+      toast.error(apiError.message || "Unable to change account status.");
     } finally {
       setToggleLoadingId("");
     }
@@ -90,30 +90,30 @@ const FranchiseeStaffPage = () => {
 
   return (
     <FranchiseeShell
-      title="Quan ly tai khoan"
-      subtitle="Xem nhan su, tao tai khoan Staff/Manager va bat/tat trang thai"
+      title="Account Management"
+      subtitle="View personnel, create Staff/Manager accounts, and toggle account status"
     >
       <div className="franchisee-kpi-grid">
         <article className="franchisee-kpi">
-          <p className="franchisee-kpi__label">Tong tai khoan</p>
+          <p className="franchisee-kpi__label">Total Accounts</p>
           <p className="franchisee-kpi__value">{staff.length}</p>
         </article>
         <article className="franchisee-kpi">
-          <p className="franchisee-kpi__label">Dang hoat dong</p>
+          <p className="franchisee-kpi__label">Active</p>
           <p className="franchisee-kpi__value">{activeCount}</p>
         </article>
         <article className="franchisee-kpi">
-          <p className="franchisee-kpi__label">Da vo hieu hoa</p>
+          <p className="franchisee-kpi__label">Deactivated</p>
           <p className="franchisee-kpi__value">{Math.max(staff.length - activeCount, 0)}</p>
         </article>
       </div>
 
       <section className="franchisee-card">
-        <h2>Them tai khoan</h2>
+        <h2>Add Account</h2>
         <form className="franchisee-form-grid" onSubmit={handleCreate}>
           <input
             className="franchisee-input"
-            placeholder="Ho va ten"
+            placeholder="Full name"
             value={form.fullName}
             onChange={(event) => setForm((prev) => ({ ...prev, fullName: event.target.value }))}
             required
@@ -135,32 +135,32 @@ const FranchiseeStaffPage = () => {
             <option value="Manager">Manager</option>
           </select>
           <button className="franchisee-btn franchisee-btn--primary" type="submit" disabled={creating}>
-            {creating ? "Dang tao..." : "Tao tai khoan"}
+            {creating ? "Creating..." : "Create Account"}
           </button>
         </form>
       </section>
 
       <section className="franchisee-card">
-        <h2>Danh sach tai khoan</h2>
+        <h2>Account List</h2>
 
-        {loading ? <div className="franchisee-feedback">Dang tai du lieu...</div> : null}
+        {loading ? <div className="franchisee-feedback">Loading data...</div> : null}
 
         {!loading ? (
           <div className="franchisee-table-wrap">
             <table className="franchisee-table">
               <thead>
                 <tr>
-                  <th>Ho ten</th>
+                  <th>Full Name</th>
                   <th>Email</th>
                   <th>Role</th>
-                  <th>Trang thai</th>
-                  <th>Thao tac</th>
+                  <th>Status</th>
+                  <th>Action</th>
                 </tr>
               </thead>
               <tbody>
                 {staff.length === 0 ? (
                   <tr>
-                    <td colSpan={5}>Chua co tai khoan nao.</td>
+                    <td colSpan={5}>No accounts found.</td>
                   </tr>
                 ) : (
                   staff.map((item) => {
@@ -184,7 +184,7 @@ const FranchiseeStaffPage = () => {
                             disabled={!userId || toggleLoadingId === userId}
                             onClick={() => handleToggle(userId, isActive)}
                           >
-                            {toggleLoadingId === userId ? "Dang xu ly..." : isActive ? "Vo hieu hoa" : "Kich hoat"}
+                            {toggleLoadingId === userId ? "Processing..." : isActive ? "Deactivate" : "Activate"}
                           </button>
                         </td>
                       </tr>

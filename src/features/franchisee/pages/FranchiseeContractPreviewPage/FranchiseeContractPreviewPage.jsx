@@ -15,7 +15,7 @@ const FranchiseeContractPreviewPage = () => {
   useEffect(() => {
     if (!contractId) {
       setLoading(false);
-      setError("Khong tim thay hop dong.");
+      setError("Contract not found.");
       return;
     }
 
@@ -30,14 +30,14 @@ const FranchiseeContractPreviewPage = () => {
         if (cancelled) return;
 
         if (!fileUrl) {
-          setError("Khong co file hop dong de hien thi.");
+          setError("No contract file available to display.");
           return;
         }
 
         setPdfUrl(fileUrl);
       } catch (apiError) {
         if (cancelled) return;
-        const message = apiError.message || "Khong the tai hop dong.";
+        const message = apiError.message || "Unable to load contract.";
         setError(message);
         toast.error(message);
       } finally {
@@ -53,8 +53,8 @@ const FranchiseeContractPreviewPage = () => {
 
   return (
     <FranchiseeShell
-      title="Chi tiet hop dong"
-      subtitle="Xem file PDF hop dong cua franchisee"
+      title="Contract Details"
+      subtitle="View the franchisee contract PDF file"
     >
       <section className="franchisee-card" style={{ paddingBottom: 24 }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
@@ -63,7 +63,7 @@ const FranchiseeContractPreviewPage = () => {
             className="franchisee-btn franchisee-btn--secondary"
             onClick={() => navigate("/franchisee/contracts")}
           >
-            Quay lai danh sach
+            Back to list
           </button>
 
           {pdfUrl ? (
@@ -73,7 +73,7 @@ const FranchiseeContractPreviewPage = () => {
               rel="noopener noreferrer"
               className="franchisee-btn franchisee-btn--secondary"
             >
-              Mo tab moi
+              Open in new tab
             </a>
           ) : null}
         </div>
@@ -82,7 +82,7 @@ const FranchiseeContractPreviewPage = () => {
           {loading ? (
             <div className="contract-view__state">
               <div className="contract-view__spinner" />
-              <p>Dang tai file hop dong...</p>
+              <p>Loading contract file...</p>
             </div>
           ) : null}
 

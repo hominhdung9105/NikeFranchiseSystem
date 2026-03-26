@@ -1,25 +1,73 @@
-.manager-page__header {
-    margin-bottom: 16px;
+.manager-inventory__toolbar {
+  margin-bottom: 16px;
 }
 
-.manager-table-wrap {
-    background: rgba(255, 255, 255, 0.03);
-    border-radius: 12px;
-    overflow: hidden;
+.manager-inventory__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
-.manager-table {
+.manager-inventory__table {
+  min-width: 980px;
+}
+
+.manager-inventory__selection-cell {
+  width: 56px;
+}
+
+.manager-inventory__selection-cell input {
+  width: 16px;
+  height: 16px;
+}
+
+.manager-inventory__status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 92px;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.manager-inventory__status--healthy {
+  background: rgba(46, 125, 50, 0.22);
+  color: #9be0a5;
+}
+
+.manager-inventory__status--low {
+  background: rgba(255, 167, 38, 0.18);
+  color: #ffd699;
+}
+
+.manager-inventory__row--low {
+  background: rgba(255, 140, 26, 0.08);
+}
+
+.manager-inventory__quantity-input {
+  min-height: 42px;
+  padding: 0 12px;
+  border-radius: 14px;
+}
+
+.manager-inventory__quantity-input--error {
+  border-color: rgba(198, 40, 40, 0.6);
+  box-shadow: 0 0 0 4px rgba(198, 40, 40, 0.1);
+}
+
+.manager-inventory__hint {
+  margin-top: 14px;
+}
+
+@media (max-width: 768px) {
+  .manager-inventory__actions {
     width: 100%;
-}
+  }
 
-.manager-table th {
-    text-align: left;
-    padding: 16px;
-    background: #f5f5f5;
-    font-weight: 700;
-}
-
-.manager-table td {
-    padding: 14px 16px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  .manager-inventory__actions .manager-button {
+    width: 100%;
+  }
 }

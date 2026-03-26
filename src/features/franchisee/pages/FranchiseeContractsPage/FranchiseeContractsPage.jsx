@@ -5,7 +5,7 @@ import { getFranchiseeContracts } from "../../api/franchisee";
 
 const fmtDate = (value) => {
   if (!value) return "-";
-  return new Intl.DateTimeFormat("vi-VN", {
+  return new Intl.DateTimeFormat("en-US", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -34,7 +34,7 @@ const FranchiseeContractsPage = () => {
         if (!cancelled) setContracts(Array.isArray(list) ? list : []);
       } catch (apiError) {
         if (!cancelled) {
-          setError(apiError.message || "Khong tai duoc hop dong.");
+          setError(apiError.message || "Unable to load contracts.");
           setContracts([]);
         }
       } finally {
@@ -50,12 +50,12 @@ const FranchiseeContractsPage = () => {
 
   return (
     <FranchiseeShell
-      title="Hop dong"
-      subtitle="Danh sach hop dong tu endpoint GET /api/franchisee/contracts"
+      title="Contracts"
+      subtitle="Contract list from endpoint GET /api/franchisee/contracts"
     >
       <section className="franchisee-card">
-        <h2>Danh sach hop dong</h2>
-        {loading ? <div className="franchisee-feedback">Dang tai du lieu...</div> : null}
+        <h2>Contract List</h2>
+        {loading ? <div className="franchisee-feedback">Loading data...</div> : null}
         {error ? <div className="franchisee-feedback franchisee-feedback--error">{error}</div> : null}
 
         {!loading && !error ? (
@@ -63,19 +63,19 @@ const FranchiseeContractsPage = () => {
             <table className="franchisee-table">
               <thead>
                 <tr>
-                  <th>Ma hop dong</th>
+                  <th>Contract Code</th>
                   <th>Package</th>
                   <th>Royalty Rate</th>
-                  <th>Hieu luc tu</th>
-                  <th>Hieu luc den</th>
-                  <th>Trang thai</th>
-                  <th>Thao tac</th>
+                  <th>Effective From</th>
+                  <th>Effective To</th>
+                  <th>Status</th>
+                  <th>Action</th>
                 </tr>
               </thead>
               <tbody>
                 {contracts.length === 0 ? (
                   <tr>
-                    <td colSpan={7}>Chua co hop dong.</td>
+                    <td colSpan={7}>No contracts found.</td>
                   </tr>
                 ) : (
                   contracts.map((contract) => (
@@ -93,7 +93,7 @@ const FranchiseeContractsPage = () => {
                           onClick={() => navigate(`/franchisee/contracts/${contract.id}`)}
                           disabled={!contract.id}
                         >
-                          Xem chi tiet
+                          View Details
                         </button>
                       </td>
                     </tr>

@@ -1,4 +1,4 @@
-﻿import { request } from "@/shared/api/http.js";
+import { request } from "@/shared/api/http.js";
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK_API === "true";
 
@@ -30,6 +30,37 @@ const MOCK_CONTRACTS = [
   },
 ];
 
+const MOCK_INVENTORY = {
+  "store-01": [
+    {
+      id: "inv-01",
+      storeId: "store-01",
+      productVariantId: "variant-01",
+      quantity: 24,
+      lowStockThreshold: 10,
+      updatedAt: "2026-03-24T08:10:00Z",
+    },
+    {
+      id: "inv-02",
+      storeId: "store-01",
+      productVariantId: "variant-02",
+      quantity: 8,
+      lowStockThreshold: 10,
+      updatedAt: "2026-03-24T08:12:00Z",
+    },
+  ],
+  "store-02": [
+    {
+      id: "inv-03",
+      storeId: "store-02",
+      productVariantId: "variant-03",
+      quantity: 12,
+      lowStockThreshold: 10,
+      updatedAt: "2026-03-24T08:13:00Z",
+    },
+  ],
+};
+
 function unwrapResponse(payload) {
   if (payload?.succeeded === false) {
     throw new Error(payload?.message || "API response failed");
@@ -44,6 +75,16 @@ function toArray(payload) {
   if (Array.isArray(payload?.data)) return payload.data;
   return [];
 }
+
+const normalizeInventoryItem = (item = {}) => ({
+  id: item.id || "",
+  storeId: item.storeId || "",
+  productVariantId: item.productVariantId || "",
+  quantity: Number(item.quantity || 0),
+  lowStockThreshold: Number(item.lowStockThreshold || 0),
+  updatedAt: item.updatedAt || null,
+  isLowStock: Number(item.quantity || 0) <= Number(item.lowStockThreshold || 0),
+});
 
 export async function getFranchiseeStores() {
   if (USE_MOCK) {
@@ -67,6 +108,17 @@ export async function getFranchiseeStores() {
 
   const json = await request("/api/franchisee/stores");
   return toArray(unwrapResponse(json));
+}
+
+export async function getFranchiseeStoreInventory(storeId) {
+  if (!storeId) return [];
+
+  if (USE_MOCK) {
+    return (MOCK_INVENTORY[storeId] || []).map(normalizeInventoryItem);
+  }
+
+  const json = await request(`/api/franchisee/stores/${storeId}/inventory`);
+  return toArray(unwrapResponse(json)).map(normalizeInventoryItem);
 }
 
 export async function getFranchiseeStaff({ role } = {}) {

@@ -1,79 +1,487 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
+import { useLocation, useNavigate } from "react-router-dom";
 import FranchiseeShell from "../../components/FranchiseeShell";
-import { getFranchiseeStores } from "../../api/franchisee";
+import {
+  createPurchaseOrder,
+  getFranchiseeStores,
+  getStoreInventory,
+  updatePurchaseOrder,
+} from "../../api/stores";
+import "./FranchiseeStorePage.css";
+
+const PAGE_MODE = {
+  STORE_LIST: "store-list",
+  INVENTORY_DETAIL: "inventory-detail",
+};
+
+const formatDate = (value) => {
+  if (!value) return "-";
+  return String(value).replace("T", " ").slice(0, 19);
+};
+
+const toQuantityValue = (value) => String(value ?? "").trim();
+
+const isPositiveInteger = (value) => /^[1-9]\d*$/.test(toQuantityValue(value));
 
 const FranchiseeStorePage = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
   const [stores, setStores] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [pageMode, setPageMode] = useState(PAGE_MODE.STORE_LIST);
+  const [selectedStore, setSelectedStore] = useState(null);
+  const [inventory, setInventory] = useState([]);
+  const [inventoryLoading, setInventoryLoading] = useState(false);
+  const [inventoryError, setInventoryError] = useState("");
+  const [poMode, setPoMode] = useState(false);
+  const [selectedItems, setSelectedItems] = useState({});
+  const [draftQuantities, setDraftQuantities] = useState({});
+  const [submittingPO, setSubmittingPO] = useState(false);
+  const [editingPurchaseOrder, setEditingPurchaseOrder] = useState(null);
+
+  const purchaseOrderEditDraft = location.state?.purchaseOrderEdit || null;
+
+  const resetPurchaseOrderDraft = ({ keepEditing = false } = {}) => {
+    setPoMode(false);
+    setSelectedItems({});
+    setDraftQuantities({});
+    if (!keepEditing) {
+      setEditingPurchaseOrder(null);
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
 
-    const loadData = async () => {
+    const loadStores = async () => {
       setLoading(true);
       setError("");
 
       try {
         const list = await getFranchiseeStores();
-        if (!cancelled) setStores(Array.isArray(list) ? list : []);
+        if (!cancelled) {
+          setStores(Array.isArray(list) ? list : []);
+        }
       } catch (apiError) {
         if (!cancelled) {
-          setError(apiError.message || "Không tải được danh sách store.");
+          const message = apiError.message || "Unable to load store list.";
+          setError(message);
           setStores([]);
+          toast.error(message);
         }
       } finally {
         if (!cancelled) setLoading(false);
       }
     };
 
-    loadData();
+    loadStores();
+
     return () => {
       cancelled = true;
     };
   }, []);
 
+  useEffect(() => {
+    if (loading || !purchaseOrderEditDraft?.storeId) {
+      return;
+    }
+
+    const matchedStore =
+      stores.find((store) => store.id === purchaseOrderEditDraft.storeId) ||
+      stores.find((store) => store.storeId === purchaseOrderEditDraft.storeId) || {
+        id: purchaseOrderEditDraft.storeId,
+        name: purchaseOrderEditDraft.storeName || purchaseOrderEditDraft.storeId,
+        addressLine: "",
+        status: "",
+      };
+
+    setSelectedStore(matchedStore);
+    setPageMode(PAGE_MODE.INVENTORY_DETAIL);
+    setPoMode(true);
+    setEditingPurchaseOrder({
+      id: purchaseOrderEditDraft.purchaseOrderId,
+      code: purchaseOrderEditDraft.code || "",
+      note: purchaseOrderEditDraft.note || "",
+      managerOrder: Boolean(purchaseOrderEditDraft.managerOrder),
+    });
+    setSelectedItems(
+      (purchaseOrderEditDraft.items || []).reduce((map, item) => {
+        if (item.productVariantId) {
+          map[item.productVariantId] = true;
+        }
+        return map;
+      }, {})
+    );
+    setDraftQuantities(
+      (purchaseOrderEditDraft.items || []).reduce((map, item) => {
+        if (item.productVariantId) {
+          map[item.productVariantId] = String(item.requestedQuantity ?? "1");
+        }
+        return map;
+      }, {})
+    );
+
+    navigate(location.pathname, { replace: true, state: null });
+  }, [loading, purchaseOrderEditDraft, stores, navigate, location.pathname]);
+
+  useEffect(() => {
+    if (pageMode !== PAGE_MODE.INVENTORY_DETAIL || !selectedStore?.id) {
+      setInventory([]);
+      setInventoryError("");
+      return;
+    }
+
+    let cancelled = false;
+
+    const loadInventory = async () => {
+      try {
+        setInventoryLoading(true);
+        setInventoryError("");
+        const list = await getStoreInventory(selectedStore.id);
+        if (!cancelled) {
+          setInventory(Array.isArray(list) ? list : []);
+        }
+      } catch (apiError) {
+        if (!cancelled) {
+          const message = apiError.message || "Unable to load store inventory.";
+          setInventoryError(message);
+          setInventory([]);
+          toast.error(message);
+        }
+      } finally {
+        if (!cancelled) setInventoryLoading(false);
+      }
+    };
+
+    loadInventory();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [pageMode, selectedStore]);
+
+  const selectedPurchaseOrderItems = useMemo(
+    () =>
+      inventory.filter((item) => selectedItems[item.productVariantId]),
+    [inventory, selectedItems]
+  );
+
+  const hasInvalidQuantity = selectedPurchaseOrderItems.some(
+    (item) => !isPositiveInteger(draftQuantities[item.productVariantId])
+  );
+
+  const canSubmitPO =
+    poMode &&
+    selectedPurchaseOrderItems.length > 0 &&
+    !hasInvalidQuantity &&
+    !submittingPO;
+
+  const openInventoryDetail = (store) => {
+    setSelectedStore(store);
+    setPageMode(PAGE_MODE.INVENTORY_DETAIL);
+    resetPurchaseOrderDraft();
+  };
+
+  const handleBackToStores = () => {
+    setPageMode(PAGE_MODE.STORE_LIST);
+    setSelectedStore(null);
+    setInventory([]);
+    setInventoryError("");
+    resetPurchaseOrderDraft();
+  };
+
+  const handleTogglePurchaseItem = (item, checked) => {
+    const variantId = item.productVariantId;
+    if (!variantId) return;
+
+    setSelectedItems((current) => {
+      const next = { ...current };
+      if (checked) {
+        next[variantId] = true;
+      } else {
+        delete next[variantId];
+      }
+      return next;
+    });
+
+    setDraftQuantities((current) => {
+      const next = { ...current };
+      if (checked) {
+        next[variantId] = current[variantId] || "1";
+      } else {
+        delete next[variantId];
+      }
+      return next;
+    });
+  };
+
+  const handleQuantityChange = (variantId, value) => {
+    setDraftQuantities((current) => ({
+      ...current,
+      [variantId]: value,
+    }));
+  };
+
+  const handleSubmitPurchaseOrder = async () => {
+    if (!selectedStore?.id || !canSubmitPO) return;
+
+    const items = selectedPurchaseOrderItems.map((item) => ({
+      productVariantId: item.productVariantId,
+      requestedQuantity: Number(draftQuantities[item.productVariantId]),
+    }));
+
+    try {
+      setSubmittingPO(true);
+      if (editingPurchaseOrder?.id) {
+        await updatePurchaseOrder(
+          editingPurchaseOrder.id,
+          {
+            note: editingPurchaseOrder.note || "",
+            items,
+          },
+          { managerOrder: Boolean(editingPurchaseOrder.managerOrder) }
+        );
+      } else {
+        await createPurchaseOrder({
+          storeId: selectedStore.id,
+          note: "",
+          items,
+        });
+      }
+      resetPurchaseOrderDraft();
+      toast.success(
+        editingPurchaseOrder?.id
+          ? "Purchase order updated successfully."
+          : "Purchase order created successfully."
+      );
+    } catch (apiError) {
+      toast.error(
+        apiError.message ||
+          (editingPurchaseOrder?.id
+            ? "Unable to update purchase order."
+            : "Unable to create purchase order.")
+      );
+    } finally {
+      setSubmittingPO(false);
+    }
+  };
+
   return (
     <FranchiseeShell
-      title="Danh sách Store"
-      subtitle="Dữ liệu lấy từ endpoint GET /api/franchisee/stores"
+      title="Stores"
+      subtitle="Select a store to view inventory and create purchase orders."
     >
-      <section className="franchisee-card">
-        <h2>Store thuộc quyền quản lý</h2>
-        {loading ? <div className="franchisee-feedback">Đang tải dữ liệu...</div> : null}
-        {error ? <div className="franchisee-feedback franchisee-feedback--error">{error}</div> : null}
+      {pageMode === PAGE_MODE.STORE_LIST ? (
+        <section className="franchisee-card">
+          <h2>Managed Stores</h2>
+          {loading ? <div className="franchisee-feedback">Loading data...</div> : null}
+          {error ? <div className="franchisee-feedback franchisee-feedback--error">{error}</div> : null}
 
-        {!loading && !error ? (
-          <div className="franchisee-table-wrap">
-            <table className="franchisee-table">
-              <thead>
-                <tr>
-                  <th>Tên store</th>
-                  <th>Địa chỉ</th>
-                  <th>Manager</th>
-                  <th>Trạng thái</th>
-                </tr>
-              </thead>
-              <tbody>
-                {stores.length === 0 ? (
+          {!loading && !error ? (
+            <div className="franchisee-table-wrap">
+              <table className="franchisee-table">
+                <thead>
                   <tr>
-                    <td colSpan={4}>Không có store nào.</td>
+                    <th>Store Name</th>
+                    <th>Address</th>
+                    <th>Status</th>
+                    <th>Inventory</th>
                   </tr>
-                ) : (
-                  stores.map((store) => (
-                    <tr key={store.id || store.storeId || store.name}>
-                      <td>{store.name || store.storeName || "—"}</td>
-                      <td>{store.addressLine || store.address || "—"}</td>
-                      <td>{store.managerName || store.manager?.fullName || "—"}</td>
-                      <td>{store.status || "—"}</td>
+                </thead>
+                <tbody>
+                  {stores.length === 0 ? (
+                    <tr>
+                      <td colSpan={4}>No stores found.</td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                  ) : (
+                    stores.map((store) => (
+                      <tr key={store.id || store.storeId || store.name}>
+                        <td>{store.name || store.storeName || "-"}</td>
+                        <td>{store.addressLine || store.address || "-"}</td>
+                        <td>{store.status || "-"}</td>
+                        <td>
+                          <button
+                            type="button"
+                            className="store-btn store-btn--primary"
+                            onClick={() => openInventoryDetail(store)}
+                          >
+                            View inventory
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
+        </section>
+      ) : (
+        <section className="franchisee-card">
+          <div className="franchisee-store-page__toolbar">
+            <div className="franchisee-store-page__toolbar-left">
+              <button
+                type="button"
+                className="store-btn store-btn--ghost"
+                onClick={handleBackToStores}
+              >
+                Back
+              </button>
+              <div>
+                <h2 className="franchisee-store-page__inventory-title">
+                  Inventory - {selectedStore?.name || selectedStore?.storeName || "-"}
+                </h2>
+                <p className="franchisee-store-page__inventory-subtitle">
+                  {editingPurchaseOrder?.id
+                    ? `Update ${editingPurchaseOrder.code || "purchase order"} by adjusting selected inventory items.`
+                    : "Review stock levels and create a purchase order from selected items."}
+                </p>
+              </div>
+            </div>
+
+            <div className="franchisee-store-page__toolbar-actions">
+              {poMode ? (
+                <>
+                  <button
+                    type="button"
+                    className="store-btn store-btn--secondary"
+                    onClick={() => resetPurchaseOrderDraft()}
+                    disabled={submittingPO}
+                  >
+                    {editingPurchaseOrder?.id ? "Cancel Edit" : "Cancel"}
+                  </button>
+                  <button
+                    type="button"
+                    className="store-btn store-btn--primary"
+                    onClick={handleSubmitPurchaseOrder}
+                    disabled={!canSubmitPO}
+                  >
+                    {submittingPO
+                      ? editingPurchaseOrder?.id
+                        ? "Saving..."
+                        : "Creating..."
+                      : editingPurchaseOrder?.id
+                        ? "Save PO Changes"
+                        : "Complete PO"}
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="store-btn store-btn--primary"
+                  onClick={() => setPoMode(true)}
+                  disabled={inventoryLoading || inventory.length === 0}
+                >
+                  {editingPurchaseOrder?.id ? "Resume Edit PO" : "Create Purchase Order"}
+                </button>
+              )}
+            </div>
           </div>
-        ) : null}
-      </section>
+
+          {editingPurchaseOrder?.id ? (
+            <div className="franchisee-store-page__edit-banner">
+              Editing {editingPurchaseOrder.code || "purchase order"}.
+              Selected items and quantities were loaded from the existing PO.
+            </div>
+          ) : null}
+
+          {inventoryLoading ? <div className="franchisee-feedback">Loading inventory...</div> : null}
+          {inventoryError ? (
+            <div className="franchisee-feedback franchisee-feedback--error">{inventoryError}</div>
+          ) : null}
+
+          {!inventoryLoading && !inventoryError ? (
+            <div className="franchisee-table-wrap">
+              <table className="franchisee-table">
+                <thead>
+                  <tr>
+                    {poMode ? <th>Select</th> : null}
+                    <th>Product</th>
+                    <th>SKU</th>
+                    <th>Color</th>
+                    <th>Size</th>
+                    <th>Quantity</th>
+                    <th>Low Stock Threshold</th>
+                    <th>Status</th>
+                    <th>Updated At</th>
+                    {poMode ? <th>PO Quantity</th> : null}
+                  </tr>
+                </thead>
+                <tbody>
+                  {inventory.length === 0 ? (
+                    <tr>
+                      <td colSpan={poMode ? 10 : 8}>No inventory found for this store.</td>
+                    </tr>
+                  ) : (
+                    inventory.map((item) => {
+                      const variantId = item.productVariantId;
+                      const isSelected = Boolean(selectedItems[variantId]);
+                      const quantityValue = draftQuantities[variantId] || "";
+                      const showInvalidQuantity = isSelected && !isPositiveInteger(quantityValue);
+
+                      return (
+                        <tr key={item.id || variantId} className={item.isLowStock ? "inventory-row--low" : ""}>
+                          {poMode ? (
+                            <td className="inventory-selection-cell">
+                              <input
+                                type="checkbox"
+                                aria-label={`Select ${item.productName}`}
+                                checked={isSelected}
+                                onChange={(event) => handleTogglePurchaseItem(item, event.target.checked)}
+                              />
+                            </td>
+                          ) : null}
+                          <td>{item.productName || "-"}</td>
+                          <td>{item.sku || "-"}</td>
+                          <td>{item.color || "-"}</td>
+                          <td>{item.size || "-"}</td>
+                          <td>{item.quantity}</td>
+                          <td>{item.lowStockThreshold}</td>
+                          <td>
+                            <span
+                              className={`inventory-status ${
+                                item.isLowStock ? "inventory-status--low" : "inventory-status--healthy"
+                              }`}
+                            >
+                              {item.isLowStock ? "Low stock" : "Healthy"}
+                            </span>
+                          </td>
+                          <td>{formatDate(item.updatedAt)}</td>
+                          {poMode ? (
+                            <td>
+                              <input
+                                type="number"
+                                min="1"
+                                step="1"
+                                inputMode="numeric"
+                                aria-label={`PO quantity for ${item.productName}`}
+                                className={`inventory-quantity-input ${
+                                  showInvalidQuantity ? "inventory-quantity-input--error" : ""
+                                }`}
+                                disabled={!isSelected}
+                                value={quantityValue}
+                                onChange={(event) => handleQuantityChange(variantId, event.target.value)}
+                              />
+                            </td>
+                          ) : null}
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
+
+          {poMode ? (
+            <p className="franchisee-store-page__po-hint">
+              Select at least one inventory item and enter a positive quantity to complete the purchase order.
+            </p>
+          ) : null}
+        </section>
+      )}
     </FranchiseeShell>
   );
 };

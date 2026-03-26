@@ -49,7 +49,7 @@ const CreateContractPage = () => {
         }
       })
       .catch((err) => {
-        if (!cancelled) setError(err.message || "Không tải được thông tin hồ sơ.");
+        if (!cancelled) setError(err.message || "Unable to load application details.");
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -61,15 +61,15 @@ const CreateContractPage = () => {
     e.preventDefault();
     const packageSelectionId = application?.packageSelectionId;
     if (!packageSelectionId) {
-      setSendError("Hồ sơ chưa có gói được chọn. Consultant cần chọn gói trước (Task 1.9).");
+      setSendError("No package has been selected for this application. Consultant must select a package first (Task 1.9).");
       return;
     }
     if (!startDate || !endDate) {
-      setSendError("Vui lòng nhập Ngày bắt đầu và Ngày kết thúc.");
+      setSendError("Please enter Start Date and End Date.");
       return;
     }
     if (new Date(endDate) <= new Date(startDate)) {
-      setSendError("Ngày kết thúc phải sau ngày bắt đầu.");
+      setSendError("End Date must be after Start Date.");
       return;
     }
     setSending(true);
@@ -82,7 +82,7 @@ const CreateContractPage = () => {
       .then((created) => {
         const contractId = created?.id ?? created?.contractId;
         if (!contractId) {
-          throw new Error("Không nhận được ID hợp đồng từ server.");
+          throw new Error("No contract ID was returned from the server.");
         }
         return sendContract(contractId, { token });
       })
@@ -90,7 +90,7 @@ const CreateContractPage = () => {
         setSent(true);
       })
       .catch((err) => {
-        setSendError(err.message || "Tạo hoặc gửi hợp đồng thất bại.");
+        setSendError(err.message || "Failed to create or send contract.");
       })
       .finally(() => {
         setSending(false);
@@ -106,11 +106,11 @@ const CreateContractPage = () => {
     return (
       <div className="create-contract-page">
         <header className="create-contract-page__header">
-          <h1 className="create-contract-page__title">Tạo & Gửi hợp đồng</h1>
-          <p className="create-contract-page__subtitle">Chưa chọn hồ sơ. Vui lòng chọn hồ sơ từ danh sách hoặc vào từ trang chi tiết sau khi Approve.</p>
+          <h1 className="create-contract-page__title">Create & Send Contract</h1>
+          <p className="create-contract-page__subtitle">No application selected. Please choose one from the list or open from the detail page after approval.</p>
         </header>
         <div className="create-contract-card">
-          <Link to="/admin/applications" className="create-contract-page__link">← Quay lại danh sách hồ sơ</Link>
+          <Link to="/admin/applications" className="create-contract-page__link">← Back to application list</Link>
         </div>
       </div>
     );
@@ -120,10 +120,10 @@ const CreateContractPage = () => {
     return (
       <div className="create-contract-page">
         <header className="create-contract-page__header">
-          <h1 className="create-contract-page__title">Tạo & Gửi hợp đồng</h1>
+          <h1 className="create-contract-page__title">Create & Send Contract</h1>
         </header>
         <div className="create-contract-card">
-          <p className="create-contract-page__loading">Đang tải thông tin hồ sơ...</p>
+          <p className="create-contract-page__loading">Loading application details...</p>
         </div>
       </div>
     );
@@ -133,11 +133,11 @@ const CreateContractPage = () => {
     return (
       <div className="create-contract-page">
         <header className="create-contract-page__header">
-          <h1 className="create-contract-page__title">Tạo & Gửi hợp đồng</h1>
+          <h1 className="create-contract-page__title">Create & Send Contract</h1>
         </header>
         <div className="create-contract-card">
-          <p className="create-contract-page__error">{error || "Không tìm thấy hồ sơ."}</p>
-          <Link to="/admin/applications" className="create-contract-page__link">← Quay lại danh sách hồ sơ</Link>
+          <p className="create-contract-page__error">{error || "Application not found."}</p>
+          <Link to="/admin/applications" className="create-contract-page__link">← Back to application list</Link>
         </div>
       </div>
     );
@@ -150,37 +150,37 @@ const CreateContractPage = () => {
   return (
     <div className="create-contract-page">
       <header className="create-contract-page__header">
-        <h1 className="create-contract-page__title">Tạo & Gửi hợp đồng</h1>
+        <h1 className="create-contract-page__title">Create & Send Contract</h1>
         <p className="create-contract-page__subtitle">
-          Hồ sơ đã chọn gói (PackageSelected) — điền thông tin hợp đồng, tạo rồi gửi cho Franchisee ký.
+          Package has been selected (PackageSelected) — fill in the contract details, create it, then send it to the Franchisee for signing.
         </p>
       </header>
 
       <section className="create-contract-page__franchisee create-contract-card">
-        <h2>Thông tin Franchisee</h2>
+        <h2>Franchisee Information</h2>
         <div className="create-contract-page__franchisee-grid">
-          <div><strong>Họ tên:</strong> {franchisee.fullName}</div>
+          <div><strong>Full Name:</strong> {franchisee.fullName}</div>
           <div><strong>Email:</strong> {franchisee.email}</div>
-          <div><strong>Số điện thoại:</strong> {franchisee.phoneNumber}</div>
-          <div><strong>Khu vực mong muốn:</strong> {franchisee.preferredRegion}</div>
-          <div><strong>Vốn đầu tư dự kiến:</strong> {formatVND(franchisee.expectedCapital)}</div>
+          <div><strong>Phone Number:</strong> {franchisee.phoneNumber}</div>
+          <div><strong>Preferred Region:</strong> {franchisee.preferredRegion}</div>
+          <div><strong>Expected Investment Capital:</strong> {formatVND(franchisee.expectedCapital)}</div>
         </div>
       </section>
 
       {!canCreate && (
         <div className="create-contract-card create-contract-page__warning">
-          <p><strong>Chưa thể tạo hợp đồng.</strong> Hồ sơ chưa có gói được chọn (Consultant cần thực hiện Task 1.9 — Chọn gói Franchise). Khi backend trả về <code>packageSelectionId</code> trong chi tiết hồ sơ, form bên dưới sẽ mở.</p>
-          <Link to="/admin/applications" className="create-contract-page__link">← Quay lại danh sách hồ sơ</Link>
+          <p><strong>Contract cannot be created yet.</strong> No package has been selected for this application (Consultant must complete Task 1.9 — Select Franchise Package). When backend returns <code>packageSelectionId</code> in application detail, the form below will be available.</p>
+          <Link to="/admin/applications" className="create-contract-page__link">← Back to application list</Link>
         </div>
       )}
 
       {canCreate && !sent ? (
         <form onSubmit={handleSendContract} className="create-contract-page__form create-contract-card">
-          <h2>Thông tin hợp đồng (BE Task 2.4 + 2.5)</h2>
+          <h2>Contract Information (BE Task 2.4 + 2.5)</h2>
           {sendError && <p className="create-contract-page__error">{sendError}</p>}
           <div className="create-contract-page__form-grid">
             <div className="create-contract-page__field">
-              <label>Ngày bắt đầu (startDate)</label>
+              <label>Start Date (startDate)</label>
               <Input
                 type="date"
                 value={startDate}
@@ -189,7 +189,7 @@ const CreateContractPage = () => {
               />
             </div>
             <div className="create-contract-page__field">
-              <label>Ngày kết thúc (endDate)</label>
+              <label>End Date (endDate)</label>
               <Input
                 type="date"
                 value={endDate}
@@ -198,16 +198,16 @@ const CreateContractPage = () => {
               />
             </div>
             <div className="create-contract-page__field">
-              <label>Khu vực (region)</label>
+              <label>Region (region)</label>
               <Input
                 type="text"
                 value={region}
                 onChange={(e) => setRegion(e.target.value)}
-                placeholder="VD: Binh Duong"
+                placeholder="e.g. Southeast Region"
               />
             </div>
             <div className="create-contract-page__field">
-              <label>URL file hợp đồng (contractFileUrl, tùy chọn)</label>
+              <label>Contract File URL (contractFileUrl, optional)</label>
               <Input
                 type="url"
                 value={contractFileUrl}
@@ -218,29 +218,29 @@ const CreateContractPage = () => {
           </div>
 
           <section className="create-contract-page__preview create-contract-card create-contract-card--preview">
-            <h3>Xem trước</h3>
+            <h3>Preview</h3>
             <div className="create-contract-page__preview-body">
-              <p><strong>Bên nhận quyền:</strong> {franchisee.fullName}</p>
-              <p><strong>Ngày bắt đầu:</strong> {startDate}</p>
-              <p><strong>Ngày kết thúc:</strong> {endDate}</p>
-              <p><strong>Khu vực:</strong> {region || "—"}</p>
-              <p className="create-contract-page__preview-note">Sau khi bấm Gửi: tạo hợp đồng (Drafted) rồi gửi email link ký cho Franchisee (Sent).</p>
+              <p><strong>Franchisee:</strong> {franchisee.fullName}</p>
+              <p><strong>Start Date:</strong> {startDate}</p>
+              <p><strong>End Date:</strong> {endDate}</p>
+              <p><strong>Region:</strong> {region || "—"}</p>
+              <p className="create-contract-page__preview-note">After clicking Send: contract will be created (Drafted) and an email signing link will be sent to the Franchisee (Sent).</p>
             </div>
           </section>
 
           <div className="create-contract-page__actions">
             <Button type="submit" variant="primary" size="large" disabled={sending}>
-              {sending ? "Đang tạo & gửi…" : "Tạo hợp đồng & Gửi cho Franchisee"}
+              {sending ? "Creating & sending..." : "Create Contract & Send to Franchisee"}
             </Button>
           </div>
         </form>
       ) : canCreate && sent ? (
         <div className="create-contract-page__success create-contract-card">
-          <h2>Đã tạo và gửi hợp đồng</h2>
-          <p>Hợp đồng đã được gửi tới <strong>{franchisee.email}</strong> kèm link ký.</p>
-          <p><strong>Trạng thái:</strong> <span className="create-contract-page__status create-contract-page__status--sent">Sent</span></p>
-          <p className="create-contract-page__next">Franchisee ký xong (FranchiseeSigned) → Admin ký (Task 2.6) → FullySigned → IAM tạo tài khoản Franchisee.</p>
-          <Link to="/admin/applications" className="create-contract-page__link">← Quay lại danh sách hồ sơ</Link>
+          <h2>Contract created and sent</h2>
+          <p>The contract has been sent to <strong>{franchisee.email}</strong> with a signing link.</p>
+          <p><strong>Status:</strong> <span className="create-contract-page__status create-contract-page__status--sent">Sent</span></p>
+          <p className="create-contract-page__next">After Franchisee signs (FranchiseeSigned) → Admin signs (Task 2.6) → FullySigned → IAM creates Franchisee account.</p>
+          <Link to="/admin/applications" className="create-contract-page__link">← Back to application list</Link>
         </div>
       ) : null}
     </div>

@@ -39,24 +39,29 @@ export async function getConsultantDashboard(params = {}) {
   searchParams.set("page", String(params.page || 1));
   searchParams.set("pageSize", String(params.pageSize || 20));
 
-  const json = await request(`/api/consultant/dashboard?${searchParams.toString()}`);
+  const json = await request(`/api/consultant/applications/mine?${searchParams.toString()}`);
 
-  if (!json?.succeeded || !json?.data) {
+  if (json?.succeeded === false) {
     throw new Error(json?.message || "Invalid response");
   }
 
-  const data = json.data;
-  const sourceWorkload = data.workloadSummary && typeof data.workloadSummary === "object"
-    ? data.workloadSummary
-    : {};
+  const data = json?.data ?? json;
+  const sourceWorkload =
+    data?.workloadSummary && typeof data.workloadSummary === "object"
+      ? data.workloadSummary
+      : data?.items && typeof data === "object"
+        ? data
+        : Array.isArray(data)
+          ? { items: data }
+          : {};
 
   const normalizedItems = Array.isArray(sourceWorkload.items)
     ? sourceWorkload.items.map((item) => ({
-        applicationId: item.applicationId,
-        code: item.code,
-        fullName: item.fullName,
-        status: item.status,
-        region: item.region,
+        applicationId: item.applicationId || item.id,
+        code: item.code || item.applicationCode || "-",
+        fullName: item.fullName || item.name || "-",
+        status: item.status || "-",
+        region: item.region || item.preferredRegion || "-",
         assignedAt: item.assignedAt ?? item.createdAt ?? null,
       }))
     : [];
@@ -70,9 +75,17 @@ export async function getConsultantDashboard(params = {}) {
   );
 
   return {
-    totalApplications: Number(data.totalApplications ?? 0),
-    successfulApplications: Number(data.successfulApplications ?? 0),
-    pendingAppointments: Number(data.pendingAppointments ?? 0),
+    totalApplications: Number(data?.totalApplications ?? normalizedTotalCount),
+    successfulApplications: Number(
+      data?.successfulApplications ??
+        normalizedItems.filter((item) => String(item.status).toLowerCase() === "contracted").length
+    ),
+    pendingAppointments: Number(
+      data?.pendingAppointments ??
+        normalizedItems.filter((item) =>
+          ["assigned", "appointmentscheduled"].includes(String(item.status).toLowerCase())
+        ).length
+    ),
     workloadSummary: {
       items: normalizedItems,
       totalCount: normalizedTotalCount,
@@ -94,11 +107,16 @@ export async function getConsultantDashboard(params = {}) {
 export async function getConsultantApplicationDetail(applicationId) {
   const json = await request(`/api/consultant/applications/${applicationId}`);
 
-  if (!json?.succeeded || !json?.data) {
+  if (json?.succeeded === false) {
     throw new Error(json?.message || "Invalid response");
   }
 
-  const data = json.data;
+  const data = json?.data ?? json;
+
+  if (!data || typeof data !== "object") {
+    throw new Error(json?.message || "Invalid response");
+  }
+
   const packageSelection =
     data.packageSelection && typeof data.packageSelection === "object" ? data.packageSelection : null;
   const selectedPackage =

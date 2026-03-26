@@ -34,7 +34,7 @@ const FranchiseeDashboardPage = () => {
         });
       })
       .catch((err) => {
-        if (!cancelled) setError(err.message || "Không tải được dashboard.");
+        if (!cancelled) setError(err.message || "Unable to load dashboard.");
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -45,33 +45,33 @@ const FranchiseeDashboardPage = () => {
   return (
     <FranchiseeShell
       title="Franchisee Dashboard"
-      subtitle="Tổng quan doanh thu, royalty và hoạt động kinh doanh"
+      subtitle="Overview of revenue, royalty, and business operations"
     >
-      {loading ? <div className="franchisee-feedback">Đang tải dữ liệu dashboard...</div> : null}
+      {loading ? <div className="franchisee-feedback">Loading dashboard data...</div> : null}
       {error ? <div className="franchisee-feedback franchisee-feedback--error">{error}</div> : null}
 
       {!loading && !error ? (
         <section className="franchisee-card">
-          <h2>Tổng quan chính</h2>
+          <h2>Key Overview</h2>
           <div className="franchisee-kpi-grid">
             <article className="franchisee-kpi">
-              <p className="franchisee-kpi__label">Tổng doanh thu</p>
+              <p className="franchisee-kpi__label">Total Revenue</p>
               <p className="franchisee-kpi__value">{formatVND(stats.totalRevenue)}</p>
             </article>
             <article className="franchisee-kpi">
-              <p className="franchisee-kpi__label">Royalty tháng này</p>
+              <p className="franchisee-kpi__label">Royalty This Month</p>
               <p className="franchisee-kpi__value">{formatVND(stats.royaltyFeeThisMonth)}</p>
             </article>
             <article className="franchisee-kpi">
-              <p className="franchisee-kpi__label">Doanh thu thuần</p>
+              <p className="franchisee-kpi__label">Net Revenue</p>
               <p className="franchisee-kpi__value">{formatVND(stats.netRevenue)}</p>
             </article>
             <article className="franchisee-kpi">
-              <p className="franchisee-kpi__label">Store hoạt động</p>
+              <p className="franchisee-kpi__label">Active Stores</p>
               <p className="franchisee-kpi__value">{stats.activeStoresCount}</p>
             </article>
             <article className="franchisee-kpi">
-              <p className="franchisee-kpi__label">PO chờ duyệt</p>
+              <p className="franchisee-kpi__label">Pending POs</p>
               <p className="franchisee-kpi__value">{stats.poPendingCount}</p>
             </article>
           </div>

@@ -1,28 +1,91 @@
-﻿import { useEffect, useMemo, useState } from "react";
-import { getAuthIdentity, request } from "@/shared/api/http";
+import { useEffect, useState } from "react";
+import { request } from "@/shared/api/http";
+import { useNavigate } from "react-router-dom";
 import ManagerMenu from "../components/managerMenu/ManagerMenu";
 import "./managerShared.css";
+import "./ManagerPurchaseOrdersPage.css";
 
-const initialItem = { productVariantId: "", requestedQuantity: 1 };
+const PURCHASE_ORDER_STATUS_MAP = {
+  1: "Draft",
+  2: "Submitted",
+  3: "Approved",
+  4: "Shipped",
+  5: "Delivered",
+  6: "Rejected",
+};
 
 const unwrapArray = (payload) => {
   if (Array.isArray(payload)) return payload;
   if (Array.isArray(payload?.data)) return payload.data;
   if (Array.isArray(payload?.items)) return payload.items;
+  if (Array.isArray(payload?.results)) return payload.results;
+  if (Array.isArray(payload?.data?.items)) return payload.data.items;
   return [];
 };
 
+const normalizeStatus = (status) => {
+  if (typeof status === "number") {
+    return PURCHASE_ORDER_STATUS_MAP[status] || String(status);
+  }
+
+  return String(status || "Unknown");
+};
+
+const normalizePurchaseOrder = (order = {}) => ({
+  id: order.id || order.purchaseOrderId || "",
+  code: order.code || order.purchaseOrderCode || "",
+  storeId: order.storeId || order.store?.id || "",
+  storeName: order.storeName || order.store?.name || "",
+  status: normalizeStatus(order.status),
+  createdAt: order.createdAt || order.createdDate || null,
+  note: order.note || "",
+  rejectReason: order.rejectReason || "",
+  shippedAt: order.shippedAt || null,
+  deliveredAt: order.deliveredAt || null,
+  items: Array.isArray(order.items)
+    ? order.items.map((item, index) => ({
+        id: item.id || item.purchaseOrderItemId || `item-${index + 1}`,
+        productName: item.productName || item.name || "Unknown product",
+        sku: item.sku || "-",
+        requestedQuantity: Number(item.requestedQuantity || 0),
+        approvedQuantity:
+          item.approvedQuantity === null || item.approvedQuantity === undefined
+            ? null
+            : Number(item.approvedQuantity),
+        receivedQuantity:
+          item.receivedQuantity === null || item.receivedQuantity === undefined
+            ? null
+            : Number(item.receivedQuantity),
+      }))
+    : [],
+});
+
+const statusClassName = (status = "") => {
+  const normalized = String(status).toLowerCase();
+
+  if (normalized === "approved" || normalized === "delivered") {
+    return "manager-po__status manager-po__status--success";
+  }
+
+  if (normalized === "shipped") {
+    return "manager-po__status manager-po__status--info";
+  }
+
+  if (normalized === "rejected") {
+    return "manager-po__status manager-po__status--danger";
+  }
+
+  return "manager-po__status manager-po__status--warning";
+};
+
 const ManagerPurchaseOrdersPage = () => {
-  const identity = useMemo(() => getAuthIdentity(), []);
+  const navigate = useNavigate();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [selectedOrderId, setSelectedOrderId] = useState(null);
+  const [selectedOrder, setSelectedOrder] = useState(null);
   const [error, setError] = useState("");
-  const [feedback, setFeedback] = useState("");
-  const [form, setForm] = useState({
-    note: "",
-    items: [initialItem],
-  });
 
   const loadOrders = async () => {
     setLoading(true);
@@ -30,7 +93,7 @@ const ManagerPurchaseOrdersPage = () => {
 
     try {
       const data = await request("/api/manager/purchase-orders");
-      setOrders(unwrapArray(data));
+      setOrders(unwrapArray(data).map(normalizePurchaseOrder));
     } catch (apiError) {
       setOrders([]);
       setError(apiError.message || "Unable to load purchase orders.");
@@ -43,138 +106,57 @@ const ManagerPurchaseOrdersPage = () => {
     loadOrders();
   }, []);
 
-  const updateItem = (index, key, value) => {
-    setForm((current) => ({
-      ...current,
-      items: current.items.map((item, itemIndex) => (itemIndex === index ? { ...item, [key]: value } : item)),
-    }));
-  };
-
-  const addItem = () => {
-    setForm((current) => ({
-      ...current,
-      items: [...current.items, initialItem],
-    }));
-  };
-
-  const removeItem = (index) => {
-    setForm((current) => ({
-      ...current,
-      items: current.items.filter((_, itemIndex) => itemIndex !== index),
-    }));
-  };
-
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-    setSubmitting(true);
-    setError("");
-    setFeedback("");
-
+  const handleOpenDetail = async (orderId) => {
     try {
-      const items = form.items
-        .filter((item) => item.productVariantId.trim())
-        .map((item) => ({
-          productVariantId: item.productVariantId.trim(),
-          requestedQuantity: Number(item.requestedQuantity) || 1,
-        }));
-
-      if (items.length === 0) {
-        throw new Error("Add at least one product variant before creating a purchase order.");
-      }
-
-      await request("/api/manager/purchase-orders", {
-        method: "POST",
-        body: JSON.stringify({
-          note: form.note,
-          items,
-        }),
-      });
-
-      setFeedback("Purchase order created successfully.");
-      setForm({ note: "", items: [initialItem] });
-      await loadOrders();
+      setSelectedOrderId(orderId);
+      setDetailLoading(true);
+      const payload = await request(`/api/purchase-orders/${orderId}`);
+      setSelectedOrder(normalizePurchaseOrder(payload?.data || payload));
     } catch (apiError) {
-      setError(apiError.message || "Unable to create purchase order.");
+      setSelectedOrderId(null);
+      setSelectedOrder(null);
+      setError(apiError.message || "Unable to load purchase order detail.");
     } finally {
-      setSubmitting(false);
+      setDetailLoading(false);
     }
+  };
+
+  const handleCloseDetail = () => {
+    setSelectedOrderId(null);
+    setSelectedOrder(null);
+    setDetailLoading(false);
   };
 
   return (
     <section className="admin-page manager-page">
       <header className="admin-page__header">
         <h1>Purchase Orders</h1>
-        <p className="manager-page__lead">Managers can review and create purchase orders for their assigned store from one consistent workspace.</p>
+        <p className="manager-page__lead">
+          Review purchase orders created from the inventory page and monitor their franchisee approval flow.
+        </p>
       </header>
 
       <ManagerMenu />
 
       <section className="manager-surface manager-schedule-board">
         <div className="manager-toolbar">
-          <h2>Create purchase order</h2>
-          <div className="manager-toolbar__meta">Signed in as {identity.displayName || "Manager"}</div>
-        </div>
-
-        <form onSubmit={handleSubmit} className="manager-form-grid">
-          <textarea
-            className="manager-textarea"
-            placeholder="Note for the warehouse or admin team"
-            value={form.note}
-            onChange={(event) => setForm((current) => ({ ...current, note: event.target.value }))}
-            style={{ gridColumn: "1 / -1" }}
-          />
-
-          {form.items.map((item, index) => (
-            <div key={`item-${index}`} className="manager-surface manager-stat">
-              <div className="manager-form-grid">
-                <input
-                  className="manager-input"
-                  placeholder="Product variant ID"
-                  value={item.productVariantId}
-                  onChange={(event) => updateItem(index, "productVariantId", event.target.value)}
-                />
-                <input
-                  className="manager-input"
-                  type="number"
-                  min="1"
-                  placeholder="Requested quantity"
-                  value={item.requestedQuantity}
-                  onChange={(event) => updateItem(index, "requestedQuantity", event.target.value)}
-                />
-              </div>
-              {form.items.length > 1 ? (
-                <button type="button" className="manager-button manager-button--secondary" onClick={() => removeItem(index)}>
-                  Remove item
-                </button>
-              ) : null}
-            </div>
-          ))}
-
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", gridColumn: "1 / -1" }}>
-            <button type="button" className="manager-button manager-button--secondary" onClick={addItem}>
-              Add line item
-            </button>
-            <button type="submit" className="manager-button manager-button--primary" disabled={submitting}>
-              {submitting ? "Creating..." : "Create purchase order"}
-            </button>
-          </div>
-        </form>
-
-        {feedback ? <div className="manager-feedback">{feedback}</div> : null}
-        {error ? <div className="manager-feedback manager-feedback--error">{error}</div> : null}
-      </section>
-
-      <section className="manager-surface manager-schedule-board">
-        <div className="manager-toolbar">
           <h2>Recent purchase orders</h2>
           <div className="manager-toolbar__meta">Loaded from /api/manager/purchase-orders</div>
+          <button
+            type="button"
+            className="manager-button manager-button--primary"
+            onClick={() => navigate("/manager/inventory")}
+          >
+            Create PO From Inventory
+          </button>
         </div>
 
         {loading ? <div className="manager-feedback">Loading purchase orders...</div> : null}
+        {error ? <div className="manager-feedback manager-feedback--error">{error}</div> : null}
 
         {!loading ? (
           <div className="manager-table-wrap">
-            <table className="manager-table">
+            <table className="manager-table manager-po__table">
               <thead>
                 <tr>
                   <th>Code</th>
@@ -191,9 +173,15 @@ const ManagerPurchaseOrdersPage = () => {
                   </tr>
                 ) : (
                   orders.map((order) => (
-                    <tr key={order.id || order.code}>
+                    <tr
+                      key={order.id || order.code}
+                      className="manager-po__row"
+                      onClick={() => handleOpenDetail(order.id)}
+                    >
                       <td>{order.code || order.purchaseOrderCode || "-"}</td>
-                      <td>{order.status || "-"}</td>
+                      <td>
+                        <span className={statusClassName(order.status)}>{order.status || "-"}</span>
+                      </td>
                       <td>{order.createdAt ? new Date(order.createdAt).toLocaleString("vi-VN") : "-"}</td>
                       <td>{Array.isArray(order.items) ? order.items.length : order.itemCount || 0}</td>
                       <td>{order.note || "-"}</td>
@@ -205,6 +193,101 @@ const ManagerPurchaseOrdersPage = () => {
           </div>
         ) : null}
       </section>
+
+      {selectedOrderId ? (
+        <div className="manager-po__modal-overlay" onClick={handleCloseDetail}>
+          <div className="manager-po__modal manager-surface" onClick={(event) => event.stopPropagation()}>
+            <div className="manager-toolbar">
+              <div>
+                <h2>PO Detail: {selectedOrder?.code || selectedOrderId}</h2>
+                <div className="manager-toolbar__meta">
+                  Review the submitted order exactly as the franchisee will see it.
+                </div>
+              </div>
+              <button
+                type="button"
+                className="manager-button manager-button--secondary"
+                onClick={handleCloseDetail}
+              >
+                Close
+              </button>
+            </div>
+
+            {detailLoading ? (
+              <div className="manager-feedback">Loading purchase order detail...</div>
+            ) : selectedOrder ? (
+              <>
+                <div className="manager-po__meta-grid">
+                  <div className="manager-stat manager-surface">
+                    <div className="manager-stat__label">Store</div>
+                    <div className="manager-stat__value">{selectedOrder.storeName || selectedOrder.storeId || "-"}</div>
+                  </div>
+                  <div className="manager-stat manager-surface">
+                    <div className="manager-stat__label">Status</div>
+                    <div className="manager-stat__value">
+                      <span className={statusClassName(selectedOrder.status)}>{selectedOrder.status || "-"}</span>
+                    </div>
+                  </div>
+                  <div className="manager-stat manager-surface">
+                    <div className="manager-stat__label">Created At</div>
+                    <div className="manager-stat__value">
+                      {selectedOrder.createdAt ? new Date(selectedOrder.createdAt).toLocaleString("vi-VN") : "-"}
+                    </div>
+                  </div>
+                  <div className="manager-stat manager-surface">
+                    <div className="manager-stat__label">Delivered At</div>
+                    <div className="manager-stat__value">
+                      {selectedOrder.deliveredAt ? new Date(selectedOrder.deliveredAt).toLocaleString("vi-VN") : "-"}
+                    </div>
+                  </div>
+                </div>
+
+                {selectedOrder.note ? <div className="manager-feedback"><strong>Note:</strong> {selectedOrder.note}</div> : null}
+                {selectedOrder.rejectReason ? (
+                  <div className="manager-feedback manager-feedback--error">
+                    <strong>Reject Reason:</strong> {selectedOrder.rejectReason}
+                  </div>
+                ) : null}
+
+                <div className="manager-table-wrap">
+                  <table className="manager-table manager-po__detail-table">
+                    <thead>
+                      <tr>
+                        <th>Product</th>
+                        <th>SKU</th>
+                        <th>Requested</th>
+                        <th>Approved</th>
+                        <th>Received</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {selectedOrder.items.length ? (
+                        selectedOrder.items.map((item) => (
+                          <tr key={item.id}>
+                            <td>{item.productName}</td>
+                            <td>{item.sku}</td>
+                            <td>{item.requestedQuantity}</td>
+                            <td>{item.approvedQuantity ?? "-"}</td>
+                            <td>{item.receivedQuantity ?? "-"}</td>
+                          </tr>
+                        ))
+                      ) : (
+                        <tr>
+                          <td colSpan="5">No items found for this purchase order.</td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            ) : (
+              <div className="manager-feedback manager-feedback--error">
+                Unable to load purchase order detail.
+              </div>
+            )}
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 };

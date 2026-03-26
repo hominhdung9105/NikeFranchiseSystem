@@ -25,7 +25,7 @@ const INITIAL_CONSULTATION_FORM = {
 const formatCurrency = (value) => {
   return `${new Intl.NumberFormat("en-US", {
     maximumFractionDigits: 0,
-  }).format(Number(value) || 0)} đ`;
+  }).format(Number(value) || 0)} VND`;
 };
 
 const formatDateTime = (value) => {
@@ -768,9 +768,9 @@ const ConsultantApplicationDetailPage = () => {
                 onChange={handleInspectionFieldChange("region")}
               >
                 <option value="">-- Select Region --</option>
-                <option value="North">North (Miền Bắc)</option>
-                <option value="Central">Central (Miền Trung)</option>
-                <option value="South">South (Miền Nam)</option>
+                <option value="North">North</option>
+                <option value="Central">Central</option>
+                <option value="South">South</option>
               </select>
             </div>
           </div>
@@ -782,7 +782,7 @@ const ConsultantApplicationDetailPage = () => {
               type="text"
               value={inspectionForm.addressLine}
               onChange={handleInspectionFieldChange("addressLine")}
-              placeholder="e.g. 123 Duong thong nhat"
+              placeholder="e.g. 123 Main St"
             />
           </div>
 
@@ -794,7 +794,7 @@ const ConsultantApplicationDetailPage = () => {
                 type="text"
                 value={inspectionForm.city}
                 onChange={handleInspectionFieldChange("city")}
-                placeholder="e.g. Binh Duong"
+                placeholder="e.g. New York"
               />
             </div>
 
