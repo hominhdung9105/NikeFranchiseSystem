@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { request } from "@/shared/api/http";
+import { getPurchaseOrderStatuses } from "@/shared/api/statuses.js";
 import { useNavigate } from "react-router-dom";
 import ManagerMenu from "../components/managerMenu/ManagerMenu";
 import "./managerShared.css";
@@ -80,9 +81,18 @@ const statusClassName = (status = "") => {
   return "manager-po__status manager-po__status--warning";
 };
 
+const getStatusLabel = (status, options = []) =>
+  options.find(
+    (item) =>
+      item.value === String(status || "") ||
+      item.name === String(status || "") ||
+      (Number.isFinite(Number(status)) && item.id === Number(status))
+  )?.label || status || "Unknown";
+
 const ManagerPurchaseOrdersPage = () => {
   const navigate = useNavigate();
   const [orders, setOrders] = useState([]);
+  const [statusOptions, setStatusOptions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [detailLoading, setDetailLoading] = useState(false);
   const [selectedOrderId, setSelectedOrderId] = useState(null);
@@ -106,6 +116,12 @@ const ManagerPurchaseOrdersPage = () => {
 
   useEffect(() => {
     loadOrders();
+  }, []);
+
+  useEffect(() => {
+    getPurchaseOrderStatuses()
+      .then(setStatusOptions)
+      .catch(() => setStatusOptions([]));
   }, []);
 
   const handleOpenDetail = async (orderId) => {
@@ -182,7 +198,9 @@ const ManagerPurchaseOrdersPage = () => {
                     >
                       <td>{order.code || order.purchaseOrderCode || "-"}</td>
                       <td>
-                        <span className={statusClassName(order.status)}>{order.status || "-"}</span>
+                        <span className={statusClassName(order.status)}>
+                          {getStatusLabel(order.status, statusOptions)}
+                        </span>
                       </td>
                       <td>{order.createdAt ? new Date(order.createdAt).toLocaleString("vi-VN") : "-"}</td>
                       <td>{Array.isArray(order.items) ? order.items.length : order.itemCount || 0}</td>
@@ -227,7 +245,9 @@ const ManagerPurchaseOrdersPage = () => {
                   <div className="manager-stat manager-surface">
                     <div className="manager-stat__label">Status</div>
                     <div className="manager-stat__value">
-                      <span className={statusClassName(selectedOrder.status)}>{selectedOrder.status || "-"}</span>
+                      <span className={statusClassName(selectedOrder.status)}>
+                        {getStatusLabel(selectedOrder.status, statusOptions)}
+                      </span>
                     </div>
                   </div>
                   <div className="manager-stat manager-surface">

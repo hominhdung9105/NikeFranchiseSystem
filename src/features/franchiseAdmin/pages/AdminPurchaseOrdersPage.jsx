@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { getPurchaseOrderStatuses } from "@/shared/api/statuses.js";
 import AdminMenu from "../components/adminMenu/AdminMenu";
 import StatusBadge from "../components/statusBadge/StatusBadge";
 import Pagination from "@/shared/components/molecules/pagination/Pagination";
@@ -29,9 +30,18 @@ const shortId = (value = "") => {
   return text.length > 12 ? `${text.slice(0, 8)}...${text.slice(-4)}` : text;
 };
 
+const getStatusLabel = (status, options = []) =>
+  options.find(
+    (item) =>
+      item.value === String(status || "") ||
+      item.name === String(status || "") ||
+      (Number.isFinite(Number(status)) && item.id === Number(status))
+  )?.label || status || "Unknown";
+
 const AdminPurchaseOrdersPage = () => {
   const [poList, setPoList] = useState([]);
   const [selectedPO, setSelectedPO] = useState(null);
+  const [statusOptions, setStatusOptions] = useState([]);
   const [status, setStatus] = useState("All");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -76,6 +86,12 @@ const AdminPurchaseOrdersPage = () => {
   useEffect(() => {
     setPage(1);
   }, [status, search]);
+
+  useEffect(() => {
+    getPurchaseOrderStatuses()
+      .then(setStatusOptions)
+      .catch(() => setStatusOptions([]));
+  }, []);
 
   useEffect(() => {
     loadPurchaseOrders();
@@ -152,13 +168,11 @@ const AdminPurchaseOrdersPage = () => {
       <div className="admin-po__filters">
         <select value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="All">Status: All</option>
-          <option value="Submitted">Submitted</option>
-          <option value="Approved">Approved</option>
-          <option value="PendingFranchiseeApproval">Pending Franchisee Approval</option>
-          <option value="Rejected">Rejected</option>
-          <option value="Shipped">Shipped</option>
-          <option value="Delivered">Delivered</option>
-          <option value="CancelledByFranchisee">Cancelled By Franchisee</option>
+          {statusOptions.map((item) => (
+            <option key={item.value} value={item.value}>
+              {item.label}
+            </option>
+          ))}
         </select>
 
         <input
@@ -193,7 +207,7 @@ const AdminPurchaseOrdersPage = () => {
                 <td>{shortId(po.storeId)}</td>
                 <td>{formatDate(po.createdAt)}</td>
                 <td>
-                  <StatusBadge status={po.status} />
+                  <StatusBadge status={getStatusLabel(po.status, statusOptions)} />
                 </td>
                 <td>${formatCurrency(po.totalAmount)}</td>
               </tr>
@@ -240,7 +254,7 @@ const AdminPurchaseOrdersPage = () => {
                 <p><strong>Date:</strong> {formatDate(selectedPO.createdAt)}</p>
                 <p>
                   <strong>Status:</strong>{" "}
-                  <StatusBadge status={selectedPO.status} />
+                  <StatusBadge status={getStatusLabel(selectedPO.status, statusOptions)} />
                 </p>
                 <p><strong>Total:</strong> ${formatCurrency(selectedPO.totalAmount)}</p>
                 {!!selectedPO.note && <p><strong>Note:</strong> {selectedPO.note}</p>}

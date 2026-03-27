@@ -281,17 +281,23 @@ const normalizePurchaseOrderStatusOption = (status) => {
   }
 
   const rawValue =
-    status?.value ??
-    status?.label ??
     status?.name ??
+    status?.value ??
     status?.status ??
     status?.description ??
+    status?.label ??
     status?.id;
-  const label = normalizePurchaseOrderStatus(rawValue);
+  const label = String(status?.displayName || status?.label || status?.name || normalizePurchaseOrderStatus(rawValue));
 
   return {
-    id: status?.id ?? (typeof rawValue === "number" ? rawValue : null),
-    value: label,
+    id:
+      status?.id ??
+      (status?.value !== null && status?.value !== undefined && Number.isFinite(Number(status.value))
+        ? Number(status.value)
+        : typeof rawValue === "number"
+          ? rawValue
+          : null),
+    value: String(rawValue || ""),
     label,
   };
 };

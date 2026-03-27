@@ -2,16 +2,24 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AdminMenu from "../../components/adminMenu/AdminMenu";
 import StatusBadge from "../../components/statusBadge/StatusBadge";
-import { getAdminSiteInspections } from "../../api/adminApplications";
+import { getAdminSiteInspections, getInspectionStatuses } from "../../api/adminApplications";
 import Pagination from "@/shared/components/molecules/pagination/Pagination";
 import "./AdminInspectionPage.css";
 import "../AdminShared.css";
 
 const PAGE_SIZE = 20;
+const getStatusLabel = (status, options = []) =>
+  options.find(
+    (item) =>
+      item.value === String(status || "") ||
+      item.name === String(status || "") ||
+      (Number.isFinite(Number(status)) && item.id === Number(status))
+  )?.label || status || "Unknown";
 
 const AdminInspectionPage = () => {
   const navigate = useNavigate();
   const [inspections, setInspections] = useState([]);
+  const [statusOptions, setStatusOptions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [apiError, setApiError] = useState("");
   const [status, setStatus] = useState("All");
@@ -24,6 +32,12 @@ const AdminInspectionPage = () => {
     hasNext: false,
     hasPrevious: false,
   });
+
+  useEffect(() => {
+    getInspectionStatuses()
+      .then(setStatusOptions)
+      .catch(() => setStatusOptions([]));
+  }, []);
 
   useEffect(() => {
     setPage(1);
@@ -66,9 +80,11 @@ const AdminInspectionPage = () => {
       <div className="filters">
         <select value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="All">Status: All</option>
-          <option value="Pending">Pending</option>
-          <option value="Approved">Approved</option>
-          <option value="Rejected">Rejected</option>
+          {statusOptions.map((item) => (
+            <option key={item.value} value={item.value}>
+              {item.label}
+            </option>
+          ))}
         </select>
 
         <select value={region} onChange={(e) => setRegion(e.target.value)}>
@@ -114,7 +130,7 @@ const AdminInspectionPage = () => {
                 <td>{String(item.inspectionDate || "").slice(0, 10) || "—"}</td>
                 <td>{String(item.createdAt || "").slice(0, 10) || "—"}</td>
                 <td>
-                  <StatusBadge status={item.status} />
+                  <StatusBadge status={getStatusLabel(item.status, statusOptions)} />
                 </td>
               </tr>
             ))}

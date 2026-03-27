@@ -1,9 +1,20 @@
 import { request } from "@/shared/api/http.js";
+import {
+  getApplicationStatuses as getSharedApplicationStatuses,
+  getFranchiseeStatuses as getSharedFranchiseeStatuses,
+  getInspectionStatuses as getSharedInspectionStatuses,
+} from "@/shared/api/statuses.js";
 
 export async function getApplicationStatuses() {
-  const json = await request("/api/admin/franchise/applications/statuses");
+  return getSharedApplicationStatuses();
+}
 
-  return Array.isArray(json) ? json : (json?.data ?? []);
+export async function getInspectionStatuses() {
+  return getSharedInspectionStatuses();
+}
+
+export async function getFranchiseeStatuses() {
+  return getSharedFranchiseeStatuses();
 }
 
 export async function getAdminSiteInspections(params = {}) {

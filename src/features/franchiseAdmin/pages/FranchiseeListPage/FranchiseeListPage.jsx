@@ -1,20 +1,26 @@
 import { useEffect, useState } from "react";
 import AdminMenu from "../../components/adminMenu/AdminMenu";
 import StatusBadge from "../../components/statusBadge/StatusBadge";
-import { getAdminFranchisees } from "../../api/adminApplications";
+import { getAdminFranchisees, getFranchiseeStatuses } from "../../api/adminApplications";
 import Pagination from "@/shared/components/molecules/pagination/Pagination";
 import "./FranchiseeListPage.css";
 import "../AdminShared.css";
 
 const PAGE_SIZE = 20;
-
-const STATUSES = ["All", "Active", "Inactive", "Suspended"];
+const getStatusLabel = (status, options = []) =>
+  options.find(
+    (item) =>
+      item.value === String(status || "") ||
+      item.name === String(status || "") ||
+      (Number.isFinite(Number(status)) && item.id === Number(status))
+  )?.label || status || "Unknown";
 
 const FranchiseeListPage = () => {
   const [status, setStatus] = useState("All");
   const [search, setSearch] = useState("All");
   const [searchInput, setSearchInput] = useState("");
   const [franchisees, setFranchisees] = useState([]);
+  const [statusOptions, setStatusOptions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [apiError, setApiError] = useState("");
   const [page, setPage] = useState(1);
@@ -24,6 +30,12 @@ const FranchiseeListPage = () => {
     hasNext: false,
     hasPrevious: false,
   });
+
+  useEffect(() => {
+    getFranchiseeStatuses()
+      .then(setStatusOptions)
+      .catch(() => setStatusOptions([]));
+  }, []);
 
   useEffect(() => {
     setPage(1);
@@ -78,9 +90,10 @@ const FranchiseeListPage = () => {
 
       <div className="filters franchisee-list__filters">
         <select value={status} onChange={(e) => setStatus(e.target.value)}>
-          {STATUSES.map((s) => (
-            <option key={s} value={s}>
-              Status: {s}
+          <option value="All">Status: All</option>
+          {statusOptions.map((item) => (
+            <option key={item.value} value={item.value}>
+              {item.label}
             </option>
           ))}
         </select>
@@ -113,7 +126,7 @@ const FranchiseeListPage = () => {
                 <td>{item.fullName}</td>
                 <td>{item.email}</td>
                 <td>
-                  <StatusBadge status={item.status} />
+                  <StatusBadge status={getStatusLabel(item.status, statusOptions)} />
                 </td>
                 <td>
                   {item.royaltyRate != null ? (

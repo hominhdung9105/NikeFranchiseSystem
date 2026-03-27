@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useLocation, useNavigate } from "react-router-dom";
+import { getStoreStatuses } from "@/shared/api/statuses.js";
 import FranchiseeShell from "../../components/FranchiseeShell";
 import {
   createPurchaseOrder,
@@ -23,11 +24,19 @@ const formatDate = (value) => {
 const toQuantityValue = (value) => String(value ?? "").trim();
 
 const isPositiveInteger = (value) => /^[1-9]\d*$/.test(toQuantityValue(value));
+const getStatusLabel = (status, options = []) =>
+  options.find(
+    (item) =>
+      item.value === String(status || "") ||
+      item.name === String(status || "") ||
+      (Number.isFinite(Number(status)) && item.id === Number(status))
+  )?.label || status || "Unknown";
 
 const FranchiseeStorePage = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [stores, setStores] = useState([]);
+  const [storeStatusOptions, setStoreStatusOptions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [pageMode, setPageMode] = useState(PAGE_MODE.STORE_LIST);
@@ -51,6 +60,12 @@ const FranchiseeStorePage = () => {
       setEditingPurchaseOrder(null);
     }
   };
+
+  useEffect(() => {
+    getStoreStatuses()
+      .then(setStoreStatusOptions)
+      .catch(() => setStoreStatusOptions([]));
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -300,7 +315,7 @@ const FranchiseeStorePage = () => {
                       <tr key={store.id || store.storeId || store.name}>
                         <td>{store.name || store.storeName || "-"}</td>
                         <td>{store.addressLine || store.address || "-"}</td>
-                        <td>{store.status || "-"}</td>
+                        <td>{getStatusLabel(store.status, storeStatusOptions)}</td>
                         <td>
                           <button
                             type="button"

@@ -2,25 +2,46 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import ConsultantMenu from "../../components/ConsultantMenu/ConsultantMenu";
 import { getPoolApplications, assignPoolApplication } from "../../api/consultantApi";
+import { getApplicationStatuses } from "@/shared/api/statuses.js";
 import Pagination from "@/shared/components/molecules/pagination/Pagination";
 import "../ConsultantDashboardPage/ConsultantDashboardPage.css";
 
 const PAGE_SIZE = 20;
 
+const getStatusLabel = (status, options = []) =>
+  options.find(
+    (item) =>
+      item.value === String(status || "") ||
+      item.name === String(status || "") ||
+      (Number.isFinite(Number(status)) && item.id === Number(status))
+  )?.label || status || "Unknown";
+
 const PoolApplicationPage = () => {
   const [applications, setApplications] = useState([]);
+  const [statusOptions, setStatusOptions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [apiError, setApiError] = useState("");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("All");
   const [region, setRegion] = useState("");
   const [page, setPage] = useState(1);
-  const [pagination, setPagination] = useState({ totalPages: 1, totalCount: 0, hasNext: false, hasPrevious: false });
+  const [pagination, setPagination] = useState({
+    totalPages: 1,
+    totalCount: 0,
+    hasNext: false,
+    hasPrevious: false,
+  });
   const [assigning, setAssigning] = useState(null);
 
   useEffect(() => {
     setPage(1);
   }, [search, status, region]);
+
+  useEffect(() => {
+    getApplicationStatuses()
+      .then(setStatusOptions)
+      .catch(() => setStatusOptions([]));
+  }, []);
 
   useEffect(() => {
     const load = async () => {
@@ -42,6 +63,7 @@ const PoolApplicationPage = () => {
         setLoading(false);
       }
     };
+
     load();
   }, [page, search, status, region]);
 
@@ -49,7 +71,7 @@ const PoolApplicationPage = () => {
     try {
       setAssigning(id);
       await assignPoolApplication(id);
-      setApplications((prev) => prev.filter((a) => a.id !== id));
+      setApplications((prev) => prev.filter((item) => item.id !== id));
       toast.success("Application assigned successfully.");
     } catch (err) {
       toast.error(`Failed to assign: ${err.message}`);
@@ -72,16 +94,11 @@ const PoolApplicationPage = () => {
       <div className="consultant-filters">
         <select value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="All">Status: All</option>
-          <option value="Submitted">Submitted</option>
-          <option value="Assigned">Assigned</option>
-          <option value="AppointmentScheduled">AppointmentScheduled</option>
-          <option value="SurveySubmitted">SurveySubmitted</option>
-          <option value="SurveyApproved">SurveyApproved</option>
-          <option value="SurveyRejected">SurveyRejected</option>
-          <option value="PackageSelected">PackageSelected</option>
-          <option value="ContractDrafting">ContractDrafting</option>
-          <option value="Contracted">Contracted</option>
-          <option value="Withdrawn">Withdrawn</option>
+          {statusOptions.map((item) => (
+            <option key={item.value} value={item.value}>
+              {item.label}
+            </option>
+          ))}
         </select>
 
         <input
@@ -116,11 +133,11 @@ const PoolApplicationPage = () => {
           <tbody>
             {applications.map((item) => (
               <tr key={item.id} className="consultant-table__row">
-                <td>{item.code || "—"}</td>
-                <td>{item.fullName || "—"}</td>
-                <td>{item.region || "—"}</td>
-                <td>{String(item.createdAt || "").slice(0, 10) || "—"}</td>
-                <td>{item.status || "—"}</td>
+                <td>{item.code || "-"}</td>
+                <td>{item.fullName || "-"}</td>
+                <td>{item.region || "-"}</td>
+                <td>{String(item.createdAt || "").slice(0, 10) || "-"}</td>
+                <td>{getStatusLabel(item.status, statusOptions)}</td>
                 <td>
                   <button
                     className="consultant-assign-btn"

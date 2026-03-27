@@ -8,6 +8,13 @@ import "./ApplicationListPage.css";
 import "../AdminShared.css";
 
 const PAGE_SIZE = 20;
+const getStatusLabel = (status, options = []) =>
+  options.find(
+    (item) =>
+      item.value === String(status || "") ||
+      item.name === String(status || "") ||
+      (Number.isFinite(Number(status)) && item.id === Number(status))
+  )?.label || status || "Unknown";
 
 const ApplicationListPage = () => {
   const navigate = useNavigate();
@@ -82,7 +89,7 @@ const ApplicationListPage = () => {
         <select value={status} onChange={(event) => setStatus(event.target.value)}>
           <option value="All">Status: All</option>
           {statuses.map((s) => (
-            <option key={s.value} value={s.name}>{s.name}</option>
+            <option key={s.value} value={s.value}>{s.label}</option>
           ))}
         </select>
 
@@ -139,7 +146,7 @@ const ApplicationListPage = () => {
                 <td>{item.preferredRegion}</td>
                 <td>{String(item.createdAt || "").slice(0, 10)}</td>
                 <td>
-                  <StatusBadge status={item.status} />
+                  <StatusBadge status={getStatusLabel(item.status, statuses)} />
                 </td>
               </tr>
             ))}

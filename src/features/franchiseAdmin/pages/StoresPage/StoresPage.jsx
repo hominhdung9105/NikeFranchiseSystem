@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { getStoreStatuses } from "@/shared/api/statuses.js";
 import AdminMenu from "../../components/adminMenu/AdminMenu";
 import StatusBadge from "../../components/statusBadge/StatusBadge";
 import { getAdminStores } from "../../api/adminStores.js";
@@ -16,8 +17,17 @@ const fmtDate = (value) => {
   return String(value).slice(0, 10);
 };
 
+const getStatusLabel = (status, options = []) =>
+  options.find(
+    (item) =>
+      item.value === String(status || "") ||
+      item.name === String(status || "") ||
+      (Number.isFinite(Number(status)) && item.id === Number(status))
+  )?.label || status || "Unknown";
+
 export default function StoresPage() {
   const [stores, setStores] = useState([]);
+  const [statusOptions, setStatusOptions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [apiError, setApiError] = useState("");
 
@@ -48,6 +58,12 @@ export default function StoresPage() {
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  useEffect(() => {
+    getStoreStatuses()
+      .then(setStatusOptions)
+      .catch(() => setStatusOptions([]));
   }, []);
 
   return (
@@ -91,7 +107,7 @@ export default function StoresPage() {
                 <td>{store.phone}</td>
                 <td>{store.email}</td>
                 <td>
-                  <StatusBadge status={store.status} />
+                  <StatusBadge status={getStatusLabel(store.status, statusOptions)} />
                 </td>
                 <td>{fmtDate(store.createdAt)}</td>
               </tr>
