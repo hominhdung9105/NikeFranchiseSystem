@@ -154,9 +154,11 @@ const AdminPurchaseOrdersPage = () => {
           <option value="All">Status: All</option>
           <option value="Submitted">Submitted</option>
           <option value="Approved">Approved</option>
+          <option value="PendingFranchiseeApproval">Pending Franchisee Approval</option>
           <option value="Rejected">Rejected</option>
           <option value="Shipped">Shipped</option>
           <option value="Delivered">Delivered</option>
+          <option value="CancelledByFranchisee">Cancelled By Franchisee</option>
         </select>
 
         <input

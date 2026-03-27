@@ -7,6 +7,8 @@ const PURCHASE_ORDER_STATUS_MAP = {
   4: "Shipped",
   5: "Delivered",
   6: "Rejected",
+  7: "PendingFranchiseeApproval",
+  8: "CancelledByFranchisee",
 };
 
 const pickArray = (payload) => {
