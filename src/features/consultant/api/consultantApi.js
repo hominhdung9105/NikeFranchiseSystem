@@ -1,4 +1,4 @@
-import { request } from "@/shared/api/http.js";
+import { request, uploadFiles } from "@/shared/api/http.js";
 
 const parseAllowedRegions = (value) => {
   if (Array.isArray(value)) {
@@ -168,7 +168,7 @@ export async function createConsultationLog(applicationId, body = {}) {
 }
 
 export async function submitSiteInspection(applicationId, body = {}) {
-  return request(
+  return uploadFiles(
     { path: `/api/consultant/applications/${applicationId}/site-inspection`, method: "POST" },
     body
   );

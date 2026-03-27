@@ -70,26 +70,28 @@ const normalizeDashboard = (payload = {}) => {
   const data = payload?.data || payload;
 
   return {
-    activeFranchisees:
-      data.activeFranchisees ||
-      data.totalActiveFranchisees ||
-      data.totalFranchisees ||
-      0,
-    pendingApplications:
-      data.pendingApplications ||
-      data.submittedApplications ||
-      data.totalPendingApplications ||
-      0,
-    totalRevenue:
-      data.totalRevenue || data.systemRevenue || data.totalSystemRevenue || 0,
-    totalRoyaltyFee:
-      data.totalRoyaltyFee || data.monthlyRoyaltyFee || data.royaltyFee || 0,
-    revenueByStore: Array.isArray(data.revenueByStore)
-      ? data.revenueByStore
-      : Array.isArray(data.storeRevenue)
-      ? data.storeRevenue
+    monthsBack: Number(data.monthsBack ?? 6),
+    totalRoyaltyThisMonth: Number(
+      data.totalRoyaltyThisMonth ?? data.totalRoyaltyFee ?? data.monthlyRoyaltyFee ?? data.royaltyFee ?? 0
+    ),
+    totalRoyaltyThisYear: Number(data.totalRoyaltyThisYear ?? 0),
+    totalRoyaltyAllTime: Number(data.totalRoyaltyAllTime ?? 0),
+    activeFranchiseeCount: Number(
+      data.activeFranchiseeCount ??
+        data.activeFranchisees ??
+        data.totalActiveFranchisees ??
+        data.totalFranchisees ??
+        0
+    ),
+    franchiseeBreakdowns: Array.isArray(data.franchiseeBreakdowns)
+      ? data.franchiseeBreakdowns.map((item, index) => ({
+          franchiseeId: item.franchiseeId || item.id || `franchisee-${index + 1}`,
+          franchiseeName: item.franchiseeName || item.name || "Unknown franchisee",
+          royaltyThisMonth: Number(item.royaltyThisMonth ?? item.monthlyRoyalty ?? item.value ?? 0),
+          royaltyTotal: Number(item.royaltyTotal ?? item.totalRoyalty ?? item.totalValue ?? 0),
+          lastPaymentDate: item.lastPaymentDate || null,
+        }))
       : [],
-    topStores: Array.isArray(data.topStores) ? data.topStores : [],
   };
 };
 
@@ -246,20 +248,33 @@ const INITIAL_MOCK_APPLICATIONS = [
 let mockApplications = [...INITIAL_MOCK_APPLICATIONS];
 
 const mockDashboard = {
-  activeFranchisees: 128,
-  pendingApplications: 0,
-  totalRevenue: 45800000000,
-  totalRoyaltyFee: 2900000000,
-  revenueByStore: [
-    { name: "HCM Flagship", revenue: 12000000000 },
-    { name: "Ha Noi Center", revenue: 9800000000 },
-    { name: "Da Nang Beach", revenue: 7600000000 },
-    { name: "Can Tho Plaza", revenue: 5400000000 },
-  ],
-  topStores: [
-    { name: "HCM Flagship", revenue: 12000000000 },
-    { name: "Ha Noi Center", revenue: 9800000000 },
-    { name: "Da Nang Beach", revenue: 7600000000 },
+  monthsBack: 6,
+  totalRoyaltyThisMonth: 27600000,
+  totalRoyaltyThisYear: 144000000,
+  totalRoyaltyAllTime: 144000000,
+  activeFranchiseeCount: 3,
+  franchiseeBreakdowns: [
+    {
+      franchiseeId: "40000000-0000-0000-0000-000000000001",
+      franchiseeName: "Daniel Aston",
+      royaltyThisMonth: 14400000,
+      royaltyTotal: 75600000,
+      lastPaymentDate: "2026-03-29T16:00:30.9158149",
+    },
+    {
+      franchiseeId: "40000000-0000-0000-0000-000000000002",
+      franchiseeName: "Linh Pham",
+      royaltyThisMonth: 13200000,
+      royaltyTotal: 68400000,
+      lastPaymentDate: "2026-03-29T16:00:30.9158149",
+    },
+    {
+      franchiseeId: "10729160-eb04-4d22-99ce-ee5078ddf733",
+      franchiseeName: "Daniel Aston 2",
+      royaltyThisMonth: 0,
+      royaltyTotal: 0,
+      lastPaymentDate: "0001-01-01T00:00:00",
+    },
   ],
 };
 

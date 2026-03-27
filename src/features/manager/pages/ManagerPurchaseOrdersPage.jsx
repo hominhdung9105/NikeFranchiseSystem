@@ -12,6 +12,8 @@ const PURCHASE_ORDER_STATUS_MAP = {
   4: "Shipped",
   5: "Delivered",
   6: "Rejected",
+  7: "PendingFranchiseeApproval",
+  8: "CancelledByFranchisee",
 };
 
 const unwrapArray = (payload) => {
@@ -141,7 +143,7 @@ const ManagerPurchaseOrdersPage = () => {
       <section className="manager-surface manager-schedule-board">
         <div className="manager-toolbar">
           <h2>Recent purchase orders</h2>
-          <div className="manager-toolbar__meta">Loaded from /api/manager/purchase-orders</div>
+          <div className="manager-toolbar__meta">Review recent purchase orders created from inventory.</div>
           <button
             type="button"
             className="manager-button manager-button--primary"

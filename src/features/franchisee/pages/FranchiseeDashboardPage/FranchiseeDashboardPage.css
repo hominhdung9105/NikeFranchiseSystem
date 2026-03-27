@@ -1,177 +1,95 @@
-.franchisee-dashboard {
-  max-width: 1400px;
-  margin: 0 auto;
-  padding: 2rem 1.5rem;
-  font-family: system-ui, -apple-system, sans-serif;
-}
-
-.franchisee-dashboard__header {
-  margin-bottom: 2.5rem;
-  text-align: center;
-}
-
-.franchisee-dashboard__title {
-  font-size: 2.25rem;
-  font-weight: 800;
-  margin: 0 0 0.5rem;
-  color: #1a1a1a;
-}
-
-.franchisee-dashboard__subtitle {
-  color: #64748b;
-  font-size: 1.05rem;
-  margin: 0;
-}
-
-.franchisee-dashboard__menu {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.75rem;
-  margin-bottom: 2.5rem;
-  padding: 1rem;
-  background: #f8fafc;
-  border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-}
-
-.franchisee-dashboard__nav-item {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.75rem 1.25rem;
-  border-radius: 10px;
-  text-decoration: none;
-  color: #334155;
-  font-weight: 600;
-  background: white;
-  border: 1px solid #e2e8f0;
-  transition: all 0.2s ease;
-}
-
-.franchisee-dashboard__nav-item:hover {
-  background: #ff6b35;
-  color: white;
-  transform: translateY(-2px);
-  box-shadow: 0 6px 12px rgba(255, 107, 53, 0.2);
-}
-
-.franchisee-dashboard__main-content {
+.franchisee-dashboard-page {
   display: grid;
-  grid-template-columns: 5fr 7fr;
-  gap: 2rem;
-  margin-bottom: 3rem;
+  gap: 18px;
 }
 
-@media (max-width: 1024px) {
-  .franchisee-dashboard__main-content {
+.franchisee-dashboard-page__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr);
+  gap: 18px;
+}
+
+.franchisee-dashboard-page__card {
+  min-width: 0;
+}
+
+.franchisee-dashboard-page__section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.franchisee-dashboard-page__section-head h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  color: var(--text-primary, #f5f7ff);
+}
+
+.franchisee-dashboard-page__section-head p {
+  margin: 8px 0 0;
+  color: var(--text-secondary, #b7bfcc);
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.franchisee-dashboard-page__months-filter {
+  display: grid;
+  gap: 8px;
+  min-width: 180px;
+}
+
+.franchisee-dashboard-page__months-filter span {
+  color: var(--text-secondary, #b7bfcc);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.franchisee-dashboard-page__months-filter select {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 140, 26, 0.22);
+  background: rgba(17, 19, 26, 0.92);
+  color: var(--text-primary, #f5f7ff);
+  outline: none;
+  cursor: pointer;
+}
+
+.franchisee-dashboard-page__months-filter select:focus {
+  border-color: rgba(255, 140, 26, 0.58);
+  box-shadow: 0 0 0 4px rgba(255, 140, 26, 0.12);
+}
+
+.franchisee-dashboard-page__chart {
+  width: 100%;
+  min-height: 320px;
+}
+
+.franchisee-dashboard-page__empty {
+  margin: 0;
+  padding: 18px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-secondary, #b7bfcc);
+}
+
+@media (max-width: 1100px) {
+  .franchisee-dashboard-page__grid {
     grid-template-columns: 1fr;
   }
 }
 
-.dashboard-left .franchisee-dashboard__cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 1.25rem;
-}
-
-.franchisee-dashboard__card {
-  display: flex;
-  align-items: center;
-  gap: 1.25rem;
-  padding: 1.5rem 1.75rem;
-  background: linear-gradient(145deg, #ffffff, #f8fafc);
-  border-radius: 16px;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
-  transition: all 0.25s ease;
-}
-
-.franchisee-dashboard__card:hover {
-  transform: translateY(-6px);
-  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.1);
-}
-
-.franchisee-dashboard__card svg {
-  width: 36px;
-  height: 36px;
-  flex-shrink: 0;
-  padding: 12px;
-  background: rgba(255, 107, 53, 0.1);
-  border-radius: 12px;
-  color: #ff6b35;
-}
-
-.franchisee-dashboard__card--royalty svg {
-  background: rgba(220, 38, 38, 0.1);
-  color: #dc2626;
-}
-
-.franchisee-dashboard__card--net svg {
-  background: rgba(34, 197, 94, 0.1);
-  color: #22c55e;
-}
-
-.franchisee-dashboard__card-label {
-  display: block;
-  font-size: 0.95rem;
-  color: #64748b;
-  margin-bottom: 0.4rem;
-  line-height: 1.3;
-}
-
-.franchisee-dashboard__card-value {
-  font-size: 1.6rem;
-  font-weight: 800;
-  color: #1e293b;
-}
-
-.dashboard-right .franchisee-dashboard__chart-card {
-  margin-top: 2.5rem;
-  padding: 1.75rem 2rem;
-  background: white;
-  border-radius: 16px;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
-  height: 100%;
-  min-height: 420px;
-  display: flex;
-  flex-direction: column;
-}
-
-.dashboard-right h2 {
-  margin: 0 0 1.5rem 0;
-  font-size: 1.35rem;
-  font-weight: 700;
-  color: #1e293b;
-}
-
-.recharts-wrapper {
-  flex: 1;
-}
-
-.franchisee-dashboard__chart-card:not(.chart-main) {
-  margin-top: 2rem;
-}
-
-.franchisee-dashboard__bar-row {
-  grid-template-columns: 180px 1fr 140px;
-}
-
 @media (max-width: 640px) {
-  .franchisee-dashboard {
-    padding: 1.25rem 1rem;
+  .franchisee-dashboard-page__section-head {
+    flex-direction: column;
   }
 
-  .franchisee-dashboard__menu {
-    justify-content: flex-start;
-  }
-
-  .franchisee-dashboard__card {
-    padding: 1.25rem;
-  }
-
-  .franchisee-dashboard__card-value {
-    font-size: 1.4rem;
+  .franchisee-dashboard-page__months-filter {
+    width: 100%;
   }
 }

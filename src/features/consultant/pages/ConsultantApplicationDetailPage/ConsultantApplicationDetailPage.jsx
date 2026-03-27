@@ -48,8 +48,27 @@ const getInitialInspectionForm = () => ({
   isOwnedByApplicant: true,
   monthlyRent: "",
   notes: "",
-  images: "",
+  images: [],
 });
+
+const mergeInspectionImages = (currentFiles = [], incomingFiles = []) => {
+  const merged = [...currentFiles];
+
+  incomingFiles.forEach((file) => {
+    const alreadyExists = merged.some(
+      (existingFile) =>
+        existingFile?.name === file?.name &&
+        existingFile?.size === file?.size &&
+        existingFile?.lastModified === file?.lastModified
+    );
+
+    if (!alreadyExists) {
+      merged.push(file);
+    }
+  });
+
+  return merged;
+};
 
 const DEFAULT_PACKAGE_SELECTION_NOTE =
   "Consultant proposed this package based on the applicant's profile and expected capital.";
@@ -179,6 +198,11 @@ const ConsultantApplicationDetailPage = () => {
     [packageOptions, packageForm.packageId]
   );
 
+  const selectedInspectionImageNames = useMemo(
+    () => (Array.isArray(inspectionForm.images) ? inspectionForm.images.map((file) => file?.name).filter(Boolean) : []),
+    [inspectionForm.images]
+  );
+
   const handleConsultationFieldChange = (field) => (event) => {
     const value = event.target.value;
     setConsultationForm((prev) => ({
@@ -263,6 +287,15 @@ const ConsultantApplicationDetailPage = () => {
     setInspectionForm((prev) => ({ ...prev, [field]: value }));
   };
 
+  const handleInspectionImagesChange = (event) => {
+    const files = Array.from(event.target.files || []);
+    setInspectionForm((prev) => ({
+      ...prev,
+      images: mergeInspectionImages(prev.images, files),
+    }));
+    event.target.value = "";
+  };
+
   const handleCloseInspection = () => {
     if (inspectionLoading) return;
     setOpenSiteInspection(false);
@@ -316,22 +349,19 @@ const ConsultantApplicationDetailPage = () => {
       inspectionDate: inspectionForm.inspectionDate,
       addressLine: inspectionForm.addressLine.trim(),
       city: inspectionForm.city.trim(),
-      region: inspectionForm.region,
-      area: Number(inspectionForm.area) || 0,
-      frontWidth: Number(inspectionForm.frontWidth) || 0,
+      region: inspectionForm.region.trim(),
+      area: Number(inspectionForm.area),
+      frontWidth: inspectionForm.frontWidth === "" ? undefined : Number(inspectionForm.frontWidth),
       isOwnedByApplicant: inspectionForm.isOwnedByApplicant,
       monthlyRent: inspectionForm.isOwnedByApplicant
-        ? null
-        : inspectionForm.monthlyRent === "" ? null : Number(inspectionForm.monthlyRent),
+        ? 0
+        : inspectionForm.monthlyRent === "" ? undefined : Number(inspectionForm.monthlyRent),
       notes: inspectionForm.notes.trim(),
-      images: inspectionForm.images
-        .split("\n")
-        .map((s) => s.trim())
-        .filter(Boolean),
+      images: inspectionForm.images,
     };
 
-    if (!payload.inspectionDate || !payload.addressLine || !payload.city || !payload.region) {
-      toast.error("Please fill in Inspection Date, Address, City and Region.");
+    if (!payload.inspectionDate || !payload.addressLine || !payload.city || !payload.region || Number.isNaN(payload.area)) {
+      toast.error("Please fill in Inspection Date, Address, City, Region, and Area.");
       return;
     }
 
@@ -749,6 +779,27 @@ const ConsultantApplicationDetailPage = () => {
         )}
       >
         <div className="consultant-application-detail__form">
+          <div className="consultant-application-detail__inspection-intro">
+            <div className="consultant-application-detail__inspection-intro-card">
+              <span>Application</span>
+              <strong>{applicationData.code || "N/A"}</strong>
+            </div>
+            <div className="consultant-application-detail__inspection-intro-card">
+              <span>Applicant</span>
+              <strong>{applicationData.fullName || "N/A"}</strong>
+            </div>
+            <div className="consultant-application-detail__inspection-intro-card">
+              <span>Preferred Region</span>
+              <strong>{applicationData.preferredRegion || "N/A"}</strong>
+            </div>
+          </div>
+
+          <div className="consultant-application-detail__inspection-section">
+            <div className="consultant-application-detail__inspection-section-head">
+              <h3>Location Overview</h3>
+              <p>Fill in the base location details that identify and evaluate the site.</p>
+            </div>
+
           <div className="consultant-application-detail__form-grid">
             <div className="consultant-application-detail__form-group">
               <label htmlFor="inspectionDate">Inspection Date</label>
@@ -762,16 +813,13 @@ const ConsultantApplicationDetailPage = () => {
 
             <div className="consultant-application-detail__form-group">
               <label htmlFor="region">Region</label>
-              <select
+              <input
                 id="region"
+                type="text"
                 value={inspectionForm.region}
                 onChange={handleInspectionFieldChange("region")}
-              >
-                <option value="">-- Select Region --</option>
-                <option value="North">North</option>
-                <option value="Central">Central</option>
-                <option value="South">South</option>
-              </select>
+                placeholder="e.g. District 1"
+              />
             </div>
           </div>
 
@@ -810,6 +858,13 @@ const ConsultantApplicationDetailPage = () => {
               />
             </div>
           </div>
+          </div>
+
+          <div className="consultant-application-detail__inspection-section">
+            <div className="consultant-application-detail__inspection-section-head">
+              <h3>Property Details</h3>
+              <p>Capture storefront dimensions and ownership or rental information.</p>
+            </div>
 
           <div className="consultant-application-detail__form-grid">
             <div className="consultant-application-detail__form-group">
@@ -849,28 +904,60 @@ const ConsultantApplicationDetailPage = () => {
               />
             </div>
           )}
-
-          <div className="consultant-application-detail__form-group">
-            <label htmlFor="notes">Notes</label>
-            <textarea
-              id="notes"
-              value={inspectionForm.notes}
-              onChange={handleInspectionFieldChange("notes")}
-              placeholder="Additional notes about the site..."
-              rows={3}
-            />
           </div>
 
-          <div className="consultant-application-detail__form-group">
-            <label htmlFor="images">Image URLs (one per line)</label>
-            <textarea
-              id="images"
-              value={inspectionForm.images}
-              onChange={handleInspectionFieldChange("images")}
-              placeholder="https://cdn.example.com/image1.jpg
-https://cdn.example.com/image2.jpg"
-              rows={3}
-            />
+          <div className="consultant-application-detail__inspection-section">
+            <div className="consultant-application-detail__inspection-section-head">
+              <h3>Notes and Evidence</h3>
+              <p>Add context that helps reviewers understand the site quality and potential.</p>
+            </div>
+
+            <div className="consultant-application-detail__form-group">
+              <label htmlFor="notes">Notes</label>
+              <textarea
+                id="notes"
+                value={inspectionForm.notes}
+                onChange={handleInspectionFieldChange("notes")}
+                placeholder="Additional notes about the site..."
+                rows={4}
+              />
+            </div>
+
+            <div className="consultant-application-detail__upload-card">
+              <div className="consultant-application-detail__upload-copy">
+                <label htmlFor="images">Site Images</label>
+                <p>Upload one or more site photos. Files will be sent as multipart form-data using repeated `images` keys.</p>
+              </div>
+              <label htmlFor="images" className="consultant-application-detail__upload-button">
+                Choose Images
+              </label>
+              <input
+                id="images"
+                className="consultant-application-detail__upload-input"
+                type="file"
+                accept="image/*"
+                multiple
+                name="images"
+                onChange={handleInspectionImagesChange}
+              />
+            </div>
+
+            {selectedInspectionImageNames.length ? (
+              <div className="consultant-application-detail__upload-list">
+                {selectedInspectionImageNames.map((fileName, index) => (
+                  <span
+                    key={`${fileName}-${index}`}
+                    className="consultant-application-detail__upload-chip"
+                  >
+                    {fileName}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p className="consultant-application-detail__upload-empty">
+                No images selected yet.
+              </p>
+            )}
           </div>
         </div>
       </Modal>

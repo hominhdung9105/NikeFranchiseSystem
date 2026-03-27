@@ -3,6 +3,7 @@ import { clearAuthSession } from "@/shared/api/http";
 import "./AdminMenu.css";
 
 const menuItems = [
+  { label: "Dashboard", to: "/admin/dashboard" },
   { label: "Applications", to: "/admin/applications" },
   { label: "Inspections", to: "/admin/inspections" },
   { label: "Franchisees", to: "/admin/franchisees" },

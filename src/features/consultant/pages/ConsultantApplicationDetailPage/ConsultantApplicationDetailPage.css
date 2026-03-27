@@ -4,7 +4,7 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px;
-  margin-bottom: 20px;
+  margin-bottom: 22px;
 }
 
 .consultant-application-detail__back-btn {
@@ -96,7 +96,19 @@
 }
 
 .consultant-application-detail__card {
+  position: relative;
+  overflow: hidden;
   padding: 28px 28px 24px;
+}
+
+.consultant-application-detail__card::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(255, 159, 67, 0.42), rgba(255, 255, 255, 0.06), transparent 72%);
+  pointer-events: none;
 }
 
 .consultant-application-detail__card h2 {
@@ -152,6 +164,7 @@
   border-radius: 18px;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
 }
 
 .consultant-application-detail__summary-item span {
@@ -194,29 +207,7 @@
 }
 
 .consultant-application-detail__form-group input,
-.consultant-application-detail__form-group textarea {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 12px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--text-primary);
-  font-size: 0.92rem;
-  line-height: 1.5;
-  outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.consultant-application-detail__form-group input[readonly] {
-  opacity: 0.86;
-  cursor: default;
-}
-
-.consultant-application-detail__form-group textarea {
-  resize: vertical;
-}
-
+.consultant-application-detail__form-group textarea,
 .consultant-application-detail__form-group select {
   width: 100%;
   box-sizing: border-box;
@@ -228,10 +219,25 @@
   font-size: 0.92rem;
   outline: none;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.consultant-application-detail__form-group input[readonly] {
+  opacity: 0.86;
+  cursor: default;
+}
+
+.consultant-application-detail__form-group textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.consultant-application-detail__form-group select {
   cursor: pointer;
 }
 
-.consultant-application-detail__form-group select:focus {
+.consultant-application-detail__form-group select:focus,
+.consultant-application-detail__form-group input:focus,
+.consultant-application-detail__form-group textarea:focus {
   border-color: rgba(255, 140, 26, 0.42);
   box-shadow: 0 0 0 3px rgba(255, 140, 26, 0.12);
 }
@@ -257,12 +263,6 @@
   min-width: 18px;
   accent-color: #ff8c1a;
   cursor: pointer;
-}
-
-.consultant-application-detail__form-group input:focus,
-.consultant-application-detail__form-group textarea:focus {
-  border-color: rgba(255, 140, 26, 0.42);
-  box-shadow: 0 0 0 3px rgba(255, 140, 26, 0.12);
 }
 
 .consultant-application-detail__secondary-btn,
@@ -347,7 +347,7 @@
   color: inherit;
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 .consultant-application-detail__package-card:hover:not(:disabled) {
@@ -425,9 +425,169 @@
   line-height: 1.5;
 }
 
+.consultant-application-detail__inspection-intro {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.consultant-application-detail__inspection-intro-card {
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.04), rgba(255, 140, 26, 0.04));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+.consultant-application-detail__inspection-intro-card span {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.consultant-application-detail__inspection-intro-card strong {
+  color: var(--text-primary);
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.consultant-application-detail__inspection-section {
+  display: grid;
+  gap: 16px;
+  padding: 18px;
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.consultant-application-detail__inspection-section-head {
+  display: grid;
+  gap: 6px;
+}
+
+.consultant-application-detail__inspection-section-head h3 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.consultant-application-detail__inspection-section-head p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.consultant-application-detail__upload-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px;
+  border-radius: 20px;
+  border: 1px dashed rgba(255, 159, 67, 0.34);
+  background:
+    linear-gradient(135deg, rgba(255, 140, 26, 0.08), rgba(59, 130, 246, 0.05)),
+    rgba(255, 255, 255, 0.02);
+}
+
+.consultant-application-detail__upload-copy {
+  display: grid;
+  gap: 6px;
+}
+
+.consultant-application-detail__upload-copy label {
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.consultant-application-detail__upload-copy p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+
+.consultant-application-detail__upload-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 150px;
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ff8c1a, #ff9f43);
+  color: #1b1207;
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 12px 26px rgba(255, 140, 26, 0.22);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.consultant-application-detail__upload-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 16px 34px rgba(255, 140, 26, 0.3);
+}
+
+.consultant-application-detail__upload-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.consultant-application-detail__upload-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.consultant-application-detail__upload-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.04);
+  color: #ffd8b0;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.4;
+  word-break: break-all;
+}
+
+.consultant-application-detail__upload-empty {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+}
+
 @media (max-width: 1024px) {
   .consultant-application-detail__grid {
     grid-template-columns: 1fr;
+  }
+
+  .consultant-application-detail__inspection-intro {
+    grid-template-columns: 1fr;
+  }
+
+  .consultant-application-detail__upload-card {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }
 
@@ -469,5 +629,13 @@
 
   .consultant-application-detail__package-list {
     max-height: 240px;
+  }
+
+  .consultant-application-detail__inspection-section {
+    padding: 16px;
+  }
+
+  .consultant-application-detail__upload-button {
+    width: 100%;
   }
 }

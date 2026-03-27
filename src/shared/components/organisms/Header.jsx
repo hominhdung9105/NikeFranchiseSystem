@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Button from '../atoms/Button';
 import { getAuthIdentity, clearAuthSession } from '../../api/http';
+import { getDashboardRouteFromIdentity } from '../../utils/dashboardRoute';
 import './Header.css';
 
 const Header = ({ onJoinClick }) => {
@@ -31,6 +32,8 @@ const Header = ({ onJoinClick }) => {
     setIdentity(getAuthIdentity());
     navigate('/signin', { replace: true });
   };
+
+  const dashboardRoute = getDashboardRouteFromIdentity(identity);
 
   return (
     <header className={`header ${scrolled ? 'header--scrolled' : ''}`}>
@@ -69,6 +72,16 @@ const Header = ({ onJoinClick }) => {
               <span className="header__welcome">
                 Welcome <strong>{identity.displayName}</strong>
               </span>
+              {dashboardRoute ? (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  className="btn-animate header__dashboard-button"
+                  onClick={() => navigate(dashboardRoute)}
+                >
+                  Back to Dashboard
+                </Button>
+              ) : null}
               <Button
                 variant="accent"
                 size="sm"

@@ -9,6 +9,18 @@
   padding: 8px 0;
 }
 
+.header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(255, 140, 26, 0.18), transparent 28%, transparent 72%, rgba(255, 140, 26, 0.1)),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+
 .header__welcome {
   color: var(--color-white);
   font-size: 0.875rem;
@@ -24,6 +36,10 @@
   backdrop-filter: blur(20px);
   box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
   padding: 0;
+}
+
+.header--scrolled::before {
+  opacity: 1;
 }
 
 .header__inner {
@@ -127,6 +143,22 @@
   flex-shrink: 0;
 }
 
+.header__dashboard-button {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.06)),
+    rgba(10, 13, 20, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--color-white);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.24);
+}
+
+.header__dashboard-button:hover {
+  background:
+    linear-gradient(135deg, rgba(255, 140, 26, 0.18), rgba(255, 255, 255, 0.08)),
+    rgba(10, 13, 20, 0.88);
+  border-color: rgba(255, 140, 26, 0.38);
+}
+
 /* Hamburger */
 .header__hamburger {
   display: none;
@@ -190,6 +222,11 @@
   }
 
   .header__actions .btn {
+    width: 100%;
+  }
+
+  .header__welcome {
+    text-align: center;
     width: 100%;
   }
 }

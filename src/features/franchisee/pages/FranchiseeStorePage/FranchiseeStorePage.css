@@ -3,7 +3,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
-  margin-bottom: 1rem;
+  margin-bottom: 1.1rem;
 }
 
 .franchisee-store-page__toolbar-left {
@@ -24,25 +24,27 @@
 
 .franchisee-store-page__inventory-subtitle {
   margin: 0.35rem 0 0;
-  color: #64748b;
+  color: var(--text-secondary, #b7bfcc);
   font-size: 0.92rem;
+  line-height: 1.7;
 }
 
 .franchisee-store-page__po-hint {
   margin: 1rem 0 0;
-  color: #64748b;
+  color: var(--text-secondary, #b7bfcc);
   font-size: 0.9rem;
 }
 
 .franchisee-store-page__edit-banner {
   margin-bottom: 1rem;
-  padding: 0.85rem 1rem;
-  border-radius: 0.9rem;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  color: #1d4ed8;
+  padding: 0.95rem 1rem;
+  border-radius: 1rem;
+  background: linear-gradient(135deg, rgba(255, 140, 26, 0.14), rgba(59, 130, 246, 0.08));
+  border: 1px solid rgba(255, 140, 26, 0.24);
+  color: #ffd8b0;
   font-size: 0.92rem;
   font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
 }
 
 .store-btn {
@@ -51,13 +53,13 @@
   justify-content: center;
   gap: 0.4rem;
   min-height: 2.5rem;
-  padding: 0.625rem 1rem;
-  border: 1px solid transparent;
-  border-radius: 0.75rem;
+  padding: 0.7rem 1.1rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
   font-size: 0.92rem;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+  transition: transform 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, opacity 0.18s ease, box-shadow 0.18s ease;
 }
 
 .store-btn:disabled {
@@ -66,35 +68,42 @@
 }
 
 .store-btn--primary {
-  background: #0f172a;
-  color: #fff;
+  background: linear-gradient(135deg, #ff8c1a, #ff9f43);
+  color: #1b1207;
+  border-color: transparent;
+  box-shadow: 0 8px 20px rgba(255, 140, 26, 0.28);
 }
 
 .store-btn--primary:hover:not(:disabled) {
-  background: #1e293b;
+  transform: translateY(-1px);
+  box-shadow: 0 12px 26px rgba(255, 140, 26, 0.34);
 }
 
 .store-btn--secondary {
-  background: #e2e8f0;
-  color: #0f172a;
+  background: rgba(17, 19, 26, 0.92);
+  color: var(--text-primary, #f5f7ff);
 }
 
 .store-btn--secondary:hover:not(:disabled) {
-  background: #cbd5e1;
+  transform: translateY(-1px);
+  border-color: rgba(255, 159, 67, 0.32);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.18);
 }
 
 .store-btn--ghost {
-  background: #fff;
-  border-color: #cbd5e1;
-  color: #0f172a;
+  background: linear-gradient(135deg, rgba(20, 23, 31, 0.96), rgba(14, 16, 22, 0.92));
+  border-color: rgba(255, 255, 255, 0.08);
+  color: var(--text-primary, #f5f7ff);
 }
 
 .store-btn--ghost:hover:not(:disabled) {
-  background: #f8fafc;
+  transform: translateY(-1px);
+  border-color: rgba(255, 159, 67, 0.32);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.18);
 }
 
 .inventory-row--low {
-  background: #fff7ed;
+  background: rgba(255, 140, 26, 0.08);
 }
 
 .inventory-selection-cell {
@@ -116,33 +125,39 @@
 }
 
 .inventory-status--healthy {
-  background: #dcfce7;
-  color: #166534;
+  background: rgba(46, 125, 50, 0.22);
+  color: #9be0a5;
 }
 
 .inventory-status--low {
-  background: #ffedd5;
-  color: #c2410c;
+  background: rgba(255, 167, 38, 0.18);
+  color: #ffd699;
 }
 
 .inventory-quantity-input {
   width: 7rem;
   min-height: 2.25rem;
   padding: 0.45rem 0.65rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 0.65rem;
-  background: #fff;
-  color: #0f172a;
+  border: 1px solid rgba(255, 140, 26, 0.22);
+  border-radius: 0.9rem;
+  background: rgba(17, 19, 26, 0.92);
+  color: var(--text-primary, #f5f7ff);
+  outline: none;
 }
 
 .inventory-quantity-input:disabled {
-  background: #f8fafc;
-  color: #94a3b8;
+  background: rgba(17, 19, 26, 0.55);
+  color: #8190a7;
 }
 
 .inventory-quantity-input--error {
-  border-color: #dc2626;
-  box-shadow: 0 0 0 1px rgba(220, 38, 38, 0.12);
+  border-color: rgba(198, 40, 40, 0.6);
+  box-shadow: 0 0 0 4px rgba(198, 40, 40, 0.1);
+}
+
+.inventory-quantity-input:focus {
+  border-color: rgba(255, 140, 26, 0.58);
+  box-shadow: 0 0 0 4px rgba(255, 140, 26, 0.12);
 }
 
 @media (max-width: 900px) {

@@ -51,7 +51,7 @@ const FranchiseeContractsPage = () => {
   return (
     <FranchiseeShell
       title="Contracts"
-      subtitle="Contract list from endpoint GET /api/franchisee/contracts"
+      subtitle="Review active contracts and open each one for more details."
     >
       <section className="franchisee-card">
         <h2>Contract List</h2>
