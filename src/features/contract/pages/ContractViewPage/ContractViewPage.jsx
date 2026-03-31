@@ -4,6 +4,21 @@ import { getContractFileUrl, submitSignedContract } from "../../api/contractApi"
 import { getAuthIdentity } from "@/shared/api/http.js";
 import "./ContractViewPage.css";
 
+const formatExpiry = (value) => {
+  if (!value) return "";
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+};
+
 const ContractViewPage = () => {
   const { contractId: routeContractId } = useParams();
   const [searchParams] = useSearchParams();
@@ -15,6 +30,7 @@ const ContractViewPage = () => {
 
   const [contractCode, setContractCode] = useState("");
   const [contractStatus, setContractStatus] = useState("");
+  const [signingTokenExpiresAt, setSigningTokenExpiresAt] = useState("");
   const [pdfUrl, setPdfUrl] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -24,6 +40,12 @@ const ContractViewPage = () => {
   const [submitSuccess, setSubmitSuccess] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const fileInputRef = useRef(null);
+  const isTokenExpired = Boolean(
+    accessToken &&
+      signingTokenExpiresAt &&
+      !Number.isNaN(new Date(signingTokenExpiresAt).getTime()) &&
+      new Date(signingTokenExpiresAt).getTime() <= Date.now()
+  );
 
   useEffect(() => {
     if (!resolvedContractId) {
@@ -47,6 +69,7 @@ const ContractViewPage = () => {
         setPdfUrl(contract.fileUrl || "");
         setContractCode(contract.code || resolvedContractId);
         setContractStatus(contract.status || "");
+        setSigningTokenExpiresAt(contract.signingTokenExpiresAt || "");
 
         if (!contract.fileUrl) {
           setError("Contract file is not available.");
@@ -92,11 +115,17 @@ const ContractViewPage = () => {
       return;
     }
 
+    if (isTokenExpired) {
+      setSubmitError("This signing link has expired.");
+      return;
+    }
+
     try {
       setSubmitLoading(true);
       setSubmitError("");
       await submitSignedContract(resolvedContractId, selectedFile, accessToken);
       setSubmitSuccess(true);
+      setContractStatus("FullySigned");
       setSelectedFile(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
     } catch (err) {
@@ -113,6 +142,12 @@ const ContractViewPage = () => {
         <h1 className="contract-view__title">Franchise Contract</h1>
         {resolvedContractId && <p className="contract-view__code">{contractCode || resolvedContractId}</p>}
         {contractStatus ? <p className="contract-view__code">Status: {contractStatus}</p> : null}
+        {signingTokenExpiresAt ? (
+          <p className="contract-view__code">
+            Signing link expires: {formatExpiry(signingTokenExpiresAt)}
+            {isTokenExpired ? " (expired)" : ""}
+          </p>
+        ) : null}
       </header>
 
       <main className="contract-view__body">
@@ -154,6 +189,11 @@ const ContractViewPage = () => {
               <p className="contract-view__submit-hint">
                 Download the contract, sign it, then upload the signed PDF below.
               </p>
+              {isTokenExpired ? (
+                <p className="contract-view__submit-feedback contract-view__submit-feedback--error">
+                  This signing token has expired, so signed PDF upload is disabled.
+                </p>
+              ) : null}
 
               <div className="contract-view__file-row">
                 <label className="contract-view__file-label" htmlFor="signedPdfInput">
@@ -172,7 +212,7 @@ const ContractViewPage = () => {
                   type="button"
                   className="contract-view__submit-btn"
                   onClick={handleSubmit}
-                  disabled={submitLoading || !selectedFile}
+                  disabled={submitLoading || !selectedFile || isTokenExpired}
                 >
                   {submitLoading ? "Uploading..." : "Save & Submit"}
                 </button>

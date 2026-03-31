@@ -83,8 +83,8 @@ const PoolApplicationPage = () => {
   return (
     <section className="consultant-page">
       <header className="consultant-page__header">
-        <h1>Pool Applications</h1>
-        <p>Pick up unassigned franchise applications and manage them.</p>
+        <h1>Legacy Pool Applications</h1>
+        <p>This page is kept as a fallback flow. Main assignment is now handled automatically when admin approves applications.</p>
         {loading && <p className="consultant-page__feedback">Loading...</p>}
         {!!apiError && <p className="consultant-page__feedback consultant-page__feedback--error">{apiError}</p>}
       </header>

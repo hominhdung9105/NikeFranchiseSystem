@@ -4,7 +4,7 @@ import "./ConsultantMenu.css";
 
 const menuItems = [
   { label: "Dashboard", to: "/consultant/dashboard" },
-  { label: "Pool Applications", to: "/consultant/pool" },
+  { label: "Legacy Pool", to: "/consultant/pool" },
 ];
 
 const ConsultantMenu = () => {

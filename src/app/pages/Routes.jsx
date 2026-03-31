@@ -35,6 +35,9 @@ const ConsultantDashboardPage = lazy(() => import("@/features/consultant").then(
 const ConsultantApplicationDetailPage = lazy(() => import("@/features/consultant").then((m) => ({ default: m.ConsultantApplicationDetailPage })));
 const PoolApplicationPage = lazy(() => import("@/features/consultant").then((m) => ({ default: m.PoolApplicationPage })));
 
+const InspectorDashboardPage = lazy(() => import("@/features/inspector/pages/InspectorDashboardPage.jsx"));
+const InspectorStoresPage = lazy(() => import("@/features/inspector/pages/InspectorStoresPage.jsx"));
+
 const ContractViewPage = lazy(() => import("@/features/contract").then((m) => ({ default: m.ContractViewPage })));
 
 const AppRoutes = () => {
@@ -83,6 +86,9 @@ const AppRoutes = () => {
         <Route path="/consultant/dashboard" element={<ConsultantDashboardPage />} />
         <Route path="/consultant/applications/:id" element={<ConsultantApplicationDetailPage />} />
         <Route path="/consultant/pool" element={<PoolApplicationPage />} />
+
+        <Route path="/inspector/dashboard" element={<InspectorDashboardPage />} />
+        <Route path="/inspector/stores" element={<InspectorStoresPage />} />
 
         <Route path="*" element={<NotFound />} />
       </Routes>

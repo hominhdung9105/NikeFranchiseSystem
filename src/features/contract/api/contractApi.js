@@ -1,4 +1,4 @@
-import { request, uploadFiles } from "@/shared/api/http.js";
+import { getAuthIdentity, request, uploadFiles } from "@/shared/api/http.js";
 
 export async function getGuestContract(contractId, token) {
   const payload = await request(`/api/guest/contracts/${contractId}`, { token }, { skipAuth: true });
@@ -10,11 +10,19 @@ export async function getGuestContract(contractId, token) {
   return payload;
 }
 
+const normalizeUploadResponse = (payload) => {
+  if (payload?.succeeded === false) {
+    throw new Error(payload?.message || "Submission failed");
+  }
+
+  return payload?.data ?? payload;
+};
+
 export async function submitGuestSignedContract(contractId, token, file) {
   const formData = new FormData();
   formData.append("file", file);
 
-  const json = await uploadFiles(
+  const payload = await uploadFiles(
     {
       path: `/api/guest/contracts/${contractId}/signed-pdf?token=${encodeURIComponent(token)}`,
       method: "POST",
@@ -23,11 +31,7 @@ export async function submitGuestSignedContract(contractId, token, file) {
     { skipAuth: true },
   );
 
-  if (json?.succeeded === false) {
-    throw new Error(json?.message || "Submission failed");
-  }
-
-  return json;
+  return normalizeUploadResponse(payload);
 }
 
 export async function getAuthenticatedContractFileUrl(contractId) {
@@ -52,23 +56,20 @@ export async function getAuthenticatedContractFileUrl(contractId) {
   throw new Error(payload?.message || "Invalid contract file URL response");
 }
 
-export async function submitAuthenticatedSignedContract(contractId, file) {
+export async function submitAuthenticatedSignedContract(contractId, file, token = "") {
   const formData = new FormData();
   formData.append("file", file);
+  const tokenQuery = token ? `?token=${encodeURIComponent(token)}` : "";
 
-  const json = await uploadFiles(
+  const payload = await uploadFiles(
     {
-      path: `/api/franchisee/contracts/${contractId}/signed-pdf`,
+      path: `/api/guest/contracts/${contractId}/signed-pdf${tokenQuery}`,
       method: "POST",
     },
     formData,
   );
 
-  if (json?.succeeded === false) {
-    throw new Error(json?.message || "Submission failed");
-  }
-
-  return json;
+  return normalizeUploadResponse(payload);
 }
 
 export async function getContractFileUrl(contractId, token) {
@@ -79,6 +80,7 @@ export async function getContractFileUrl(contractId, token) {
       code: contract.code || contract.contractCode || contractId,
       status: contract.status || "",
       fileUrl: contract.contractFileUrl || contract.fileUrl || "",
+      signingTokenExpiresAt: contract.signingTokenExpiresAt || null,
     };
   }
 
@@ -88,14 +90,15 @@ export async function getContractFileUrl(contractId, token) {
     code: contractId,
     status: "",
     fileUrl,
+    signingTokenExpiresAt: null,
   };
 }
 
 export async function submitSignedContract(contractId, file, token) {
-  if (token) {
+  if (token && !getAuthIdentity()?.user) {
     return submitGuestSignedContract(contractId, token, file);
   }
 
-  return submitAuthenticatedSignedContract(contractId, file);
+  return submitAuthenticatedSignedContract(contractId, file, token);
 }
 

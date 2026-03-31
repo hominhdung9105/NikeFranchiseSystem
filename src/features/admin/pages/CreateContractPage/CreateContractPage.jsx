@@ -2,115 +2,129 @@ import { useEffect, useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import { Button, Input } from "@/shared/components/atoms";
 import { getAdminApplicationDetail } from "@/features/franchiseAdmin/api/adminApplications";
-import { createContract, sendContract } from "../../api/contracts";
+import { createContract } from "../../api/contracts";
 import "./CreateContractPage.css";
+
+const getDefaultContractStartDate = () => {
+  const now = new Date();
+  const firstDayNextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  return firstDayNextMonth.toISOString().slice(0, 10);
+};
 
 const CreateContractPage = () => {
   const [searchParams] = useSearchParams();
   const applicationId = searchParams.get("applicationId");
 
   const [application, setApplication] = useState(null);
-  const [loading, setLoading] = useState(!!applicationId);
+  const [loading, setLoading] = useState(Boolean(applicationId));
   const [error, setError] = useState(null);
-
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
+  const [startDate, setStartDate] = useState(getDefaultContractStartDate());
   const [region, setRegion] = useState("");
-  const [contractFileUrl, setContractFileUrl] = useState("");
-  const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState(false);
-  const [sendError, setSendError] = useState(null);
-
-  const token = typeof window !== "undefined" ? localStorage.getItem("token") || localStorage.getItem("authToken") : null;
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState(null);
+  const [createdContract, setCreatedContract] = useState(null);
 
   useEffect(() => {
     if (!applicationId) {
       setLoading(false);
       return;
     }
-    let cancelled = false;
-    setLoading(true);
-    setError(null);
-    getAdminApplicationDetail(applicationId, { token })
-      .then((data) => {
-        if (!cancelled) {
-          setApplication(data);
-          if (!region && data.preferredRegion) setRegion(data.preferredRegion);
-          if (!startDate) {
-            const d = new Date();
-            d.setMonth(d.getMonth() + 1);
-            setStartDate(d.toISOString().slice(0, 10));
-          }
-          if (!endDate) {
-            const d = new Date();
-            d.setFullYear(d.getFullYear() + 3);
-            setEndDate(d.toISOString().slice(0, 10));
-          }
-        }
-      })
-      .catch((err) => {
-        if (!cancelled) setError(err.message || "Unable to load application details.");
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => { cancelled = true; };
-  }, [applicationId, token]);
 
-  const handleSendContract = (e) => {
-    e.preventDefault();
-    const packageSelectionId = application?.packageSelectionId;
-    if (!packageSelectionId) {
-      setSendError("No package has been selected for this application. Consultant must select a package first (Task 1.9).");
-      return;
-    }
-    if (!startDate || !endDate) {
-      setSendError("Please enter Start Date and End Date.");
-      return;
-    }
-    if (new Date(endDate) <= new Date(startDate)) {
-      setSendError("End Date must be after Start Date.");
-      return;
-    }
-    setSending(true);
-    setSendError(null);
-    createContract(
-      packageSelectionId,
-      { startDate, endDate, region, contractFileUrl },
-      { token }
-    )
-      .then((created) => {
-        const contractId = created?.id ?? created?.contractId;
-        if (!contractId) {
-          throw new Error("No contract ID was returned from the server.");
+    let cancelled = false;
+
+    const loadApplication = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        const data = await getAdminApplicationDetail(applicationId);
+
+        if (cancelled) return;
+
+        setApplication(data);
+        setRegion(data?.preferredRegion || "");
+      } catch (apiError) {
+        if (!cancelled) {
+          setError(apiError.message || "Unable to load application details.");
         }
-        return sendContract(contractId, { token });
-      })
-      .then(() => {
-        setSent(true);
-      })
-      .catch((err) => {
-        setSendError(err.message || "Failed to create or send contract.");
-      })
-      .finally(() => {
-        setSending(false);
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadApplication();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [applicationId]);
+
+  const franchiseeId =
+    application?.franchiseeId ||
+    application?.franchisee?.id ||
+    application?.approvedFranchiseeId ||
+    "";
+
+  const canCreate = Boolean(applicationId && franchiseeId);
+
+  const handleCreateContract = async (event) => {
+    event.preventDefault();
+
+    if (!franchiseeId) {
+      setSubmitError("This application does not have a franchiseeId yet.");
+      return;
+    }
+
+    if (!startDate) {
+      setSubmitError("Start date is required.");
+      return;
+    }
+
+    if (!region.trim()) {
+      setSubmitError("Region is required.");
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      setSubmitError(null);
+      const contract = await createContract({
+        franchiseeId,
+        applicationId,
+        startDate: `${startDate}T00:00:00Z`,
+        region: region.trim(),
       });
+      setCreatedContract(contract);
+    } catch (apiError) {
+      setSubmitError(apiError.message || "Failed to create contract.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const formatVND = (value) => {
-    if (value == null) return "—";
-    return new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND", maximumFractionDigits: 0 }).format(Number(value));
+    if (value == null) return "-";
+    return new Intl.NumberFormat("vi-VN", {
+      style: "currency",
+      currency: "VND",
+      maximumFractionDigits: 0,
+    }).format(Number(value));
   };
 
   if (!applicationId) {
     return (
       <div className="create-contract-page">
         <header className="create-contract-page__header">
-          <h1 className="create-contract-page__title">Create & Send Contract</h1>
-          <p className="create-contract-page__subtitle">No application selected. Please choose one from the list or open from the detail page after approval.</p>
+          <h1 className="create-contract-page__title">Create Contract</h1>
+          <p className="create-contract-page__subtitle">
+            No application selected. Open this page from an approved application first.
+          </p>
         </header>
         <div className="create-contract-card">
-          <Link to="/admin/applications" className="create-contract-page__link">← Back to application list</Link>
+          <Link to="/admin/applications" className="create-contract-page__link">
+            Back to application list
+          </Link>
         </div>
       </div>
     );
@@ -120,7 +134,7 @@ const CreateContractPage = () => {
     return (
       <div className="create-contract-page">
         <header className="create-contract-page__header">
-          <h1 className="create-contract-page__title">Create & Send Contract</h1>
+          <h1 className="create-contract-page__title">Create Contract</h1>
         </header>
         <div className="create-contract-card">
           <p className="create-contract-page__loading">Loading application details...</p>
@@ -133,86 +147,88 @@ const CreateContractPage = () => {
     return (
       <div className="create-contract-page">
         <header className="create-contract-page__header">
-          <h1 className="create-contract-page__title">Create & Send Contract</h1>
+          <h1 className="create-contract-page__title">Create Contract</h1>
         </header>
         <div className="create-contract-card">
           <p className="create-contract-page__error">{error || "Application not found."}</p>
-          <Link to="/admin/applications" className="create-contract-page__link">← Back to application list</Link>
+          <Link to="/admin/applications" className="create-contract-page__link">
+            Back to application list
+          </Link>
         </div>
       </div>
     );
   }
 
-  const franchisee = application;
-  const packageSelectionId = application.packageSelectionId;
-  const canCreate = !!packageSelectionId;
-
   return (
     <div className="create-contract-page">
       <header className="create-contract-page__header">
-        <h1 className="create-contract-page__title">Create & Send Contract</h1>
+        <h1 className="create-contract-page__title">Create Contract</h1>
         <p className="create-contract-page__subtitle">
-          Package has been selected (PackageSelected) — fill in the contract details, create it, then send it to the Franchisee for signing.
+          Contract creation is now the canonical create-and-send flow. After creation, the backend issues the signing
+          token/link automatically.
         </p>
       </header>
 
       <section className="create-contract-page__franchisee create-contract-card">
         <h2>Franchisee Information</h2>
         <div className="create-contract-page__franchisee-grid">
-          <div><strong>Full Name:</strong> {franchisee.fullName}</div>
-          <div><strong>Email:</strong> {franchisee.email}</div>
-          <div><strong>Phone Number:</strong> {franchisee.phoneNumber}</div>
-          <div><strong>Preferred Region:</strong> {franchisee.preferredRegion}</div>
-          <div><strong>Expected Investment Capital:</strong> {formatVND(franchisee.expectedCapital)}</div>
+          <div><strong>Full Name:</strong> {application.fullName || "-"}</div>
+          <div><strong>Email:</strong> {application.email || "-"}</div>
+          <div><strong>Phone Number:</strong> {application.phoneNumber || "-"}</div>
+          <div><strong>Preferred Region:</strong> {application.preferredRegion || "-"}</div>
+          <div><strong>Expected Investment Capital:</strong> {formatVND(application.expectedCapital)}</div>
+          <div><strong>Franchisee ID:</strong> {franchiseeId || "-"}</div>
         </div>
       </section>
 
-      {!canCreate && (
+      {!canCreate ? (
         <div className="create-contract-card create-contract-page__warning">
-          <p><strong>Contract cannot be created yet.</strong> No package has been selected for this application (Consultant must complete Task 1.9 — Select Franchise Package). When backend returns <code>packageSelectionId</code> in application detail, the form below will be available.</p>
-          <Link to="/admin/applications" className="create-contract-page__link">← Back to application list</Link>
+          <p>
+            <strong>Contract cannot be created yet.</strong> This application does not have a franchisee account reference yet.
+          </p>
+          <Link to="/admin/applications" className="create-contract-page__link">
+            Back to application list
+          </Link>
         </div>
-      )}
+      ) : createdContract ? (
+        <div className="create-contract-page__success create-contract-card">
+          <h2>Contract created successfully</h2>
+          <p>
+            The backend has already issued the signing link for <strong>{application.email || "the franchisee"}</strong>.
+          </p>
+          <p><strong>Contract Code:</strong> {createdContract.code || "-"}</p>
+          <p><strong>Status:</strong> <span className="create-contract-page__status create-contract-page__status--sent">{createdContract.status || "Sent"}</span></p>
+          <p className="create-contract-page__next">
+            The franchisee can now open the one-time signing link and upload the signed PDF with the same token.
+          </p>
+          <Link to="/admin/applications" className="create-contract-page__link">
+            Back to application list
+          </Link>
+        </div>
+      ) : (
+        <form onSubmit={handleCreateContract} className="create-contract-page__form create-contract-card">
+          <h2>Contract Information</h2>
+          {submitError ? <p className="create-contract-page__error">{submitError}</p> : null}
 
-      {canCreate && !sent ? (
-        <form onSubmit={handleSendContract} className="create-contract-page__form create-contract-card">
-          <h2>Contract Information (BE Task 2.4 + 2.5)</h2>
-          {sendError && <p className="create-contract-page__error">{sendError}</p>}
           <div className="create-contract-page__form-grid">
             <div className="create-contract-page__field">
-              <label>Start Date (startDate)</label>
+              <label>Start Date</label>
               <Input
                 type="date"
                 value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
+                onChange={(event) => setStartDate(event.target.value)}
                 required
               />
             </div>
+
             <div className="create-contract-page__field">
-              <label>End Date (endDate)</label>
-              <Input
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                required
-              />
-            </div>
-            <div className="create-contract-page__field">
-              <label>Region (region)</label>
+              <label>Region</label>
               <Input
                 type="text"
                 value={region}
-                onChange={(e) => setRegion(e.target.value)}
-                placeholder="e.g. Southeast Region"
-              />
-            </div>
-            <div className="create-contract-page__field">
-              <label>Contract File URL (contractFileUrl, optional)</label>
-              <Input
-                type="url"
-                value={contractFileUrl}
-                onChange={(e) => setContractFileUrl(e.target.value)}
-                placeholder="https://..."
+                onChange={(event) => setRegion(event.target.value)}
+                placeholder="e.g. Ho Chi Minh"
+                required
               />
             </div>
           </div>
@@ -220,29 +236,23 @@ const CreateContractPage = () => {
           <section className="create-contract-page__preview create-contract-card create-contract-card--preview">
             <h3>Preview</h3>
             <div className="create-contract-page__preview-body">
-              <p><strong>Franchisee:</strong> {franchisee.fullName}</p>
-              <p><strong>Start Date:</strong> {startDate}</p>
-              <p><strong>End Date:</strong> {endDate}</p>
-              <p><strong>Region:</strong> {region || "—"}</p>
-              <p className="create-contract-page__preview-note">After clicking Send: contract will be created (Drafted) and an email signing link will be sent to the Franchisee (Sent).</p>
+              <p><strong>Franchisee:</strong> {application.fullName || "-"}</p>
+              <p><strong>Application ID:</strong> {applicationId}</p>
+              <p><strong>Start Date:</strong> {startDate || "-"}</p>
+              <p><strong>Region:</strong> {region || "-"}</p>
+              <p className="create-contract-page__preview-note">
+                After clicking Create, the contract is created and sent in one backend flow.
+              </p>
             </div>
           </section>
 
           <div className="create-contract-page__actions">
-            <Button type="submit" variant="primary" size="large" disabled={sending}>
-              {sending ? "Creating & sending..." : "Create Contract & Send to Franchisee"}
+            <Button type="submit" variant="primary" size="large" disabled={submitting}>
+              {submitting ? "Creating contract..." : "Create Contract"}
             </Button>
           </div>
         </form>
-      ) : canCreate && sent ? (
-        <div className="create-contract-page__success create-contract-card">
-          <h2>Contract created and sent</h2>
-          <p>The contract has been sent to <strong>{franchisee.email}</strong> with a signing link.</p>
-          <p><strong>Status:</strong> <span className="create-contract-page__status create-contract-page__status--sent">Sent</span></p>
-          <p className="create-contract-page__next">After Franchisee signs (FranchiseeSigned) → Admin signs (Task 2.6) → FullySigned → IAM creates Franchisee account.</p>
-          <Link to="/admin/applications" className="create-contract-page__link">← Back to application list</Link>
-        </div>
-      ) : null}
+      )}
     </div>
   );
 };

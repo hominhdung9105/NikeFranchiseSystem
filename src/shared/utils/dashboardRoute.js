@@ -2,6 +2,7 @@ const ROLE_DASHBOARD_ROUTE_MAP = {
   admin: "/admin/dashboard",
   franchisee: "/franchisee/dashboard",
   consultant: "/consultant/dashboard",
+  inspector: "/inspector/dashboard",
   manager: "/manager/shift",
   staff: "/staff/shifts",
 };

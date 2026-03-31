@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import AuthLayout from '../../../shared/layouts/AuthLayout';
 import { request, persistAuthSession } from '@/shared/api/http.js';
@@ -61,6 +61,8 @@ const SignInPage = () => {
         navigate('/admin/dashboard');
       } else if (role === 'Franchisee') {
         navigate('/franchisee/dashboard');
+      } else if (role === 'Inspector') {
+        navigate('/inspector/dashboard');
       } else if (role === 'Manager') {
         navigate('/manager/shift');
       } else if (role === 'Staff') {
@@ -89,14 +91,14 @@ const SignInPage = () => {
               </div>
               <h2 className="signin-showcase__title">Operate every role from one system.</h2>
               <p className="signin-showcase__text">
-                Access the workspace for franchise admin, franchisee, manager, consultant, and staff with the same
+                Access the workspace for franchise admin, franchisee, manager, consultant, inspector, and staff with the same
                 secure sign-in flow. The platform is already organized around approval, inventory, contracts, and
                 store execution so each role can continue exactly where they left off.
               </p>
 
               <div className="signin-showcase__metrics">
                 <div className="signin-showcase__metric">
-                  <strong>5</strong>
+                  <strong>6</strong>
                   <span>Role dashboards available from one account system.</span>
                 </div>
                 <div className="signin-showcase__metric">

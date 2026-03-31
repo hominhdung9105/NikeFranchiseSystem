@@ -72,7 +72,7 @@ const ConsultantDashboardPage = () => {
     <section className="consultant-page">
       <header className="consultant-page__header">
         <h1>Consultant Dashboard</h1>
-        <p>Welcome back. Manage your assigned franchise applications.</p>
+        <p>Welcome back. Manage applications assigned automatically after admin approval.</p>
         {loading && <p className="consultant-page__feedback">Loading dashboard...</p>}
         {!!apiError && <p className="consultant-page__feedback consultant-page__feedback--error">{apiError}</p>}
       </header>

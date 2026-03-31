@@ -1,0 +1,104 @@
+.manager-shifts-page__toolbar {
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.manager-shifts-page__toolbar-actions {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.manager-shifts-page__toolbar-actions label {
+  display: grid;
+  gap: 6px;
+  color: var(--text-secondary, #b7bfcc);
+  font-size: 0.88rem;
+}
+
+.manager-shifts-page__toolbar-actions input {
+  min-width: 172px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(8, 14, 26, 0.72);
+  color: var(--text-primary, #f6f7fb);
+}
+
+.manager-shifts-page__table td,
+.manager-shifts-page__table th {
+  vertical-align: top;
+}
+
+.manager-shifts-page__staff-cell {
+  display: grid;
+  gap: 4px;
+}
+
+.manager-shifts-page__staff-cell span {
+  color: var(--text-secondary, #b7bfcc);
+  font-size: 0.85rem;
+}
+
+.manager-shifts-page__modal {
+  width: min(720px, calc(100vw - 32px));
+}
+
+.manager-shifts-page__form {
+  display: grid;
+  gap: 16px;
+}
+
+.manager-shifts-page__form label {
+  display: grid;
+  gap: 8px;
+}
+
+.manager-shifts-page__form span {
+  color: var(--text-secondary, #b7bfcc);
+  font-size: 0.9rem;
+}
+
+.manager-shifts-page__form input,
+.manager-shifts-page__form textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(8, 14, 26, 0.78);
+  color: var(--text-primary, #f6f7fb);
+}
+
+.manager-shifts-page__form textarea {
+  resize: vertical;
+  min-height: 110px;
+}
+
+.manager-shifts-page__form-note {
+  grid-column: 1 / -1;
+}
+
+.manager-shifts-page__modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.manager-shifts-page__danger {
+  border-color: rgba(255, 107, 107, 0.35);
+  color: #ff9b9b;
+}
+
+@media (max-width: 768px) {
+  .manager-shifts-page__toolbar-actions {
+    width: 100%;
+  }
+
+  .manager-shifts-page__toolbar-actions label,
+  .manager-shifts-page__toolbar-actions input,
+  .manager-shifts-page__toolbar-actions button {
+    width: 100%;
+  }
+}
