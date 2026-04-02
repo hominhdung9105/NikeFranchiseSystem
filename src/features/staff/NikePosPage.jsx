@@ -4,9 +4,7 @@ import { toast } from "sonner";
 import StaffShell from "./StaffShell";
 import {
   createPosOrder,
-  getPosOrderById,
   getPosOrderPayment,
-  getPosOrders,
   getPosProducts,
   initPosVnpay,
   posPaymentMethods,
@@ -69,13 +67,9 @@ const getVnpayResponseLabel = (code) => {
   return normalized ? `Code ${normalized}` : "Unknown";
 };
 
-const getOrderBadgeClass = (status = "") => {
-  const normalized = String(status).toLowerCase();
-  if (normalized.includes("deliver") || normalized.includes("complete")) return "pos-page__badge pos-page__badge--success";
-  if (normalized.includes("paid")) return "pos-page__badge pos-page__badge--success";
-  if (normalized.includes("pending") || normalized.includes("unpaid")) return "pos-page__badge pos-page__badge--warning";
-  if (normalized.includes("fail")) return "pos-page__badge pos-page__badge--danger";
-  return "pos-page__badge pos-page__badge--muted";
+const extractVnpayOrderCode = (orderInfo = "") => {
+  const match = String(orderInfo || "").match(/ORD[0-9A-Za-z-]+/i);
+  return match?.[0] || String(orderInfo || "-").trim() || "-";
 };
 
 const createEmptyPending = () => ({
@@ -94,17 +88,9 @@ const NikePosPage = () => {
   const [productsLoading, setProductsLoading] = useState(true);
   const [productsError, setProductsError] = useState("");
 
-  const [historyQuery, setHistoryQuery] = useState("");
-  const [recentOrders, setRecentOrders] = useState([]);
-  const [historyLoading, setHistoryLoading] = useState(true);
-  const [historyError, setHistoryError] = useState("");
-
   const [cart, setCart] = useState([]);
   const [paymentMethod, setPaymentMethod] = useState("cash");
   const [submitting, setSubmitting] = useState(false);
-  const [detailLoading, setDetailLoading] = useState(false);
-  const [selectedOrder, setSelectedOrder] = useState(null);
-  const [selectedPayment, setSelectedPayment] = useState(null);
   const [pendingPayment, setPendingPayment] = useState(createEmptyPending());
   const [refreshingPayment, setRefreshingPayment] = useState(false);
 
@@ -127,7 +113,7 @@ const NikePosPage = () => {
       bankCode: params.get("vnp_BankCode") || "-",
       bankTranNo: params.get("vnp_BankTranNo") || "-",
       cardType: params.get("vnp_CardType") || "-",
-      orderInfo: params.get("vnp_OrderInfo") || "-",
+      orderCode: extractVnpayOrderCode(params.get("vnp_OrderInfo") || ""),
       payDate: formatVnpayDateTime(params.get("vnp_PayDate")),
       transactionNo: params.get("vnp_TransactionNo") || "-",
       txnRef: params.get("vnp_TxnRef") || "-",
@@ -148,38 +134,6 @@ const NikePosPage = () => {
     }
   }, []);
 
-  const loadRecentOrders = useCallback(async (queryText = "") => {
-    try {
-      setHistoryLoading(true);
-      setHistoryError("");
-      const response = await getPosOrders({ query: queryText, page: 1, pageSize: 10 });
-      setRecentOrders(Array.isArray(response.items) ? response.items : []);
-    } catch (error) {
-      setRecentOrders([]);
-      setHistoryError(error.message || "Unable to load order history.");
-    } finally {
-      setHistoryLoading(false);
-    }
-  }, []);
-
-  const loadOrderDetail = useCallback(async (orderId) => {
-    if (!orderId) return;
-
-    try {
-      setDetailLoading(true);
-      const [order, payment] = await Promise.all([
-        getPosOrderById(orderId),
-        getPosOrderPayment(orderId).catch(() => null),
-      ]);
-      setSelectedOrder(order);
-      setSelectedPayment(payment);
-    } catch (error) {
-      toast.error(error.message || "Unable to load order detail.");
-    } finally {
-      setDetailLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
     const timer = window.setTimeout(() => {
       loadProducts(search.trim());
@@ -188,27 +142,16 @@ const NikePosPage = () => {
     return () => window.clearTimeout(timer);
   }, [search, loadProducts]);
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      loadRecentOrders(historyQuery.trim());
-    }, 250);
-
-    return () => window.clearTimeout(timer);
-  }, [historyQuery, loadRecentOrders]);
-
   const refreshPendingPayment = useCallback(async (silent = false) => {
     if (!pendingPayment.orderId) return;
 
     try {
       setRefreshingPayment(true);
       const payment = await getPosOrderPayment(pendingPayment.orderId);
-      setSelectedPayment(payment);
 
       if (String(payment.status).toLowerCase() === "paid") {
         toast.success("Payment completed successfully.");
         setPendingPayment(createEmptyPending());
-        await loadOrderDetail(pendingPayment.orderId);
-        await loadRecentOrders(historyQuery.trim());
       } else if (!silent) {
         toast.info(`Current payment status: ${payment.status}`);
       }
@@ -219,7 +162,7 @@ const NikePosPage = () => {
     } finally {
       setRefreshingPayment(false);
     }
-  }, [historyQuery, loadOrderDetail, loadRecentOrders, pendingPayment.orderId]);
+  }, [pendingPayment.orderId]);
 
   useEffect(() => {
     if (!pendingPayment.orderId) return undefined;
@@ -305,8 +248,6 @@ const NikePosPage = () => {
         toast.success(`Cash order ${order.orderCode} completed.`);
         setPendingPayment(createEmptyPending());
         setCart([]);
-        await loadRecentOrders(historyQuery.trim());
-        await loadOrderDetail(order.orderId);
         return;
       }
 
@@ -320,16 +261,12 @@ const NikePosPage = () => {
       });
       setCart([]);
       toast.success(`VnPay order ${order.orderCode} created. Open payment link and wait for confirmation.`);
-      await loadRecentOrders(historyQuery.trim());
-      await loadOrderDetail(order.orderId);
     } catch (error) {
       toast.error(error.message || "Unable to create order.");
     } finally {
       setSubmitting(false);
     }
   };
-
-  const selectedOrderTotal = selectedOrder?.totalAmount || 0;
 
   return (
     <StaffShell
@@ -478,123 +415,6 @@ const NikePosPage = () => {
             {submitting ? "Processing..." : paymentMethod === "cash" ? "Complete Cash Sale" : "Create VnPay Order"}
           </button>
         </section>
-
-        <section className="staff-card pos-page__history">
-          <div className="pos-page__section-header">
-            <div>
-              <h2>Recent orders</h2>
-              <p>Search by order code and reopen any recent transaction.</p>
-            </div>
-            <input
-              className="pos-page__search-input"
-              type="search"
-              value={historyQuery}
-              onChange={(event) => setHistoryQuery(event.target.value)}
-              placeholder="Search order code"
-            />
-          </div>
-
-          {historyLoading ? <div className="pos-page__feedback">Loading orders...</div> : null}
-          {historyError ? <div className="pos-page__feedback pos-page__feedback--error">{historyError}</div> : null}
-
-          <div className="pos-page__history-list">
-            {!historyLoading && recentOrders.length === 0 ? (
-              <div className="pos-page__feedback">No POS orders found.</div>
-            ) : (
-              recentOrders.map((order) => (
-                <button
-                  key={order.orderId}
-                  type="button"
-                  className={selectedOrder?.id === order.orderId ? "pos-page__history-item pos-page__history-item--active" : "pos-page__history-item"}
-                  onClick={() => loadOrderDetail(order.orderId)}
-                >
-                  <div>
-                    <strong>{order.orderCode}</strong>
-                    <div className="pos-page__muted">{formatDateTime(order.createdAt)}</div>
-                  </div>
-                  <div className="pos-page__history-meta">
-                    <span className={getOrderBadgeClass(order.paymentStatus)}>{order.paymentStatus}</span>
-                    <strong>{formatCurrency(order.totalAmount)}</strong>
-                  </div>
-                </button>
-              ))
-            )}
-          </div>
-        </section>
-
-        <section className="staff-card pos-page__detail-panel">
-          <div className="pos-page__section-header pos-page__section-header--stacked">
-            <div>
-              <h2>Selected order</h2>
-              <p>Review items and payment state of the active POS order.</p>
-            </div>
-          </div>
-
-          {detailLoading ? <div className="pos-page__feedback">Loading order detail...</div> : null}
-
-          {!detailLoading && !selectedOrder ? (
-            <div className="pos-page__feedback">Choose an order from the recent list or create a new one.</div>
-          ) : null}
-
-          {!detailLoading && selectedOrder ? (
-            <>
-              <div className="pos-page__detail-summary">
-                <div>
-                  <span>Order Code</span>
-                  <strong>{selectedOrder.orderCode}</strong>
-                </div>
-                <div>
-                  <span>Order Status</span>
-                  <strong className={getOrderBadgeClass(selectedOrder.status)}>{selectedOrder.status}</strong>
-                </div>
-                <div>
-                  <span>Payment</span>
-                  <strong className={getOrderBadgeClass(selectedOrder.paymentStatus)}>{selectedOrder.paymentStatus}</strong>
-                </div>
-                <div>
-                  <span>Total</span>
-                  <strong>{formatCurrency(selectedOrderTotal)}</strong>
-                </div>
-              </div>
-
-              <div className="pos-page__detail-items">
-                {selectedOrder.items.map((item) => (
-                  <div key={item.id} className="pos-page__detail-item">
-                    <div>
-                      <strong>{item.productName}</strong>
-                      <div className="pos-page__muted">{item.color || "Standard"} • {item.size || "One size"} • {item.sku || "No SKU"}</div>
-                    </div>
-                    <div className="pos-page__detail-item-meta">
-                      <span>{item.quantity} x {formatCurrency(item.unitPrice)}</span>
-                      <strong>{formatCurrency(item.subTotal)}</strong>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="pos-page__payment-card">
-                <div>
-                  <span>Payment method</span>
-                  <strong>{selectedPayment?.method || selectedOrder.paymentMethod}</strong>
-                </div>
-                <div>
-                  <span>Payment status</span>
-                  <strong className={getOrderBadgeClass(selectedPayment?.status || selectedOrder.paymentStatus)}>
-                    {selectedPayment?.status || selectedOrder.paymentStatus}
-                  </strong>
-                </div>
-                <div>
-                  <span>Transaction code</span>
-                  <strong>{selectedPayment?.transactionCode || "-"}</strong>
-                </div>
-                <div>
-                  <span>Paid at</span>
-                  <strong>{formatDateTime(selectedPayment?.paidAt)}</strong>
-                </div>
-              </div>
-            </>
-          ) : null}
-        </section>
       </section>
 
       {vnpayReturn ? (
@@ -606,9 +426,9 @@ const NikePosPage = () => {
             <div className="pos-page__return-header">
               <div>
                 <div className="pos-page__pending-label">VnPay return</div>
-                <h2>{vnpayReturn.success ? "Payment successful" : "Payment not completed"}</h2>
+                <h2>{vnpayReturn.success ? "Payment Successful" : "Payment Not Completed"}</h2>
                 <p>
-                  {vnpayReturn.orderInfo}. Response: {vnpayReturn.responseLabel}. Transaction status: {vnpayReturn.transactionStatus || "-"}.
+                  Order {vnpayReturn.orderCode} has returned from VnPay with status {vnpayReturn.responseLabel}.
                 </p>
               </div>
               <button
@@ -646,6 +466,10 @@ const NikePosPage = () => {
 };
 
 export default NikePosPage;
+
+
+
+
 
 
 

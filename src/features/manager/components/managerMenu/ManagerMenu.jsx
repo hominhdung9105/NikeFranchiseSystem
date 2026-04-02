@@ -6,6 +6,7 @@ const menuItems = [
   { label: "Shift Schedule", to: "/manager/shift" },
   { label: "Inventory", to: "/manager/inventory" },
   { label: "Purchase Orders", to: "/manager/purchase-orders" },
+  { label: "Sales Orders", to: "/manager/sales-orders" },
 ];
 
 const ManagerMenu = () => {
@@ -49,3 +50,5 @@ const ManagerMenu = () => {
 };
 
 export default ManagerMenu;
+
+

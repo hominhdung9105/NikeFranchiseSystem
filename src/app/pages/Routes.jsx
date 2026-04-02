@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+﻿import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 
 import HomePage from "@/features/home/pages/HomePage.jsx";
@@ -31,6 +31,7 @@ const FranchiseeContractPreviewPage = lazy(() => import("@/features/franchisee/p
 const ManagerInventoryPage = lazy(() => import("@/features/manager/pages/ManagerInventoryPage.jsx"));
 const ManagerShiftSchedulePage = lazy(() => import("@/features/manager/pages/ManagerShiftSchedulePage.jsx"));
 const ManagerPurchaseOrdersPage = lazy(() => import("@/features/manager/pages/ManagerPurchaseOrdersPage.jsx"));
+const ManagerPosOrdersPage = lazy(() => import("@/features/manager/pages/ManagerPosOrdersPage.jsx"));
 
 const ConsultantDashboardPage = lazy(() => import("@/features/consultant").then((m) => ({ default: m.ConsultantDashboardPage })));
 const ConsultantApplicationDetailPage = lazy(() => import("@/features/consultant").then((m) => ({ default: m.ConsultantApplicationDetailPage })));
@@ -59,6 +60,7 @@ const AppRoutes = () => {
         <Route path="/manager/shift" element={<ManagerShiftSchedulePage />} />
         <Route path="/manager/inventory" element={<ManagerInventoryPage />} />
         <Route path="/manager/purchase-orders" element={<ManagerPurchaseOrdersPage />} />
+        <Route path="/manager/sales-orders" element={<ManagerPosOrdersPage />} />
         <Route path="/manager/staff" element={<Navigate to="/manager/shift" replace />} />
         <Route path="/manager/warehouse" element={<Navigate to="/manager/inventory" replace />} />
 
@@ -99,3 +101,5 @@ const AppRoutes = () => {
 };
 
 export default AppRoutes;
+
+
