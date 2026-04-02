@@ -54,6 +54,7 @@ const ContractViewPage = () => {
   const [submitSuccess, setSubmitSuccess] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const fileInputRef = useRef(null);
+  const requiresOtpVerification = useGuestOtpFlow && !verificationToken;
   const isTokenExpired = Boolean(
     accessToken &&
       signingTokenExpiresAt &&
@@ -260,7 +261,14 @@ const ContractViewPage = () => {
           </div>
         )}
 
-        {!loading && !error && pdfUrl && (
+        {!loading && !error && pdfUrl && requiresOtpVerification ? (
+          <div className="contract-view__locked-state">
+            <h2>Email verification required</h2>
+            <p>Please verify the recipient email by OTP to unlock and view this contract.</p>
+          </div>
+        ) : null}
+
+        {!loading && !error && pdfUrl && !requiresOtpVerification && (
           <div className="contract-view__pdf-wrapper">
             <div className="contract-view__pdf-actions">
               <a
@@ -289,64 +297,6 @@ const ContractViewPage = () => {
                 <p className="contract-view__submit-feedback contract-view__submit-feedback--error">
                   This signing token has expired, so signed PDF upload is disabled.
                 </p>
-              ) : null}
-
-              {useGuestOtpFlow ? (
-                <div className="contract-view__otp-panel">
-                  <div className="contract-view__otp-header">
-                    <div>
-                      <div className="contract-view__otp-label">Recipient Email</div>
-                      <div className="contract-view__otp-email">
-                        {recipientEmailMasked || "Masked email unavailable"}
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      className="contract-view__otp-send-btn"
-                      onClick={handleSendOtp}
-                      disabled={otpSending || otpVerifying || isTokenExpired}
-                    >
-                      {otpSending ? "Sending..." : "Send OTP"}
-                    </button>
-                  </div>
-
-                  <div className="contract-view__otp-row">
-                    <input
-                      type="text"
-                      className="contract-view__otp-input"
-                      value={otpCode}
-                      onChange={(event) => setOtpCode(event.target.value)}
-                      placeholder="Enter OTP code"
-                      disabled={Boolean(verificationToken) || isTokenExpired}
-                    />
-                    <button
-                      type="button"
-                      className="contract-view__otp-verify-btn"
-                      onClick={handleVerifyOtp}
-                      disabled={
-                        otpSending ||
-                        otpVerifying ||
-                        Boolean(verificationToken) ||
-                        !otpCode.trim() ||
-                        isTokenExpired
-                      }
-                    >
-                      {verificationToken ? "Verified" : otpVerifying ? "Verifying..." : "Verify OTP"}
-                    </button>
-                  </div>
-
-                  {otpError ? (
-                    <p className="contract-view__submit-feedback contract-view__submit-feedback--error">
-                      {otpError}
-                    </p>
-                  ) : null}
-                  {otpFeedback ? (
-                    <p className="contract-view__submit-feedback contract-view__submit-feedback--success">
-                      {otpFeedback}
-                    </p>
-                  ) : null}
-                </div>
               ) : null}
 
               <div className="contract-view__file-row">
@@ -390,6 +340,68 @@ const ContractViewPage = () => {
             </div>
           </div>
         )}
+
+        {!loading && !error && pdfUrl && requiresOtpVerification ? (
+          <div className="contract-view__otp-overlay">
+            <section className="contract-view__otp-modal">
+              <div className="contract-view__otp-modal-eyebrow">Email Verification</div>
+              <h2 className="contract-view__otp-modal-title">Verify before opening contract</h2>
+              <p className="contract-view__otp-modal-desc">
+                We will send the OTP to the masked recipient email below. Please enter the code to unlock this contract.
+              </p>
+
+              <div className="contract-view__otp-panel">
+                <div className="contract-view__otp-header">
+                  <div>
+                    <div className="contract-view__otp-label">Recipient Email</div>
+                    <div className="contract-view__otp-email">
+                      {recipientEmailMasked || "Masked email unavailable"}
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="contract-view__otp-send-btn"
+                    onClick={handleSendOtp}
+                    disabled={otpSending || otpVerifying || isTokenExpired}
+                  >
+                    {otpSending ? "Sending..." : "Send OTP"}
+                  </button>
+                </div>
+
+                <div className="contract-view__otp-row">
+                  <input
+                    type="text"
+                    className="contract-view__otp-input"
+                    value={otpCode}
+                    onChange={(event) => setOtpCode(event.target.value)}
+                    placeholder="Enter OTP code"
+                    disabled={otpVerifying || isTokenExpired}
+                  />
+                  <button
+                    type="button"
+                    className="contract-view__otp-verify-btn"
+                    onClick={handleVerifyOtp}
+                    disabled={otpSending || otpVerifying || !otpCode.trim() || isTokenExpired}
+                  >
+                    {otpVerifying ? "Verifying..." : "Verify OTP"}
+                  </button>
+                </div>
+
+                {otpError ? (
+                  <p className="contract-view__submit-feedback contract-view__submit-feedback--error">
+                    {otpError}
+                  </p>
+                ) : null}
+                {otpFeedback ? (
+                  <p className="contract-view__submit-feedback contract-view__submit-feedback--success">
+                    {otpFeedback}
+                  </p>
+                ) : null}
+              </div>
+            </section>
+          </div>
+        ) : null}
       </main>
     </div>
   );
