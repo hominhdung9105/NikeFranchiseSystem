@@ -1,4 +1,5 @@
 ﻿import { useCallback, useEffect, useMemo, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import StaffShell from "./StaffShell";
 import {
@@ -33,6 +34,41 @@ const formatDateTime = (value) => {
   }).format(date);
 };
 
+const formatVnpayDateTime = (value) => {
+  const raw = String(value || "").trim();
+  if (!/^\d{14}$/.test(raw)) return "-";
+
+  const year = Number(raw.slice(0, 4));
+  const month = Number(raw.slice(4, 6)) - 1;
+  const day = Number(raw.slice(6, 8));
+  const hour = Number(raw.slice(8, 10));
+  const minute = Number(raw.slice(10, 12));
+  const second = Number(raw.slice(12, 14));
+  const date = new Date(year, month, day, hour, minute, second);
+
+  if (Number.isNaN(date.getTime())) return "-";
+
+  return new Intl.DateTimeFormat("vi-VN", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  }).format(date);
+};
+
+const getVnpayResponseLabel = (code) => {
+  const normalized = String(code || "").trim();
+  if (normalized === "00") return "Successful";
+  if (normalized === "24") return "Cancelled by customer";
+  if (normalized === "09") return "Card or account is not registered";
+  if (normalized === "11") return "Payment session expired";
+  if (normalized === "12") return "Card or account is locked";
+  if (normalized === "51") return "Insufficient balance";
+  return normalized ? `Code ${normalized}` : "Unknown";
+};
+
 const getOrderBadgeClass = (status = "") => {
   const normalized = String(status).toLowerCase();
   if (normalized.includes("deliver") || normalized.includes("complete")) return "pos-page__badge pos-page__badge--success";
@@ -51,6 +87,8 @@ const createEmptyPending = () => ({
 });
 
 const NikePosPage = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [products, setProducts] = useState([]);
   const [productsLoading, setProductsLoading] = useState(true);
@@ -69,6 +107,32 @@ const NikePosPage = () => {
   const [selectedPayment, setSelectedPayment] = useState(null);
   const [pendingPayment, setPendingPayment] = useState(createEmptyPending());
   const [refreshingPayment, setRefreshingPayment] = useState(false);
+
+  const vnpayReturn = useMemo(() => {
+    const params = new URLSearchParams(location.search);
+    const responseCode = params.get("vnp_ResponseCode") || "";
+    const transactionStatus = params.get("vnp_TransactionStatus") || "";
+    const hasPayload = Array.from(params.keys()).some((key) => key.startsWith("vnp_"));
+
+    if (!hasPayload) {
+      return null;
+    }
+
+    return {
+      success: responseCode === "00" && transactionStatus === "00",
+      responseCode,
+      transactionStatus,
+      responseLabel: getVnpayResponseLabel(responseCode),
+      amount: Number(params.get("vnp_Amount") || 0) / 100,
+      bankCode: params.get("vnp_BankCode") || "-",
+      bankTranNo: params.get("vnp_BankTranNo") || "-",
+      cardType: params.get("vnp_CardType") || "-",
+      orderInfo: params.get("vnp_OrderInfo") || "-",
+      payDate: formatVnpayDateTime(params.get("vnp_PayDate")),
+      transactionNo: params.get("vnp_TransactionNo") || "-",
+      txnRef: params.get("vnp_TxnRef") || "-",
+    };
+  }, [location.search]);
 
   const loadProducts = useCallback(async (keyword) => {
     try {
@@ -246,7 +310,7 @@ const NikePosPage = () => {
         return;
       }
 
-      const paymentInit = await initPosVnpay(order.orderId, `${window.location.origin}/payments/vnpay/return`);
+      const paymentInit = await initPosVnpay(order.orderId, `${window.location.origin}/pos`);
       setPendingPayment({
         orderId: order.orderId,
         orderCode: order.orderCode,
@@ -272,6 +336,62 @@ const NikePosPage = () => {
       title="POS"
       subtitle="Search available products in your store, build the cart locally, and complete cash or VnPay orders with the live POS APIs."
     >
+      {vnpayReturn ? (
+        <section className={`staff-card pos-page__return-card ${vnpayReturn.success ? "pos-page__return-card--success" : "pos-page__return-card--warning"}`}>
+          <div className="pos-page__return-header">
+            <div>
+              <div className="pos-page__pending-label">VnPay return</div>
+              <h2>{vnpayReturn.success ? "Payment successful" : "Payment not completed"}</h2>
+              <p>
+                {vnpayReturn.orderInfo}. Response: {vnpayReturn.responseLabel}. Transaction status: {vnpayReturn.transactionStatus || "-"}.
+              </p>
+            </div>
+            <button
+              type="button"
+              className="pos-page__ghost-button"
+              onClick={() => navigate("/pos", { replace: true })}
+            >
+              Clear Result
+            </button>
+          </div>
+
+          <div className="pos-page__return-grid">
+            <div>
+              <span>Amount</span>
+              <strong>{vnpayReturn.amount ? formatCurrency(vnpayReturn.amount) : "-"}</strong>
+            </div>
+            <div>
+              <span>Bank</span>
+              <strong>{vnpayReturn.bankCode}</strong>
+            </div>
+            <div>
+              <span>Transaction No</span>
+              <strong>{vnpayReturn.transactionNo}</strong>
+            </div>
+            <div>
+              <span>Paid At</span>
+              <strong>{vnpayReturn.payDate}</strong>
+            </div>
+            <div>
+              <span>Txn Ref</span>
+              <strong>{vnpayReturn.txnRef}</strong>
+            </div>
+            <div>
+              <span>Bank Tran No</span>
+              <strong>{vnpayReturn.bankTranNo}</strong>
+            </div>
+            <div>
+              <span>Card Type</span>
+              <strong>{vnpayReturn.cardType}</strong>
+            </div>
+            <div>
+              <span>Response Code</span>
+              <strong>{vnpayReturn.responseCode || "-"}</strong>
+            </div>
+          </div>
+        </section>
+      ) : null}
+
       <section className="staff-grid">
         <article className="staff-card pos-page__kpi">
           <div className="pos-page__kpi-label">Catalog results</div>
@@ -537,3 +657,5 @@ const NikePosPage = () => {
 };
 
 export default NikePosPage;
+
+
