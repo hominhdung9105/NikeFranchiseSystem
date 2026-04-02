@@ -20,10 +20,9 @@ const normalizeUploadResponse = (payload) => {
 
 export async function requestGuestContractSigningOtp(contractId, token) {
   const payload = await request(
-    `/api/guest/contracts/${contractId}/signing-otp`,
+    `/api/guest/contracts/${contractId}/signing-otp?token=${encodeURIComponent(token || "")}`,
     {
       method: "POST",
-      token,
     },
     { skipAuth: true },
   );
@@ -33,10 +32,9 @@ export async function requestGuestContractSigningOtp(contractId, token) {
 
 export async function verifyGuestContractSigningOtp(contractId, token, otpCode) {
   const payload = await request(
-    `/api/guest/contracts/${contractId}/signing-otp/verify`,
+    `/api/guest/contracts/${contractId}/signing-otp/verify?token=${encodeURIComponent(token || "")}`,
     {
       method: "POST",
-      token,
       body: JSON.stringify({ otpCode }),
     },
     { skipAuth: true },
