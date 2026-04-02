@@ -32,7 +32,7 @@ const ContractViewPage = () => {
   const accessToken = searchParams.get("token") || "";
   const resolvedContractId = routeContractId || queryContractId;
   const hasSession = Boolean(getAuthIdentity()?.user);
-  const useGuestOtpFlow = Boolean(accessToken && !hasSession);
+  const useGuestOtpFlow = Boolean(accessToken);
 
   const [contractCode, setContractCode] = useState("");
   const [contractStatus, setContractStatus] = useState("");
