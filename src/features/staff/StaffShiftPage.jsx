@@ -1,25 +1,63 @@
-﻿import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import StaffShell from "./StaffShell";
 import { getStaffShifts } from "@/shared/api/shifts.js";
+import StaffShell from "./StaffShell";
 import "./StaffShiftPage.css";
 
-const toDateInput = (value) => {
+const SHIFT_SLOTS = [
+  { key: "morning", label: "Morning Shift", shortLabel: "AM", startHour: 8, endHour: 12, accent: "sunrise" },
+  { key: "afternoon", label: "Afternoon Shift", shortLabel: "PM", startHour: 13, endHour: 17, accent: "daylight" },
+  { key: "evening", label: "Evening Shift", shortLabel: "EV", startHour: 18, endHour: 22, accent: "night" },
+];
+
+const WEEKDAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+const normalizeDate = (value) => {
   const date = value ? new Date(value) : new Date();
-  if (Number.isNaN(date.getTime())) return "";
-  return date.toISOString().slice(0, 10);
+  if (Number.isNaN(date.getTime())) return new Date();
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+};
+
+const toDateInput = (value) => {
+  const date = normalizeDate(value);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+};
+
+const addDays = (date, amount) => {
+  const copy = new Date(date);
+  copy.setDate(copy.getDate() + amount);
+  return copy;
+};
+
+const startOfWeek = (value) => {
+  const date = normalizeDate(value);
+  const day = date.getDay();
+  const diff = day === 0 ? -6 : 1 - day;
+  return addDays(date, diff);
+};
+
+const endOfWeek = (value) => addDays(startOfWeek(value), 6);
+
+const startOfMonth = (value) => {
+  const date = normalizeDate(value);
+  return new Date(date.getFullYear(), date.getMonth(), 1);
+};
+
+const endOfMonth = (value) => {
+  const date = normalizeDate(value);
+  return new Date(date.getFullYear(), date.getMonth() + 1, 0);
 };
 
 const toIsoDateRange = (fromDate, toDate) => ({
-  from: `${fromDate}T00:00:00Z`,
-  to: `${toDate}T23:59:59Z`,
+  from: `${toDateInput(fromDate)}T00:00:00Z`,
+  to: `${toDateInput(toDate)}T23:59:59Z`,
 });
 
 const formatDateTime = (value) => {
   if (!value) return "-";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "-";
-  return new Intl.DateTimeFormat("vi-VN", {
+  return new Intl.DateTimeFormat("en-US", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -28,118 +66,196 @@ const formatDateTime = (value) => {
   }).format(date);
 };
 
-const formatHours = (value) => {
-  if (!value) return "0h";
-  return Number.isInteger(value) ? `${value}h` : `${value.toFixed(1)}h`;
+const formatDayNumber = (value) =>
+  new Intl.DateTimeFormat("en-US", {
+    day: "2-digit",
+    month: "2-digit",
+  }).format(normalizeDate(value));
+
+const formatPlannerTitle = (viewMode, rangeStart, rangeEnd, anchorDate) => {
+  if (viewMode === "week") {
+    return `${formatDayNumber(rangeStart)} - ${formatDayNumber(rangeEnd)}`;
+  }
+
+  return new Intl.DateTimeFormat("en-US", {
+    month: "long",
+    year: "numeric",
+  }).format(normalizeDate(anchorDate));
+};
+
+const formatSlotTime = (slot) =>
+  `${String(slot.startHour).padStart(2, "0")}:00 - ${String(slot.endHour).padStart(2, "0")}:00`;
+
+const formatShiftHours = (shift) => {
+  const start = new Date(shift.startAt);
+  const end = new Date(shift.endAt);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return "0h";
+
+  const hours = Math.max((end - start) / 3600000, 0);
+  return Number.isInteger(hours) ? `${hours}h` : `${hours.toFixed(1)}h`;
+};
+
+const getSlotForShift = (shift) => {
+  if (!shift?.startAt) return SHIFT_SLOTS[0];
+
+  const start = new Date(shift.startAt);
+  if (Number.isNaN(start.getTime())) return SHIFT_SLOTS[0];
+
+  return (
+    SHIFT_SLOTS.find((slot) => start.getHours() >= slot.startHour && start.getHours() < slot.endHour) ||
+    SHIFT_SLOTS[SHIFT_SLOTS.length - 1]
+  );
 };
 
 const getShiftStatus = (shift, now = new Date()) => {
   const start = new Date(shift.startAt);
   const end = new Date(shift.endAt);
+
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
-    return { label: "Unknown", className: "staff-shift-page__badge staff-shift-page__badge--muted" };
+    return {
+      label: "Unknown",
+      className: "staff-shift-page__badge staff-shift-page__badge--muted",
+    };
   }
 
   if (now >= start && now <= end) {
-    return { label: "On duty", className: "staff-shift-page__badge staff-shift-page__badge--success" };
+    return {
+      label: "On duty",
+      className: "staff-shift-page__badge staff-shift-page__badge--success",
+    };
   }
 
   if (now < start) {
-    return { label: "Upcoming", className: "staff-shift-page__badge staff-shift-page__badge--warning" };
+    return {
+      label: "Upcoming",
+      className: "staff-shift-page__badge staff-shift-page__badge--warning",
+    };
   }
 
-  return { label: "Completed", className: "staff-shift-page__badge staff-shift-page__badge--muted" };
-};
-
-const getShiftHours = (shift) => {
-  const start = new Date(shift.startAt);
-  const end = new Date(shift.endAt);
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return 0;
-  return Math.max((end - start) / 3600000, 0);
+  return {
+    label: "Completed",
+    className: "staff-shift-page__badge staff-shift-page__badge--muted",
+  };
 };
 
 const StaffShiftPage = () => {
   const navigate = useNavigate();
-  const today = new Date();
-  const initialFrom = toDateInput(new Date(today.getFullYear(), today.getMonth(), 1));
-  const initialTo = toDateInput(new Date(today.getFullYear(), today.getMonth() + 1, 0));
-
-  const [fromDate, setFromDate] = useState(initialFrom);
-  const [toDate, setToDate] = useState(initialTo);
+  const [viewMode, setViewMode] = useState("week");
+  const [anchorDate, setAnchorDate] = useState(toDateInput(new Date()));
   const [shifts, setShifts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    let cancelled = false;
-
-    const loadShifts = async () => {
-      try {
-        setLoading(true);
-        setError("");
-        const data = await getStaffShifts(toIsoDateRange(fromDate, toDate));
-
-        if (!cancelled) {
-          setShifts(Array.isArray(data) ? data : []);
-        }
-      } catch (apiError) {
-        if (!cancelled) {
-          setError(apiError.message || "Unable to load your shifts.");
-          setShifts([]);
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-    };
-
-    loadShifts();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [fromDate, toDate]);
-
   const now = new Date();
-  const sortedShifts = useMemo(
-    () => [...shifts].sort((left, right) => new Date(left.startAt) - new Date(right.startAt)),
-    [shifts]
+  const anchor = useMemo(() => normalizeDate(anchorDate), [anchorDate]);
+  const rangeStart = useMemo(
+    () => (viewMode === "week" ? startOfWeek(anchor) : startOfMonth(anchor)),
+    [anchor, viewMode],
+  );
+  const rangeEnd = useMemo(
+    () => (viewMode === "week" ? endOfWeek(anchor) : endOfMonth(anchor)),
+    [anchor, viewMode],
   );
 
+  const visibleDays = useMemo(() => {
+    const days = [];
+    let cursor = new Date(rangeStart);
+
+    while (cursor <= rangeEnd) {
+      days.push(new Date(cursor));
+      cursor = addDays(cursor, 1);
+    }
+
+    return days;
+  }, [rangeEnd, rangeStart]);
+
+  const loadShifts = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError("");
+      const data = await getStaffShifts(toIsoDateRange(rangeStart, rangeEnd));
+      setShifts(Array.isArray(data) ? data : []);
+    } catch (apiError) {
+      setShifts([]);
+      setError(apiError.message || "Unable to load your shifts.");
+    } finally {
+      setLoading(false);
+    }
+  }, [rangeEnd, rangeStart]);
+
+  useEffect(() => {
+    loadShifts();
+  }, [loadShifts]);
+
+  const plannerShifts = useMemo(
+    () =>
+      [...shifts]
+        .map((shift) => ({
+          ...shift,
+          slot: getSlotForShift(shift),
+          dayKey: toDateInput(shift.startAt),
+        }))
+        .sort((left, right) => new Date(left.startAt) - new Date(right.startAt)),
+    [shifts],
+  );
+
+  const plannerLookup = useMemo(() => {
+    const lookup = new Map();
+    plannerShifts.forEach((shift) => {
+      const key = `${shift.dayKey}-${shift.slot.key}`;
+      const current = lookup.get(key) || [];
+      current.push(shift);
+      lookup.set(key, current);
+    });
+    return lookup;
+  }, [plannerShifts]);
+
   const nextShift = useMemo(
-    () => sortedShifts.find((shift) => new Date(shift.endAt) >= now) || null,
-    [sortedShifts, now]
+    () => plannerShifts.find((shift) => new Date(shift.endAt) >= now) || null,
+    [plannerShifts, now],
   );
 
   const todayShiftCount = useMemo(
     () =>
-      sortedShifts.filter((shift) => {
+      plannerShifts.filter((shift) => {
         const start = new Date(shift.startAt);
         return !Number.isNaN(start.getTime()) && start.toDateString() === now.toDateString();
       }).length,
-    [sortedShifts, now]
+    [plannerShifts, now],
   );
 
   const totalScheduledHours = useMemo(
-    () => sortedShifts.reduce((total, shift) => total + getShiftHours(shift), 0),
-    [sortedShifts]
+    () =>
+      plannerShifts.reduce((total, shift) => {
+        const start = new Date(shift.startAt);
+        const end = new Date(shift.endAt);
+        if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return total;
+        return total + Math.max((end - start) / 3600000, 0);
+      }, 0),
+    [plannerShifts],
   );
 
-  const onDuty = useMemo(
-    () => sortedShifts.some((shift) => getShiftStatus(shift, now).label === "On duty"),
-    [sortedShifts, now]
-  );
+  const plannerTitle = formatPlannerTitle(viewMode, rangeStart, rangeEnd, anchor);
+  const onDuty = plannerShifts.some((shift) => getShiftStatus(shift, now).label === "On duty");
+
+  const movePlanner = (direction) => {
+    if (viewMode === "week") {
+      setAnchorDate(toDateInput(addDays(anchor, direction * 7)));
+      return;
+    }
+
+    setAnchorDate(toDateInput(new Date(anchor.getFullYear(), anchor.getMonth() + direction, 1)));
+  };
 
   return (
     <StaffShell
       title="Shift Schedule"
-      subtitle="Track your assigned shifts, see the next working window at a glance, and jump to POS quickly when you are on duty."
+      subtitle="Review your shift calendar by week or month, track your next working slot, and open POS when you are on duty."
     >
       <section className="staff-grid">
         <article className="staff-card staff-shift-page__kpi">
-          <div className="staff-shift-page__kpi-label">Shifts in range</div>
-          <div className="staff-shift-page__kpi-value">{sortedShifts.length}</div>
+          <div className="staff-shift-page__kpi-label">Shifts in view</div>
+          <div className="staff-shift-page__kpi-value">{plannerShifts.length}</div>
         </article>
         <article className="staff-card staff-shift-page__kpi">
           <div className="staff-shift-page__kpi-label">Today's shifts</div>
@@ -147,7 +263,7 @@ const StaffShiftPage = () => {
         </article>
         <article className="staff-card staff-shift-page__kpi">
           <div className="staff-shift-page__kpi-label">Scheduled hours</div>
-          <div className="staff-shift-page__kpi-value">{formatHours(totalScheduledHours)}</div>
+          <div className="staff-shift-page__kpi-value">{totalScheduledHours.toFixed(1)}h</div>
         </article>
         <article className="staff-card staff-shift-page__kpi">
           <div className="staff-shift-page__kpi-label">Current status</div>
@@ -161,63 +277,170 @@ const StaffShiftPage = () => {
           <h2>{nextShift ? formatDateTime(nextShift.startAt) : "No shift scheduled"}</h2>
           <p>
             {nextShift
-              ? `${formatDateTime(nextShift.startAt)} - ${formatDateTime(nextShift.endAt)}`
-              : "Adjust the date range above if you want to check another period."}
+              ? `${formatDateTime(nextShift.startAt)} - ${formatDateTime(nextShift.endAt)} | ${nextShift.slot.label}`
+              : "Move the calendar to another week or month to review future assignments."}
           </p>
           {nextShift?.note ? <div className="staff-shift-page__note">{nextShift.note}</div> : null}
         </div>
 
         <div className="staff-shift-page__hero-actions">
-          {nextShift ? <span className={getShiftStatus(nextShift, now).className}>{getShiftStatus(nextShift, now).label}</span> : null}
-          <button type="button" className="staff-shift-page__pos-button" onClick={() => navigate("/pos")}>Open POS</button>
+          {nextShift ? (
+            <span className={getShiftStatus(nextShift, now).className}>
+              {getShiftStatus(nextShift, now).label}
+            </span>
+          ) : null}
+          <button
+            type="button"
+            className="staff-shift-page__pos-button"
+            onClick={() => navigate("/pos")}
+          >
+            Open POS
+          </button>
         </div>
       </section>
 
-      <section className="staff-card">
-        <div className="staff-shift-page__filters">
+      <section className="staff-card staff-shift-page__planner-shell">
+        <div className="staff-shift-page__planner-header">
           <div>
-            <h2 style={{ margin: 0 }}>My shifts</h2>
-            <div className="staff-shift-page__muted">Live data from the staff shift API for your assigned store account.</div>
+            <h2 className="staff-shift-page__planner-title">
+              {viewMode === "week" ? "Weekly Shift Planner" : "Monthly Shift Planner"}
+            </h2>
+            <p className="staff-shift-page__muted">{plannerTitle}. Your assigned shifts are shown inside each time slot.</p>
           </div>
 
-          <div className="staff-shift-page__filter-controls">
-            <label>
-              <span className="staff-pill">From</span>
-              <input type="date" value={fromDate} onChange={(event) => setFromDate(event.target.value)} />
-            </label>
-            <label>
-              <span className="staff-pill">To</span>
-              <input type="date" value={toDate} onChange={(event) => setToDate(event.target.value)} />
+          <div className="staff-shift-page__toolbar">
+            <div className="staff-shift-page__mode-switch">
+              <button
+                type="button"
+                className={`staff-shift-page__toolbar-btn ${
+                  viewMode === "week" ? "staff-shift-page__toolbar-btn--active" : ""
+                }`}
+                onClick={() => setViewMode("week")}
+              >
+                Week
+              </button>
+              <button
+                type="button"
+                className={`staff-shift-page__toolbar-btn ${
+                  viewMode === "month" ? "staff-shift-page__toolbar-btn--active" : ""
+                }`}
+                onClick={() => setViewMode("month")}
+              >
+                Month
+              </button>
+            </div>
+
+            <div className="staff-shift-page__nav-controls">
+              <button type="button" className="staff-shift-page__toolbar-btn" onClick={() => movePlanner(-1)}>
+                Previous
+              </button>
+              <button
+                type="button"
+                className="staff-shift-page__toolbar-btn"
+                onClick={() => setAnchorDate(toDateInput(new Date()))}
+              >
+                Today
+              </button>
+              <button type="button" className="staff-shift-page__toolbar-btn" onClick={() => movePlanner(1)}>
+                Next
+              </button>
+            </div>
+
+            <label className="staff-shift-page__date-anchor">
+              <span>Schedule Anchor</span>
+              <input
+                type="date"
+                value={anchorDate}
+                onChange={(event) => setAnchorDate(event.target.value)}
+              />
             </label>
           </div>
         </div>
 
-        {loading ? <div className="staff-pill">Loading shifts...</div> : null}
+        <div className="staff-shift-page__legend-row">
+          {SHIFT_SLOTS.map((slot) => (
+            <div
+              key={slot.key}
+              className={`staff-shift-page__legend-card staff-shift-page__legend-card--${slot.accent}`}
+            >
+              <strong>{slot.label}</strong>
+              <span>{formatSlotTime(slot)}</span>
+            </div>
+          ))}
+        </div>
+
         {error ? <div className="staff-shift-page__error">{error}</div> : null}
 
-        <div className="staff-shift-page__list">
-          {!loading && sortedShifts.length === 0 ? (
-            <div className="staff-shift-page__empty">No shifts found for this range.</div>
-          ) : (
-            sortedShifts.map((shift) => {
-              const status = getShiftStatus(shift, now);
+        {!loading ? (
+          <div className={`staff-shift-page__planner-grid staff-shift-page__planner-grid--${viewMode}`}>
+            {visibleDays.map((day, dayIndex) => {
+              const dayKey = toDateInput(day);
+              const dayShiftCount = plannerShifts.filter((shift) => shift.dayKey === dayKey).length;
+
               return (
-                <article key={shift.id} className="staff-shift-page__item">
-                  <div className="staff-shift-page__item-main">
-                    <div className="staff-shift-page__item-time">{formatDateTime(shift.startAt)}</div>
-                    <div className="staff-shift-page__item-separator">to</div>
-                    <div className="staff-shift-page__item-time">{formatDateTime(shift.endAt)}</div>
+                <article key={dayKey} className="staff-shift-page__day-card">
+                  <header className="staff-shift-page__day-header">
+                    <div>
+                      <span className="staff-shift-page__day-name">
+                        {viewMode === "week"
+                          ? WEEKDAY_LABELS[dayIndex] || "Day"
+                          : WEEKDAY_LABELS[(day.getDay() + 6) % 7]}
+                      </span>
+                      <strong>{formatDayNumber(day)}</strong>
+                    </div>
+                    <span className="staff-shift-page__day-badge">{dayShiftCount} shifts</span>
+                  </header>
+
+                  <div className="staff-shift-page__slot-list">
+                    {SHIFT_SLOTS.map((slot) => {
+                      const cellShifts = plannerLookup.get(`${dayKey}-${slot.key}`) || [];
+
+                      return (
+                        <section
+                          key={`${dayKey}-${slot.key}`}
+                          className={`staff-shift-page__slot-card staff-shift-page__slot-card--${slot.accent}`}
+                        >
+                          <div className="staff-shift-page__slot-card-header">
+                            <div>
+                              <strong>{slot.label}</strong>
+                              <small>{formatSlotTime(slot)}</small>
+                            </div>
+                            <span>{cellShifts.length}</span>
+                          </div>
+
+                          {cellShifts.length === 0 ? (
+                            <div className="staff-shift-page__slot-empty">No shift assigned</div>
+                          ) : (
+                            <div className="staff-shift-page__shift-list">
+                              {cellShifts.map((shift) => {
+                                const status = getShiftStatus(shift, now);
+
+                                return (
+                                  <article key={shift.id} className="staff-shift-page__shift-chip">
+                                    <div className="staff-shift-page__shift-chip-head">
+                                      <strong>{shift.slot.shortLabel}</strong>
+                                      <span className={status.className}>{status.label}</span>
+                                    </div>
+                                    <span>{`${formatDateTime(shift.startAt)} - ${formatDateTime(shift.endAt)}`}</span>
+                                    <small>{`${formatShiftHours(shift)}${shift.note ? ` | ${shift.note}` : ""}`}</small>
+                                  </article>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </section>
+                      );
+                    })}
                   </div>
-                  <div className="staff-shift-page__item-meta">
-                    <span className={status.className}>{status.label}</span>
-                    <span className="staff-shift-page__duration">{formatHours(getShiftHours(shift))}</span>
-                  </div>
-                  <div className="staff-shift-page__item-note">{shift.note || "No note"}</div>
                 </article>
               );
-            })
-          )}
-        </div>
+            })}
+          </div>
+        ) : null}
+
+        {!loading && plannerShifts.length === 0 ? (
+          <div className="staff-shift-page__empty">No shifts found in this planning window.</div>
+        ) : null}
       </section>
     </StaffShell>
   );

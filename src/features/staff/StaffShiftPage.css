@@ -173,6 +173,207 @@
   border-color: rgba(198, 40, 40, 0.5);
 }
 
+.staff-shift-page__planner-shell {
+  display: grid;
+  gap: 20px;
+}
+
+.staff-shift-page__planner-header {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(380px, auto);
+  gap: 18px;
+  align-items: start;
+}
+
+.staff-shift-page__planner-title {
+  margin: 0 0 8px;
+}
+
+.staff-shift-page__toolbar {
+  display: flex;
+  align-items: end;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.staff-shift-page__mode-switch,
+.staff-shift-page__nav-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.staff-shift-page__toolbar-btn {
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(8, 14, 26, 0.6);
+  color: var(--text-primary, #f6f7fb);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.staff-shift-page__toolbar-btn--active {
+  border-color: transparent;
+  background: linear-gradient(135deg, #ff8c1a, #ff9f43);
+  color: #1b1207;
+  box-shadow: 0 16px 36px rgba(255, 140, 26, 0.28);
+}
+
+.staff-shift-page__date-anchor {
+  display: grid;
+  gap: 6px;
+}
+
+.staff-shift-page__date-anchor span {
+  color: var(--text-secondary, #b7bfcc);
+  font-size: 0.84rem;
+}
+
+.staff-shift-page__date-anchor input {
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(8, 14, 26, 0.78);
+  color: var(--text-primary, #f6f7fb);
+}
+
+.staff-shift-page__legend-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.staff-shift-page__legend-card {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.staff-shift-page__legend-card span,
+.staff-shift-page__slot-card-header small,
+.staff-shift-page__slot-empty,
+.staff-shift-page__shift-chip span,
+.staff-shift-page__shift-chip small {
+  color: var(--text-secondary, #b7bfcc);
+}
+
+.staff-shift-page__legend-card--sunrise,
+.staff-shift-page__slot-card--sunrise {
+  border-color: rgba(255, 183, 77, 0.28);
+  background: linear-gradient(180deg, rgba(255, 183, 77, 0.14), rgba(255, 183, 77, 0.04));
+}
+
+.staff-shift-page__legend-card--daylight,
+.staff-shift-page__slot-card--daylight {
+  border-color: rgba(73, 196, 255, 0.28);
+  background: linear-gradient(180deg, rgba(73, 196, 255, 0.14), rgba(73, 196, 255, 0.04));
+}
+
+.staff-shift-page__legend-card--night,
+.staff-shift-page__slot-card--night {
+  border-color: rgba(130, 129, 255, 0.28);
+  background: linear-gradient(180deg, rgba(130, 129, 255, 0.16), rgba(130, 129, 255, 0.04));
+}
+
+.staff-shift-page__planner-grid {
+  display: grid;
+  gap: 14px;
+}
+
+.staff-shift-page__planner-grid--week,
+.staff-shift-page__planner-grid--month {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.staff-shift-page__day-card {
+  display: grid;
+  gap: 12px;
+  min-height: 330px;
+  padding: 14px;
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.staff-shift-page__day-header,
+.staff-shift-page__slot-card-header,
+.staff-shift-page__shift-chip-head {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.staff-shift-page__day-name {
+  display: block;
+  color: var(--text-secondary, #b7bfcc);
+  font-size: 0.76rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.staff-shift-page__day-badge {
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-secondary, #b7bfcc);
+  font-size: 0.8rem;
+}
+
+.staff-shift-page__slot-list {
+  display: grid;
+  gap: 10px;
+}
+
+.staff-shift-page__slot-card {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.staff-shift-page__slot-card-header div {
+  display: grid;
+  gap: 3px;
+}
+
+.staff-shift-page__slot-card-header > span {
+  min-width: 28px;
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 0.78rem;
+}
+
+.staff-shift-page__shift-list {
+  display: grid;
+  gap: 8px;
+}
+
+.staff-shift-page__shift-chip {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.staff-shift-page__shift-chip-head {
+  align-items: center;
+}
+
 @media (max-width: 900px) {
   .staff-shift-page__hero {
     flex-direction: column;
@@ -185,5 +386,29 @@
 
   .staff-shift-page__item {
     grid-template-columns: 1fr;
+  }
+
+  .staff-shift-page__planner-header {
+    grid-template-columns: 1fr;
+  }
+
+  .staff-shift-page__toolbar,
+  .staff-shift-page__mode-switch,
+  .staff-shift-page__nav-controls {
+    display: grid;
+    width: 100%;
+  }
+
+  .staff-shift-page__legend-row,
+  .staff-shift-page__planner-grid--week,
+  .staff-shift-page__planner-grid--month {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 1360px) and (min-width: 901px) {
+  .staff-shift-page__planner-grid--week,
+  .staff-shift-page__planner-grid--month {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
