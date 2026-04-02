@@ -637,22 +637,6 @@ const NikePosPage = () => {
                 <span>Paid At</span>
                 <strong>{vnpayReturn.payDate}</strong>
               </div>
-              <div>
-                <span>Txn Ref</span>
-                <strong>{vnpayReturn.txnRef}</strong>
-              </div>
-              <div>
-                <span>Bank Tran No</span>
-                <strong>{vnpayReturn.bankTranNo}</strong>
-              </div>
-              <div>
-                <span>Card Type</span>
-                <strong>{vnpayReturn.cardType}</strong>
-              </div>
-              <div>
-                <span>Response Code</span>
-                <strong>{vnpayReturn.responseCode || "-"}</strong>
-              </div>
             </div>
           </section>
         </div>
@@ -662,5 +646,6 @@ const NikePosPage = () => {
 };
 
 export default NikePosPage;
+
 
 
