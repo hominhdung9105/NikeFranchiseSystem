@@ -336,62 +336,6 @@ const NikePosPage = () => {
       title="POS"
       subtitle="Search available products in your store, build the cart locally, and complete cash or VnPay orders with the live POS APIs."
     >
-      {vnpayReturn ? (
-        <section className={`staff-card pos-page__return-card ${vnpayReturn.success ? "pos-page__return-card--success" : "pos-page__return-card--warning"}`}>
-          <div className="pos-page__return-header">
-            <div>
-              <div className="pos-page__pending-label">VnPay return</div>
-              <h2>{vnpayReturn.success ? "Payment successful" : "Payment not completed"}</h2>
-              <p>
-                {vnpayReturn.orderInfo}. Response: {vnpayReturn.responseLabel}. Transaction status: {vnpayReturn.transactionStatus || "-"}.
-              </p>
-            </div>
-            <button
-              type="button"
-              className="pos-page__ghost-button"
-              onClick={() => navigate("/pos", { replace: true })}
-            >
-              Clear Result
-            </button>
-          </div>
-
-          <div className="pos-page__return-grid">
-            <div>
-              <span>Amount</span>
-              <strong>{vnpayReturn.amount ? formatCurrency(vnpayReturn.amount) : "-"}</strong>
-            </div>
-            <div>
-              <span>Bank</span>
-              <strong>{vnpayReturn.bankCode}</strong>
-            </div>
-            <div>
-              <span>Transaction No</span>
-              <strong>{vnpayReturn.transactionNo}</strong>
-            </div>
-            <div>
-              <span>Paid At</span>
-              <strong>{vnpayReturn.payDate}</strong>
-            </div>
-            <div>
-              <span>Txn Ref</span>
-              <strong>{vnpayReturn.txnRef}</strong>
-            </div>
-            <div>
-              <span>Bank Tran No</span>
-              <strong>{vnpayReturn.bankTranNo}</strong>
-            </div>
-            <div>
-              <span>Card Type</span>
-              <strong>{vnpayReturn.cardType}</strong>
-            </div>
-            <div>
-              <span>Response Code</span>
-              <strong>{vnpayReturn.responseCode || "-"}</strong>
-            </div>
-          </div>
-        </section>
-      ) : null}
-
       <section className="staff-grid">
         <article className="staff-card pos-page__kpi">
           <div className="pos-page__kpi-label">Catalog results</div>
@@ -652,6 +596,67 @@ const NikePosPage = () => {
           ) : null}
         </section>
       </section>
+
+      {vnpayReturn ? (
+        <div className="pos-page__return-overlay" onClick={() => navigate("/pos", { replace: true })}>
+          <section
+            className={`staff-card pos-page__return-modal ${vnpayReturn.success ? "pos-page__return-modal--success" : "pos-page__return-modal--warning"}`}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="pos-page__return-header">
+              <div>
+                <div className="pos-page__pending-label">VnPay return</div>
+                <h2>{vnpayReturn.success ? "Payment successful" : "Payment not completed"}</h2>
+                <p>
+                  {vnpayReturn.orderInfo}. Response: {vnpayReturn.responseLabel}. Transaction status: {vnpayReturn.transactionStatus || "-"}.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="pos-page__ghost-button"
+                onClick={() => navigate("/pos", { replace: true })}
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="pos-page__return-grid">
+              <div>
+                <span>Amount</span>
+                <strong>{vnpayReturn.amount ? formatCurrency(vnpayReturn.amount) : "-"}</strong>
+              </div>
+              <div>
+                <span>Bank</span>
+                <strong>{vnpayReturn.bankCode}</strong>
+              </div>
+              <div>
+                <span>Transaction No</span>
+                <strong>{vnpayReturn.transactionNo}</strong>
+              </div>
+              <div>
+                <span>Paid At</span>
+                <strong>{vnpayReturn.payDate}</strong>
+              </div>
+              <div>
+                <span>Txn Ref</span>
+                <strong>{vnpayReturn.txnRef}</strong>
+              </div>
+              <div>
+                <span>Bank Tran No</span>
+                <strong>{vnpayReturn.bankTranNo}</strong>
+              </div>
+              <div>
+                <span>Card Type</span>
+                <strong>{vnpayReturn.cardType}</strong>
+              </div>
+              <div>
+                <span>Response Code</span>
+                <strong>{vnpayReturn.responseCode || "-"}</strong>
+              </div>
+            </div>
+          </section>
+        </div>
+      ) : null}
     </StaffShell>
   );
 };
