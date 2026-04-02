@@ -46,6 +46,50 @@ const MOCK_STORES = [
   },
 ];
 
+const MOCK_STORE_INVENTORY = {
+  "ST-001": [
+    {
+      id: "INV-ST001-001",
+      storeId: "ST-001",
+      productVariantId: "VAR-AF1-WHITE-8",
+      productName: "Nike Air Force 1 '07",
+      sku: "CW2288-111-8-WhiteWhite",
+      color: "White/White",
+      size: "8",
+      quantity: 42,
+      lowStockThreshold: 10,
+      updatedAt: "2026-03-28T10:00:00",
+    },
+    {
+      id: "INV-ST001-002",
+      storeId: "ST-001",
+      productVariantId: "VAR-AF1-WHITE-9",
+      productName: "Nike Air Force 1 '07",
+      sku: "CW2288-111-9-WhiteWhite",
+      color: "White/White",
+      size: "9",
+      quantity: 36,
+      lowStockThreshold: 10,
+      updatedAt: "2026-03-28T10:00:00",
+    },
+  ],
+  "ST-002": [
+    {
+      id: "INV-ST002-001",
+      storeId: "ST-002",
+      productVariantId: "VAR-AM90-BLACK-8",
+      productName: "Nike Air Max 90",
+      sku: "CN8490-100-8-BlackWhite",
+      color: "Black/White",
+      size: "8",
+      quantity: 18,
+      lowStockThreshold: 8,
+      updatedAt: "2026-03-29T11:30:00",
+    },
+  ],
+  "ST-003": [],
+};
+
 const pickArray = (payload) => {
   if (Array.isArray(payload)) return payload;
   if (Array.isArray(payload?.data)) return payload.data;
@@ -78,6 +122,22 @@ const normalizeStore = (item = {}) => ({
   createdAt: item.createdAt || item.createdDate || null,
 });
 
+const normalizeStoreInventoryItem = (item = {}) => ({
+  id: item.id || item.inventoryId || `${item.storeId || "store"}-${item.productVariantId || "variant"}`,
+  storeId: item.storeId || "",
+  productVariantId: item.productVariantId || "",
+  productName: item.productName || item.name || "N/A",
+  sku: item.sku || item.productSku || "N/A",
+  color: item.color || item.colorName || "-",
+  size: item.size || item.sizeName || "-",
+  quantity: Number(item.quantity || 0),
+  lowStockThreshold: Number(item.lowStockThreshold || 0),
+  isLowStock: Boolean(
+    item.isLowStock ?? Number(item.quantity || 0) <= Number(item.lowStockThreshold || 0)
+  ),
+  updatedAt: item.updatedAt || item.lastUpdatedAt || null,
+});
+
 const getMockAdminStores = async () => {
   await wait();
   return MOCK_STORES.map(normalizeStore);
@@ -90,3 +150,51 @@ const getRealAdminStores = async () => {
 
 export const getAdminStores = () =>
   USE_MOCK ? getMockAdminStores() : getRealAdminStores();
+
+const getMockAdminStoreInventory = async (storeId, params = {}) => {
+  await wait();
+  const page = Number(params.page || 1);
+  const pageSize = Number(params.pageSize || 20);
+  const items = (MOCK_STORE_INVENTORY[storeId] || []).map(normalizeStoreInventoryItem);
+  const startIndex = (page - 1) * pageSize;
+  const pagedItems = items.slice(startIndex, startIndex + pageSize);
+  const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
+
+  return {
+    items: pagedItems,
+    page,
+    pageSize,
+    totalCount: items.length,
+    totalPages,
+    hasPrevious: page > 1,
+    hasNext: page < totalPages,
+  };
+};
+
+const getRealAdminStoreInventory = async (storeId, params = {}) => {
+  const page = Number(params.page || 1);
+  const pageSize = Number(params.pageSize || 20);
+  const payload = await request(`/api/admin/stores/${storeId}/inventory`, {
+    page,
+    pageSize,
+  });
+  const data = payload?.data || payload || {};
+  const items = pickArray(data).map(normalizeStoreInventoryItem);
+  const totalCount = Number(data.totalCount ?? data.total ?? items.length ?? 0);
+  const totalPages = Number(
+    data.totalPages ?? (pageSize > 0 ? Math.max(1, Math.ceil(totalCount / pageSize)) : 1)
+  );
+
+  return {
+    items,
+    page: Number(data.page ?? page),
+    pageSize: Number(data.pageSize ?? pageSize),
+    totalCount,
+    totalPages,
+    hasPrevious: Boolean(data.hasPrevious ?? page > 1),
+    hasNext: Boolean(data.hasNext ?? page < totalPages),
+  };
+};
+
+export const getAdminStoreInventory = (storeId, params = {}) =>
+  USE_MOCK ? getMockAdminStoreInventory(storeId, params) : getRealAdminStoreInventory(storeId, params);

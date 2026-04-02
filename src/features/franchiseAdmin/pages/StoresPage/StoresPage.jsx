@@ -1,11 +1,19 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { getStoreStatuses } from "@/shared/api/statuses.js";
+import Pagination from "@/shared/components/molecules/pagination/Pagination";
 import AdminMenu from "../../components/adminMenu/AdminMenu";
 import StatusBadge from "../../components/statusBadge/StatusBadge";
-import { getAdminStores } from "../../api/adminStores.js";
+import { getAdminStoreInventory, getAdminStores } from "../../api/adminStores.js";
 import "../AdminShared.css";
 import "./StoresPage.css";
+
+const PAGE_SIZE = 20;
+
+const PAGE_MODE = {
+  STORE_LIST: "store-list",
+  INVENTORY_DETAIL: "inventory-detail",
+};
 
 const fmtArea = (value) => {
   if (value === null || value === undefined || Number.isNaN(Number(value))) return "-";
@@ -30,6 +38,18 @@ export default function StoresPage() {
   const [statusOptions, setStatusOptions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [apiError, setApiError] = useState("");
+  const [pageMode, setPageMode] = useState(PAGE_MODE.STORE_LIST);
+  const [selectedStore, setSelectedStore] = useState(null);
+  const [inventoryList, setInventoryList] = useState([]);
+  const [inventoryPage, setInventoryPage] = useState(1);
+  const [inventoryLoading, setInventoryLoading] = useState(false);
+  const [inventoryError, setInventoryError] = useState("");
+  const [inventoryPagination, setInventoryPagination] = useState({
+    totalPages: 1,
+    totalCount: 0,
+    hasNext: false,
+    hasPrevious: false,
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -66,6 +86,67 @@ export default function StoresPage() {
       .catch(() => setStatusOptions([]));
   }, []);
 
+  useEffect(() => {
+    if (pageMode !== PAGE_MODE.INVENTORY_DETAIL || !selectedStore?.id) {
+      setInventoryList([]);
+      setInventoryError("");
+      return;
+    }
+
+    let cancelled = false;
+
+    const loadStoreInventory = async () => {
+      try {
+        setInventoryLoading(true);
+        setInventoryError("");
+        const response = await getAdminStoreInventory(selectedStore.id, {
+          page: inventoryPage,
+          pageSize: PAGE_SIZE,
+        });
+
+        if (!cancelled) {
+          setInventoryList(Array.isArray(response.items) ? response.items : []);
+          setInventoryPagination({
+            totalPages: response.totalPages || 1,
+            totalCount: response.totalCount || 0,
+            hasNext: Boolean(response.hasNext),
+            hasPrevious: Boolean(response.hasPrevious),
+          });
+        }
+      } catch (error) {
+        if (!cancelled) {
+          const message = error.message || "Unable to load store inventory.";
+          setInventoryError(message);
+          setInventoryList([]);
+          toast.error(message);
+        }
+      } finally {
+        if (!cancelled) setInventoryLoading(false);
+      }
+    };
+
+    loadStoreInventory();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [inventoryPage, pageMode, selectedStore]);
+
+  const openStoreInventory = (store) => {
+    setSelectedStore(store);
+    setInventoryPage(1);
+    setInventoryError("");
+    setPageMode(PAGE_MODE.INVENTORY_DETAIL);
+  };
+
+  const backToStores = () => {
+    setPageMode(PAGE_MODE.STORE_LIST);
+    setSelectedStore(null);
+    setInventoryList([]);
+    setInventoryPage(1);
+    setInventoryError("");
+  };
+
   return (
     <section className="admin-page">
       <header className="admin-page__header">
@@ -76,51 +157,139 @@ export default function StoresPage() {
 
       <AdminMenu />
 
-      <div className="admin-table-wrap admin-surface">
-        <table className="application-table stores-table">
-          <thead>
-            <tr>
-              <th>Store Name</th>
-              <th>Address</th>
-              <th>Region</th>
-              <th>Area (m2)</th>
-              <th>Phone</th>
-              <th>Email</th>
-              <th>Status</th>
-              <th>Created At</th>
-            </tr>
-          </thead>
-          <tbody>
-            {stores.map((store) => (
-              <tr key={store.id || store.code} className="application-table__row">
-                <td>
-                  <div className="stores-table__primary">{store.name}</div>
-                </td>
-                <td>
-                  <div>{store.addressLine}</div>
-                  <div className="stores-table__secondary">{store.city}</div>
-                </td>
-                <td>{store.region}</td>
-                <td>{fmtArea(store.area)}</td>
-                <td>{store.phone}</td>
-                <td>{store.email}</td>
-                <td>
-                  <StatusBadge status={getStatusLabel(store.status, statusOptions)} />
-                </td>
-                <td>{fmtDate(store.createdAt)}</td>
-              </tr>
-            ))}
-
-            {!loading && stores.length === 0 && (
+      {pageMode === PAGE_MODE.STORE_LIST ? (
+        <div className="admin-table-wrap admin-surface">
+          <table className="application-table stores-table">
+            <thead>
               <tr>
-                <td colSpan={8} style={{ textAlign: "center", padding: "24px", color: "var(--text-secondary)" }}>
-                  No stores found.
-                </td>
+                <th>Store Name</th>
+                <th>Address</th>
+                <th>Region</th>
+                <th>Area (m2)</th>
+                <th>Phone</th>
+                <th>Email</th>
+                <th>Status</th>
+                <th>Created At</th>
               </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {stores.map((store) => (
+                <tr
+                  key={store.id || store.code}
+                  className="application-table__row stores-table__row"
+                  onClick={() => openStoreInventory(store)}
+                >
+                  <td>
+                    <div className="stores-table__primary">{store.name}</div>
+                  </td>
+                  <td>
+                    <div>{store.addressLine}</div>
+                    <div className="stores-table__secondary">{store.city}</div>
+                  </td>
+                  <td>{store.region}</td>
+                  <td>{fmtArea(store.area)}</td>
+                  <td>{store.phone}</td>
+                  <td>{store.email}</td>
+                  <td>
+                    <StatusBadge status={getStatusLabel(store.status, statusOptions)} />
+                  </td>
+                  <td>{fmtDate(store.createdAt)}</td>
+                </tr>
+              ))}
+
+              {!loading && stores.length === 0 && (
+                <tr>
+                  <td colSpan={8} style={{ textAlign: "center", padding: "24px", color: "var(--text-secondary)" }}>
+                    No stores found.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <section className="admin-surface stores-inventory">
+          <div className="stores-inventory__toolbar">
+            <button type="button" className="stores-inventory__back" onClick={backToStores}>
+              Back
+            </button>
+
+            <div>
+              <h2 className="stores-inventory__title">
+                Inventory - {selectedStore?.name || "-"}
+              </h2>
+              <p className="stores-inventory__subtitle">
+                Review current stock and low-stock thresholds for this store.
+              </p>
+            </div>
+          </div>
+
+          {inventoryError ? (
+            <p className="application-list__feedback application-list__feedback--error">{inventoryError}</p>
+          ) : null}
+
+          <div className="admin-table-wrap">
+            <table className="application-table stores-table">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>SKU</th>
+                  <th>Color</th>
+                  <th>Size</th>
+                  <th>Quantity</th>
+                  <th>Low Stock Threshold</th>
+                  <th>Status</th>
+                  <th>Updated At</th>
+                </tr>
+              </thead>
+              <tbody>
+                {inventoryList.map((item) => (
+                  <tr
+                    key={item.id || item.productVariantId}
+                    className={`application-table__row ${item.isLowStock ? "stores-table__inventory-row--low" : ""}`}
+                  >
+                    <td>{item.productName || "-"}</td>
+                    <td>{item.sku || "-"}</td>
+                    <td>{item.color || "-"}</td>
+                    <td>{item.size || "-"}</td>
+                    <td>{item.quantity}</td>
+                    <td>{item.lowStockThreshold}</td>
+                    <td>
+                      <span
+                        className={`stores-table__inventory-status ${
+                          item.isLowStock
+                            ? "stores-table__inventory-status--low"
+                            : "stores-table__inventory-status--healthy"
+                        }`}
+                      >
+                        {item.isLowStock ? "Low stock" : "Healthy"}
+                      </span>
+                    </td>
+                    <td>{fmtDate(item.updatedAt)}</td>
+                  </tr>
+                ))}
+
+                {!inventoryLoading && inventoryList.length === 0 && (
+                  <tr>
+                    <td colSpan={8} style={{ textAlign: "center", padding: "24px", color: "var(--text-secondary)" }}>
+                      No inventory found for this store.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          <Pagination
+            page={inventoryPage}
+            totalPages={inventoryPagination.totalPages}
+            totalCount={inventoryPagination.totalCount}
+            hasPrevious={inventoryPagination.hasPrevious}
+            hasNext={inventoryPagination.hasNext}
+            onPageChange={setInventoryPage}
+          />
+        </section>
+      )}
     </section>
   );
 }
