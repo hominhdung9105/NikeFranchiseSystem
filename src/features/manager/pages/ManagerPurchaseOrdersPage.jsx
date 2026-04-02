@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { request } from "@/shared/api/http";
 import { getPurchaseOrderStatuses } from "@/shared/api/statuses.js";
 import { useNavigate } from "react-router-dom";
@@ -63,6 +63,10 @@ const normalizePurchaseOrder = (order = {}) => ({
     : [],
 });
 
+const normalizeStatusKey = (status = "") => String(status || "").replace(/[\s_-]+/g, "").toLowerCase();
+const isShippedStatus = (status) => normalizeStatusKey(status) === "shipped";
+const isValidReceivedQuantity = (value) => /^\d+$/.test(String(value ?? "").trim());
+
 const statusClassName = (status = "") => {
   const normalized = String(status).toLowerCase();
 
@@ -97,6 +101,9 @@ const ManagerPurchaseOrdersPage = () => {
   const [detailLoading, setDetailLoading] = useState(false);
   const [selectedOrderId, setSelectedOrderId] = useState(null);
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const [confirmingReceipt, setConfirmingReceipt] = useState(false);
+  const [receiptNote, setReceiptNote] = useState("Received from warehouse");
+  const [receiptQuantities, setReceiptQuantities] = useState({});
   const [error, setError] = useState("");
 
   const loadOrders = async () => {
@@ -129,10 +136,24 @@ const ManagerPurchaseOrdersPage = () => {
       setSelectedOrderId(orderId);
       setDetailLoading(true);
       const payload = await request(`/api/purchase-orders/${orderId}`);
-      setSelectedOrder(normalizePurchaseOrder(payload?.data || payload));
+      const detail = normalizePurchaseOrder(payload?.data || payload);
+      setSelectedOrder(detail);
+      setReceiptNote(detail.note || "Received from warehouse");
+      setReceiptQuantities(
+        Array.isArray(detail.items)
+          ? detail.items.reduce((map, item) => {
+              map[item.id] = String(
+                item.receivedQuantity ?? item.approvedQuantity ?? item.requestedQuantity ?? 0
+              );
+              return map;
+            }, {})
+          : {}
+      );
     } catch (apiError) {
       setSelectedOrderId(null);
       setSelectedOrder(null);
+      setReceiptNote("Received from warehouse");
+      setReceiptQuantities({});
       setError(apiError.message || "Unable to load purchase order detail.");
     } finally {
       setDetailLoading(false);
@@ -143,6 +164,70 @@ const ManagerPurchaseOrdersPage = () => {
     setSelectedOrderId(null);
     setSelectedOrder(null);
     setDetailLoading(false);
+    setConfirmingReceipt(false);
+    setReceiptNote("Received from warehouse");
+    setReceiptQuantities({});
+  };
+
+  const receiptItems = useMemo(
+    () =>
+      (selectedOrder?.items || []).map((item) => ({
+        purchaseOrderItemId: item.id,
+        receivedQuantity: receiptQuantities[item.id],
+      })),
+    [receiptQuantities, selectedOrder]
+  );
+
+  const canConfirmReceipt =
+    isShippedStatus(selectedOrder?.status) &&
+    !confirmingReceipt &&
+    String(receiptNote || "").trim() &&
+    receiptItems.length > 0 &&
+    receiptItems.every((item) => isValidReceivedQuantity(item.receivedQuantity));
+
+  const handleReceiptQuantityChange = (purchaseOrderItemId, value) => {
+    setReceiptQuantities((current) => ({
+      ...current,
+      [purchaseOrderItemId]: value,
+    }));
+  };
+
+  const handleConfirmReceipt = async () => {
+    if (!selectedOrder?.id || !canConfirmReceipt) return;
+
+    try {
+      setConfirmingReceipt(true);
+      await request(`/api/purchase-orders/${selectedOrder.id}/confirm-receipt`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          note: receiptNote.trim(),
+          items: receiptItems.map((item) => ({
+            purchaseOrderItemId: item.purchaseOrderItemId,
+            receivedQuantity: Number(item.receivedQuantity),
+          })),
+        }),
+      });
+
+      const payload = await request(`/api/purchase-orders/${selectedOrder.id}`);
+      const detail = normalizePurchaseOrder(payload?.data || payload);
+      setSelectedOrder(detail);
+      setReceiptNote(detail.note || "Received from warehouse");
+      setReceiptQuantities(
+        Array.isArray(detail.items)
+          ? detail.items.reduce((map, item) => {
+              map[item.id] = String(
+                item.receivedQuantity ?? item.approvedQuantity ?? item.requestedQuantity ?? 0
+              );
+              return map;
+            }, {})
+          : {}
+      );
+      await loadOrders();
+    } catch (apiError) {
+      setError(apiError.message || "Unable to confirm purchase order receipt.");
+    } finally {
+      setConfirmingReceipt(false);
+    }
   };
 
   return (
@@ -290,7 +375,27 @@ const ManagerPurchaseOrdersPage = () => {
                             <td>{item.sku}</td>
                             <td>{item.requestedQuantity}</td>
                             <td>{item.approvedQuantity ?? "-"}</td>
-                            <td>{item.receivedQuantity ?? "-"}</td>
+                            <td>
+                              {isShippedStatus(selectedOrder.status) ? (
+                                <input
+                                  type="number"
+                                  min="0"
+                                  step="1"
+                                  inputMode="numeric"
+                                  className={`manager-po__received-input ${
+                                    !isValidReceivedQuantity(receiptQuantities[item.id])
+                                      ? "manager-po__received-input--error"
+                                      : ""
+                                  }`}
+                                  value={receiptQuantities[item.id] ?? ""}
+                                  onChange={(event) =>
+                                    handleReceiptQuantityChange(item.id, event.target.value)
+                                  }
+                                />
+                              ) : (
+                                item.receivedQuantity ?? "-"
+                              )}
+                            </td>
                           </tr>
                         ))
                       ) : (
@@ -301,6 +406,35 @@ const ManagerPurchaseOrdersPage = () => {
                     </tbody>
                   </table>
                 </div>
+
+                {isShippedStatus(selectedOrder.status) ? (
+                  <div className="manager-po__receipt-form">
+                    <label className="manager-po__receipt-label" htmlFor="manager-po-receipt-note">
+                      Receipt Note
+                    </label>
+                    <textarea
+                      id="manager-po-receipt-note"
+                      className="manager-po__receipt-note"
+                      value={receiptNote}
+                      onChange={(event) => setReceiptNote(event.target.value)}
+                      rows={3}
+                      placeholder="Received from warehouse"
+                    />
+                  </div>
+                ) : null}
+
+                {isShippedStatus(selectedOrder.status) ? (
+                  <div className="manager-po__actions">
+                    <button
+                      type="button"
+                      className="manager-button manager-button--primary"
+                      onClick={handleConfirmReceipt}
+                      disabled={!canConfirmReceipt}
+                    >
+                      {confirmingReceipt ? "Confirming..." : "Confirm Receipt"}
+                    </button>
+                  </div>
+                ) : null}
               </>
             ) : (
               <div className="manager-feedback manager-feedback--error">

@@ -71,6 +71,68 @@
   min-width: 680px;
 }
 
+.manager-po__received-input {
+  width: 110px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: #f8fafc;
+  padding: 10px 14px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  outline: none;
+}
+
+.manager-po__received-input:focus {
+  border-color: rgba(255, 140, 26, 0.45);
+  box-shadow: 0 0 0 3px rgba(255, 140, 26, 0.08);
+}
+
+.manager-po__received-input--error {
+  border-color: rgba(239, 68, 68, 0.65);
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.08);
+}
+
+.manager-po__receipt-form {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.manager-po__receipt-label {
+  color: rgba(226, 232, 240, 0.7);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.manager-po__receipt-note {
+  width: 100%;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: #f8fafc;
+  padding: 16px 18px;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  resize: vertical;
+  outline: none;
+}
+
+.manager-po__receipt-note:focus {
+  border-color: rgba(255, 140, 26, 0.45);
+  box-shadow: 0 0 0 3px rgba(255, 140, 26, 0.08);
+}
+
+.manager-po__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 18px;
+}
+
 @media (max-width: 768px) {
   .manager-po__modal-overlay {
     align-items: flex-end;
@@ -80,5 +142,14 @@
   .manager-po__modal {
     max-height: 92vh;
     border-radius: 24px 24px 0 0;
+  }
+
+  .manager-po__received-input {
+    width: 100%;
+  }
+
+  .manager-po__actions {
+    justify-content: stretch;
+    flex-direction: column;
   }
 }
