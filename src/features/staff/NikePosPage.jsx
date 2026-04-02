@@ -1,317 +1,539 @@
-import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+﻿import { useCallback, useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
+import StaffShell from "./StaffShell";
+import {
+  createPosOrder,
+  getPosOrderById,
+  getPosOrderPayment,
+  getPosOrders,
+  getPosProducts,
+  initPosVnpay,
+  posPaymentMethods,
+} from "@/shared/api/pos.js";
 import "./NikePosPage.css";
 
-const productsData = [
-  { id: 1, name: "Air Force 1", price: 120, category: "Lifestyle", size: ["38", "39", "40", "41"], color: ["White", "Black"], stock: 15, img: "https://static.nike.com/a/images/t_default/0c4c9a57-4c68-4a5d-8f3d-55d6e0d5bb19/air-force-1-07-shoes-WrLlWX.png" },
-  { id: 2, name: "Air Max 90", price: 150, category: "Running", size: ["39", "40", "41"], color: ["Red", "Black"], stock: 10, img: "https://static.nike.com/a/images/t_default/9a5a0a90-3e2d-4f4a-8a45-6e3b7b3e1f7c/air-max-90-shoes.png" },
-  { id: 3, name: "Nike Dunk Low", price: 110, category: "Lifestyle", size: ["38", "39"], color: ["Blue", "White"], stock: 8, img: "https://static.nike.com/a/images/t_default/6a5d8c9e-0c2f-4b0a-8cbe-1a2c5f3b2b8a/dunk-low-shoes.png" },
-  { id: 4, name: "Jordan 1 Mid", price: 180, category: "Basketball", size: ["40", "41", "42"], color: ["Black", "Red"], stock: 12, img: "https://static.nike.com/a/images/t_default/5d0b9d2f-2f1c-4c8a-b1d0-3b0a0a9f9c3e/air-jordan-1-mid-shoes.png" },
-  { id: 5, name: "Blazer Mid", price: 130, category: "Lifestyle", size: ["39", "40"], color: ["White"], stock: 6, img: "https://static.nike.com/a/images/t_default/1c2b3d4e-5f6a-789b-0c1d-2e3f4a5b6c7d/blazer-mid-shoes.png" },
-  { id: 6, name: "Pegasus 40", price: 160, category: "Running", size: ["40", "41"], color: ["Gray"], stock: 7, img: "https://static.nike.com/a/images/t_default/2b3c4d5e-6f7a-8b9c-0d1e-2f3a4b5c6d7e/pegasus-40-shoes.png" },
-  { id: 7, name: "Zoom Fly 5", price: 170, category: "Running", size: ["39", "40"], color: ["Green"], stock: 9, img: "https://static.nike.com/a/images/t_default/zoom-fly.png" },
-  { id: 8, name: "React Infinity", price: 155, category: "Running", size: ["40", "41"], color: ["Blue"], stock: 11, img: "https://static.nike.com/a/images/t_default/react.png" },
-  { id: 9, name: "Court Vision", price: 100, category: "Lifestyle", size: ["38", "39"], color: ["White"], stock: 5, img: "https://static.nike.com/a/images/t_default/court.png" },
-  { id: 10, name: "Jordan Low", price: 175, category: "Basketball", size: ["41", "42"], color: ["Black"], stock: 4, img: "https://static.nike.com/a/images/t_default/jordan-low.png" },
-];
+const currencyFormatter = new Intl.NumberFormat("vi-VN", {
+  style: "currency",
+  currency: "VND",
+  maximumFractionDigits: 0,
+});
 
-const getPaymentStateMeta = (value) => {
-  switch (value) {
-    case "completed":
-      return { label: "Completed", className: "payment-state payment-state--success" };
-    case "pending":
-      return { label: "Pending", className: "payment-state payment-state--warning" };
-    case "failed":
-      return { label: "Failed", className: "payment-state payment-state--danger" };
-    case "cancelled":
-      return { label: "Cancelled", className: "payment-state payment-state--muted" };
-    default:
-      return { label: "Draft", className: "payment-state payment-state--muted" };
-  }
+const formatCurrency = (value) => currencyFormatter.format(Number(value || 0));
+
+const formatDateTime = (value) => {
+  if (!value) return "-";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "-";
+  return new Intl.DateTimeFormat("vi-VN", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
 };
 
-export default function NikePOS() {
-  const navigate = useNavigate();
-  const [showStock, setShowStock] = useState(false);
-  const [showQR, setShowQR] = useState(false);
-  const [cart, setCart] = useState([]);
-  const [search, setSearch] = useState("");
-  const [cash, setCash] = useState("");
-  const [category, setCategory] = useState("All");
-  const [note, setNote] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState("cash");
-  const [phone, setPhone] = useState("");
-  const [discount, setDiscount] = useState(0);
-  const [checkoutMessage, setCheckoutMessage] = useState("");
-  const [orderStatus, setOrderStatus] = useState("draft");
-  const [paymentStatus, setPaymentStatus] = useState("draft");
+const getOrderBadgeClass = (status = "") => {
+  const normalized = String(status).toLowerCase();
+  if (normalized.includes("deliver") || normalized.includes("complete")) return "pos-page__badge pos-page__badge--success";
+  if (normalized.includes("paid")) return "pos-page__badge pos-page__badge--success";
+  if (normalized.includes("pending") || normalized.includes("unpaid")) return "pos-page__badge pos-page__badge--warning";
+  if (normalized.includes("fail")) return "pos-page__badge pos-page__badge--danger";
+  return "pos-page__badge pos-page__badge--muted";
+};
 
-  const fakeCoupons = phone === "0123456789" ? [10, 20] : [];
+const createEmptyPending = () => ({
+  orderId: "",
+  orderCode: "",
+  paymentUrl: "",
+  paymentId: "",
+  transactionCode: "",
+});
+
+const NikePosPage = () => {
+  const [search, setSearch] = useState("");
+  const [products, setProducts] = useState([]);
+  const [productsLoading, setProductsLoading] = useState(true);
+  const [productsError, setProductsError] = useState("");
+
+  const [historyQuery, setHistoryQuery] = useState("");
+  const [recentOrders, setRecentOrders] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(true);
+  const [historyError, setHistoryError] = useState("");
+
+  const [cart, setCart] = useState([]);
+  const [paymentMethod, setPaymentMethod] = useState("cash");
+  const [submitting, setSubmitting] = useState(false);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [selectedOrder, setSelectedOrder] = useState(null);
+  const [selectedPayment, setSelectedPayment] = useState(null);
+  const [pendingPayment, setPendingPayment] = useState(createEmptyPending());
+  const [refreshingPayment, setRefreshingPayment] = useState(false);
+
+  const loadProducts = useCallback(async (keyword) => {
+    try {
+      setProductsLoading(true);
+      setProductsError("");
+      const response = await getPosProducts({ keyword, page: 1, pageSize: 24 });
+      setProducts(Array.isArray(response.items) ? response.items : []);
+    } catch (error) {
+      setProducts([]);
+      setProductsError(error.message || "Unable to load product catalog.");
+    } finally {
+      setProductsLoading(false);
+    }
+  }, []);
+
+  const loadRecentOrders = useCallback(async (queryText = "") => {
+    try {
+      setHistoryLoading(true);
+      setHistoryError("");
+      const response = await getPosOrders({ query: queryText, page: 1, pageSize: 10 });
+      setRecentOrders(Array.isArray(response.items) ? response.items : []);
+    } catch (error) {
+      setRecentOrders([]);
+      setHistoryError(error.message || "Unable to load order history.");
+    } finally {
+      setHistoryLoading(false);
+    }
+  }, []);
+
+  const loadOrderDetail = useCallback(async (orderId) => {
+    if (!orderId) return;
+
+    try {
+      setDetailLoading(true);
+      const [order, payment] = await Promise.all([
+        getPosOrderById(orderId),
+        getPosOrderPayment(orderId).catch(() => null),
+      ]);
+      setSelectedOrder(order);
+      setSelectedPayment(payment);
+    } catch (error) {
+      toast.error(error.message || "Unable to load order detail.");
+    } finally {
+      setDetailLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      loadProducts(search.trim());
+    }, 250);
+
+    return () => window.clearTimeout(timer);
+  }, [search, loadProducts]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      loadRecentOrders(historyQuery.trim());
+    }, 250);
+
+    return () => window.clearTimeout(timer);
+  }, [historyQuery, loadRecentOrders]);
+
+  const refreshPendingPayment = useCallback(async (silent = false) => {
+    if (!pendingPayment.orderId) return;
+
+    try {
+      setRefreshingPayment(true);
+      const payment = await getPosOrderPayment(pendingPayment.orderId);
+      setSelectedPayment(payment);
+
+      if (String(payment.status).toLowerCase() === "paid") {
+        toast.success("Payment completed successfully.");
+        setPendingPayment(createEmptyPending());
+        await loadOrderDetail(pendingPayment.orderId);
+        await loadRecentOrders(historyQuery.trim());
+      } else if (!silent) {
+        toast.info(`Current payment status: ${payment.status}`);
+      }
+    } catch (error) {
+      if (!silent) {
+        toast.error(error.message || "Unable to refresh payment status.");
+      }
+    } finally {
+      setRefreshingPayment(false);
+    }
+  }, [historyQuery, loadOrderDetail, loadRecentOrders, pendingPayment.orderId]);
+
+  useEffect(() => {
+    if (!pendingPayment.orderId) return undefined;
+
+    const intervalId = window.setInterval(() => {
+      refreshPendingPayment(true);
+    }, 5000);
+
+    return () => window.clearInterval(intervalId);
+  }, [pendingPayment.orderId, refreshPendingPayment]);
 
   const addToCart = (product) => {
-    const existingItem = cart.find((item) => item.id === product.id);
-    setCheckoutMessage("");
-    setOrderStatus("draft");
-    setPaymentStatus("draft");
+    setCart((current) => {
+      const existing = current.find((item) => item.variantId === product.variantId);
+      if (existing) {
+        return current.map((item) =>
+          item.variantId === product.variantId
+            ? {
+                ...item,
+                cartQuantity: Math.min(item.cartQuantity + 1, item.availableQuantity),
+              }
+            : item
+        );
+      }
 
-    if (existingItem) {
-      setCart((prev) =>
-        prev.map((item) => (item.id === product.id ? { ...item, qty: item.qty + 1 } : item))
-      );
-      return;
-    }
-
-    setCart((prev) => [...prev, { ...product, qty: 1 }]);
+      return [
+        ...current,
+        {
+          ...product,
+          availableQuantity: product.quantity,
+          cartQuantity: 1,
+        },
+      ];
+    });
   };
 
-  const changeQty = (id, delta) => {
-    setCart((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, qty: Math.max(1, item.qty + delta) } : item))
+  const changeQuantity = (variantId, delta) => {
+    setCart((current) =>
+      current
+        .map((item) => {
+          if (item.variantId !== variantId) return item;
+          const nextQuantity = Math.min(Math.max(item.cartQuantity + delta, 0), item.availableQuantity);
+          return {
+            ...item,
+            cartQuantity: nextQuantity,
+          };
+        })
+        .filter((item) => item.cartQuantity > 0)
     );
   };
 
-  const removeItem = (id) => setCart((prev) => prev.filter((item) => item.id !== id));
-
-  const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
-  const discountAmount = subtotal * (discount / 100);
-  const vat = (subtotal - discountAmount) * 0.1;
-  const total = subtotal - discountAmount + vat;
-  const cashAmount = Number(cash || 0);
-  const change = cashAmount - total;
-
-  const filteredProducts = useMemo(
-    () =>
-      productsData.filter(
-        (product) =>
-          product.name.toLowerCase().includes(search.toLowerCase()) &&
-          (category === "All" || product.category === category)
-      ),
-    [search, category]
-  );
-
-  const paymentMeta = getPaymentStateMeta(paymentStatus);
-  const orderMeta = getPaymentStateMeta(orderStatus === "pending_payment" ? "pending" : orderStatus);
-
-  const resetOrder = () => {
-    setCart([]);
-    setCash("");
-    setNote("");
-    setDiscount(0);
-    setPhone("");
-    setShowQR(false);
+  const removeFromCart = (variantId) => {
+    setCart((current) => current.filter((item) => item.variantId !== variantId));
   };
 
-  const handleCheckout = () => {
+  const subtotal = useMemo(
+    () => cart.reduce((total, item) => total + item.price * item.cartQuantity, 0),
+    [cart]
+  );
+
+  const totalItems = useMemo(
+    () => cart.reduce((total, item) => total + item.cartQuantity, 0),
+    [cart]
+  );
+
+  const handleCheckout = async () => {
     if (cart.length === 0) {
-      setCheckoutMessage("Add products to cart before checkout.");
+      toast.error("Please add at least one product before checkout.");
       return;
     }
 
-    if (paymentMethod === "cash") {
-      if (cashAmount < total) {
-        setPaymentStatus("failed");
-        setCheckoutMessage("Cash payment is not enough to complete the order.");
+    try {
+      setSubmitting(true);
+      const order = await createPosOrder({
+        paymentMethod: paymentMethod === "cash" ? posPaymentMethods.cash : posPaymentMethods.vnpay,
+        items: cart.map((item) => ({
+          productVariantId: item.variantId,
+          quantity: item.cartQuantity,
+        })),
+      });
+
+      if (paymentMethod === "cash") {
+        toast.success(`Cash order ${order.orderCode} completed.`);
+        setPendingPayment(createEmptyPending());
+        setCart([]);
+        await loadRecentOrders(historyQuery.trim());
+        await loadOrderDetail(order.orderId);
         return;
       }
 
-      setPaymentStatus("completed");
-      setOrderStatus("completed");
-      setCheckoutMessage("Cash payment recorded. Order completed immediately.");
-      resetOrder();
-      return;
+      const paymentInit = await initPosVnpay(order.orderId, `${window.location.origin}/payments/vnpay/return`);
+      setPendingPayment({
+        orderId: order.orderId,
+        orderCode: order.orderCode,
+        paymentUrl: paymentInit.paymentUrl,
+        paymentId: paymentInit.paymentId,
+        transactionCode: paymentInit.transactionCode,
+      });
+      setCart([]);
+      toast.success(`VnPay order ${order.orderCode} created. Open payment link and wait for confirmation.`);
+      await loadRecentOrders(historyQuery.trim());
+      await loadOrderDetail(order.orderId);
+    } catch (error) {
+      toast.error(error.message || "Unable to create order.");
+    } finally {
+      setSubmitting(false);
     }
-
-    setPaymentStatus("pending");
-    setOrderStatus("pending_payment");
-    setCheckoutMessage("VnPay created. Waiting for a valid callback/IPN before completing the order.");
-    setShowQR(true);
   };
 
-  const handleVnpaySuccess = () => {
-    setPaymentStatus("completed");
-    setOrderStatus("completed");
-    setCheckoutMessage("VnPay callback received. Order completed successfully.");
-    resetOrder();
-  };
-
-  const handleCancelPending = () => {
-    setPaymentStatus("cancelled");
-    setOrderStatus("draft");
-    setCheckoutMessage("Pending VnPay payment was cancelled.");
-    setShowQR(false);
-  };
+  const selectedOrderTotal = selectedOrder?.totalAmount || 0;
 
   return (
-    <div className="pos">
-      <div className="topbar">
-        <div className="left-header">
-          <div className="search-box">
-            Search
-            <input placeholder="Search..." value={search} onChange={(event) => setSearch(event.target.value)} />
-          </div>
-        </div>
+    <StaffShell
+      title="POS"
+      subtitle="Search available products in your store, build the cart locally, and complete cash or VnPay orders with the live POS APIs."
+    >
+      <section className="staff-grid">
+        <article className="staff-card pos-page__kpi">
+          <div className="pos-page__kpi-label">Catalog results</div>
+          <div className="pos-page__kpi-value">{products.length}</div>
+        </article>
+        <article className="staff-card pos-page__kpi">
+          <div className="pos-page__kpi-label">Items in cart</div>
+          <div className="pos-page__kpi-value">{totalItems}</div>
+        </article>
+        <article className="staff-card pos-page__kpi">
+          <div className="pos-page__kpi-label">Cart total</div>
+          <div className="pos-page__kpi-value pos-page__kpi-value--money">{formatCurrency(subtotal)}</div>
+        </article>
+        <article className="staff-card pos-page__kpi">
+          <div className="pos-page__kpi-label">Pending payment</div>
+          <div className="pos-page__kpi-value">{pendingPayment.orderCode || "None"}</div>
+        </article>
+      </section>
 
-        <div className="categories">
-          {["All", "Running", "Lifestyle", "Basketball", "Training", "Football"].map((item) => (
-            <button key={item} className={category === item ? "active" : ""} onClick={() => setCategory(item)}>
-              {item}
-            </button>
-          ))}
-        </div>
-
-        <div className="right-header">
-          <button onClick={() => setShowStock(true)}>Stock</button>
-          <button className="close-btn" onClick={() => navigate("/")}>
-            Exit
-          </button>
-        </div>
-      </div>
-
-      <div className="main">
-        <div className="left">
-          <h3>Order</h3>
-
-          <div className="table">
-            <div className="thead">
-              <span>Product</span>
-              <span>Count</span>
-              <span>Price</span>
-              <span>Total</span>
-              <span></span>
-            </div>
-
-            {cart.map((item) => (
-              <div className="row" key={item.id}>
-                <span>{item.name}</span>
-                <span className="qty">
-                  <button onClick={() => changeQty(item.id, -1)}>-</button>
-                  <span>{item.qty}</span>
-                  <button onClick={() => changeQty(item.id, 1)}>+</button>
-                </span>
-                <span className="price">${item.price}</span>
-                <span className="total">${item.price * item.qty}</span>
-                <button className="closeUp" onClick={() => removeItem(item.id)}>X</button>
-              </div>
-            ))}
-          </div>
-
-          {fakeCoupons.length > 0 ? (
+      <section className="pos-page__layout">
+        <section className="staff-card pos-page__catalog">
+          <div className="pos-page__section-header">
             <div>
-              <p>Available Coupons:</p>
-              {fakeCoupons.map((item) => (
-                <button key={item} onClick={() => setDiscount(item)}>{item}% OFF</button>
-              ))}
+              <h2>Product search</h2>
+              <p>Only products available in your assigned store are shown here.</p>
             </div>
-          ) : null}
+            <input
+              className="pos-page__search-input"
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search by product name, SKU, color, or size"
+            />
+          </div>
 
-          <div className="bill">
-            <div className="bill-left">
-              <input placeholder="Customer Phone" value={phone} onChange={(event) => setPhone(event.target.value)} />
+          {productsLoading ? <div className="pos-page__feedback">Loading catalog...</div> : null}
+          {productsError ? <div className="pos-page__feedback pos-page__feedback--error">{productsError}</div> : null}
 
-              <select value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value)}>
-                <option value="cash">Cash</option>
-                <option value="vnpay">VnPay</option>
-              </select>
+          <div className="pos-page__product-grid">
+            {!productsLoading && products.length === 0 ? (
+              <div className="pos-page__feedback">No products match this search.</div>
+            ) : (
+              products.map((product) => (
+                <button key={product.variantId} type="button" className="pos-page__product-card" onClick={() => addToCart(product)}>
+                  <div className="pos-page__product-top">
+                    <img src={product.image || "https://placehold.co/240x180/111827/f8fafc?text=NIKE"} alt={product.productName} />
+                    <span className={product.quantity <= 3 ? "pos-page__stock pos-page__stock--low" : "pos-page__stock"}>
+                      {product.quantity} in stock
+                    </span>
+                  </div>
+                  <div className="pos-page__product-body">
+                    <strong>{product.productName}</strong>
+                    <span>{product.color || "Standard"} • {product.size || "One size"}</span>
+                    <span>{product.sku || "No SKU"}</span>
+                    <div className="pos-page__product-price">{formatCurrency(product.price)}</div>
+                  </div>
+                </button>
+              ))
+            )}
+          </div>
+        </section>
 
-              {fakeCoupons.map((item) => (
-                <button key={item} onClick={() => setDiscount(item)}>{item}%</button>
-              ))}
-
-              <textarea placeholder="Note..." value={note} onChange={(event) => setNote(event.target.value)} />
-
-              <button className="invoice">Export Invoice</button>
+        <section className="staff-card pos-page__cart-panel">
+          <div className="pos-page__section-header pos-page__section-header--stacked">
+            <div>
+              <h2>Current cart</h2>
+              <p>Cart lives in the browser until you submit the order.</p>
             </div>
-
-            <div className="bill-right">
-              <div className="pos-status-card">
-                <div>
-                  <span>Order</span>
-                  <strong className={orderMeta.className}>{orderStatus === "pending_payment" ? "Pending Payment" : orderMeta.label}</strong>
-                </div>
-                <div>
-                  <span>Payment</span>
-                  <strong className={paymentMeta.className}>{paymentMeta.label}</strong>
-                </div>
-              </div>
-
-              <p>Subtotal: ${subtotal.toFixed(2)}</p>
-              <p>Discount: -${discountAmount.toFixed(2)}</p>
-              <p>VAT: ${vat.toFixed(2)}</p>
-              <h3>Total: ${total.toFixed(2)}</h3>
-
-              {paymentMethod === "cash" ? (
-                <>
-                  <input
-                    placeholder="Amount Paid"
-                    value={cash}
-                    onChange={(event) => setCash(event.target.value)}
-                  />
-                  <p>Change: ${change > 0 ? change.toFixed(2) : "0.00"}</p>
-                  <p className="bill-right__hint">Cash orders complete immediately after payment is recorded.</p>
-                </>
-              ) : (
-                <p className="bill-right__hint">
-                  VnPay orders stay pending until a valid callback/IPN confirms the payment.
-                </p>
-              )}
-
-              {checkoutMessage ? <p className="bill-right__hint">{checkoutMessage}</p> : null}
-
-              <button className="checkout" onClick={handleCheckout}>
-                {paymentMethod === "cash" ? "PAY CASH" : "CREATE VNPAY ORDER"}
+            <div className="pos-page__payment-switch">
+              <button
+                type="button"
+                className={paymentMethod === "cash" ? "pos-page__payment-button pos-page__payment-button--active" : "pos-page__payment-button"}
+                onClick={() => setPaymentMethod("cash")}
+              >
+                Cash
+              </button>
+              <button
+                type="button"
+                className={paymentMethod === "vnpay" ? "pos-page__payment-button pos-page__payment-button--active" : "pos-page__payment-button"}
+                onClick={() => setPaymentMethod("vnpay")}
+              >
+                VnPay
               </button>
             </div>
           </div>
-        </div>
 
-        <div className="right">
-          <div className="grid">
-            {filteredProducts.map((product) => (
-              <div className="card" key={product.id} onClick={() => addToCart(product)}>
-                <img src={product.img} alt={product.name} />
-                <div className="name">{product.name}</div>
-                <div className="price">${product.price}</div>
-                <div className="extra">
-                  <small>Size: {product.size.join(", ")}</small>
-                  <small>Color: {product.color.join(", ")}</small>
+          <div className="pos-page__cart-list">
+            {cart.length === 0 ? (
+              <div className="pos-page__feedback">Select products from the catalog to start a sale.</div>
+            ) : (
+              cart.map((item) => (
+                <article key={item.variantId} className="pos-page__cart-item">
+                  <div>
+                    <strong>{item.productName}</strong>
+                    <div className="pos-page__muted">{item.color || "Standard"} • {item.size || "One size"} • {item.sku || "No SKU"}</div>
+                    <div className="pos-page__muted">{formatCurrency(item.price)} each • {item.availableQuantity} available</div>
+                  </div>
+                  <div className="pos-page__cart-actions">
+                    <div className="pos-page__qty-control">
+                      <button type="button" onClick={() => changeQuantity(item.variantId, -1)}>-</button>
+                      <span>{item.cartQuantity}</span>
+                      <button type="button" onClick={() => changeQuantity(item.variantId, 1)}>+</button>
+                    </div>
+                    <strong>{formatCurrency(item.price * item.cartQuantity)}</strong>
+                    <button type="button" className="pos-page__remove" onClick={() => removeFromCart(item.variantId)}>Remove</button>
+                  </div>
+                </article>
+              ))
+            )}
+          </div>
+
+          <div className="pos-page__totals">
+            <div><span>Items</span><strong>{totalItems}</strong></div>
+            <div><span>Subtotal</span><strong>{formatCurrency(subtotal)}</strong></div>
+            <div><span>Payment method</span><strong>{paymentMethod === "cash" ? "Cash" : "VnPay"}</strong></div>
+          </div>
+
+          {pendingPayment.orderId ? (
+            <div className="pos-page__pending-panel">
+              <div>
+                <div className="pos-page__pending-label">Pending VnPay order</div>
+                <strong>{pendingPayment.orderCode}</strong>
+                <div className="pos-page__muted">Transaction: {pendingPayment.transactionCode || "Waiting..."}</div>
+              </div>
+              <div className="pos-page__pending-actions">
+                <button type="button" className="pos-page__secondary-button" onClick={() => window.open(pendingPayment.paymentUrl, "_blank", "noopener,noreferrer")}>
+                  Open VnPay
+                </button>
+                <button type="button" className="pos-page__secondary-button" onClick={() => refreshPendingPayment(false)} disabled={refreshingPayment}>
+                  {refreshingPayment ? "Checking..." : "Refresh Status"}
+                </button>
+                <button type="button" className="pos-page__ghost-button" onClick={() => setPendingPayment(createEmptyPending())}>
+                  Clear Panel
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          <button type="button" className="pos-page__checkout" onClick={handleCheckout} disabled={submitting || cart.length === 0}>
+            {submitting ? "Processing..." : paymentMethod === "cash" ? "Complete Cash Sale" : "Create VnPay Order"}
+          </button>
+        </section>
+
+        <section className="staff-card pos-page__history">
+          <div className="pos-page__section-header">
+            <div>
+              <h2>Recent orders</h2>
+              <p>Search by order code and reopen any recent transaction.</p>
+            </div>
+            <input
+              className="pos-page__search-input"
+              type="search"
+              value={historyQuery}
+              onChange={(event) => setHistoryQuery(event.target.value)}
+              placeholder="Search order code"
+            />
+          </div>
+
+          {historyLoading ? <div className="pos-page__feedback">Loading orders...</div> : null}
+          {historyError ? <div className="pos-page__feedback pos-page__feedback--error">{historyError}</div> : null}
+
+          <div className="pos-page__history-list">
+            {!historyLoading && recentOrders.length === 0 ? (
+              <div className="pos-page__feedback">No POS orders found.</div>
+            ) : (
+              recentOrders.map((order) => (
+                <button
+                  key={order.orderId}
+                  type="button"
+                  className={selectedOrder?.id === order.orderId ? "pos-page__history-item pos-page__history-item--active" : "pos-page__history-item"}
+                  onClick={() => loadOrderDetail(order.orderId)}
+                >
+                  <div>
+                    <strong>{order.orderCode}</strong>
+                    <div className="pos-page__muted">{formatDateTime(order.createdAt)}</div>
+                  </div>
+                  <div className="pos-page__history-meta">
+                    <span className={getOrderBadgeClass(order.paymentStatus)}>{order.paymentStatus}</span>
+                    <strong>{formatCurrency(order.totalAmount)}</strong>
+                  </div>
+                </button>
+              ))
+            )}
+          </div>
+        </section>
+
+        <section className="staff-card pos-page__detail-panel">
+          <div className="pos-page__section-header pos-page__section-header--stacked">
+            <div>
+              <h2>Selected order</h2>
+              <p>Review items and payment state of the active POS order.</p>
+            </div>
+          </div>
+
+          {detailLoading ? <div className="pos-page__feedback">Loading order detail...</div> : null}
+
+          {!detailLoading && !selectedOrder ? (
+            <div className="pos-page__feedback">Choose an order from the recent list or create a new one.</div>
+          ) : null}
+
+          {!detailLoading && selectedOrder ? (
+            <>
+              <div className="pos-page__detail-summary">
+                <div>
+                  <span>Order Code</span>
+                  <strong>{selectedOrder.orderCode}</strong>
+                </div>
+                <div>
+                  <span>Order Status</span>
+                  <strong className={getOrderBadgeClass(selectedOrder.status)}>{selectedOrder.status}</strong>
+                </div>
+                <div>
+                  <span>Payment</span>
+                  <strong className={getOrderBadgeClass(selectedOrder.paymentStatus)}>{selectedOrder.paymentStatus}</strong>
+                </div>
+                <div>
+                  <span>Total</span>
+                  <strong>{formatCurrency(selectedOrderTotal)}</strong>
                 </div>
               </div>
-            ))}
-          </div>
-        </div>
-      </div>
 
-      {showQR ? (
-        <div className="qr-overlay" onClick={() => setShowQR(false)}>
-          <div className="qr-box" onClick={(event) => event.stopPropagation()}>
-            <h2>Scan QR to Pay</h2>
-            <p>Order is pending until VnPay callback confirms payment.</p>
-            <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=NIKEPOSPAY" alt="qr" />
-            <div className="qr-actions">
-              <button className="checkout" onClick={handleVnpaySuccess}>Simulate IPN Success</button>
-              <button className="invoice" onClick={handleCancelPending}>Cancel Pending</button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+              <div className="pos-page__detail-items">
+                {selectedOrder.items.map((item) => (
+                  <div key={item.id} className="pos-page__detail-item">
+                    <div>
+                      <strong>{item.productName}</strong>
+                      <div className="pos-page__muted">{item.color || "Standard"} • {item.size || "One size"} • {item.sku || "No SKU"}</div>
+                    </div>
+                    <div className="pos-page__detail-item-meta">
+                      <span>{item.quantity} x {formatCurrency(item.unitPrice)}</span>
+                      <strong>{formatCurrency(item.subTotal)}</strong>
+                    </div>
+                  </div>
+                ))}
+              </div>
 
-      {showStock ? (
-        <div className="stock-modal" onClick={() => setShowStock(false)}>
-          <div className="stock-content" onClick={(event) => event.stopPropagation()}>
-            <h2>Stock Products</h2>
-            <div className="stock-grid">
-              {productsData.map((product) => (
-                <div key={product.id} className="stock-card">
-                  <b>{product.name}</b>
-                  <p>Stock: {product.stock}</p>
-                  <p>Size: {product.size.join(", ")}</p>
-                  <p>Color: {product.color.join(", ")}</p>
+              <div className="pos-page__payment-card">
+                <div>
+                  <span>Payment method</span>
+                  <strong>{selectedPayment?.method || selectedOrder.paymentMethod}</strong>
                 </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      ) : null}
-    </div>
+                <div>
+                  <span>Payment status</span>
+                  <strong className={getOrderBadgeClass(selectedPayment?.status || selectedOrder.paymentStatus)}>
+                    {selectedPayment?.status || selectedOrder.paymentStatus}
+                  </strong>
+                </div>
+                <div>
+                  <span>Transaction code</span>
+                  <strong>{selectedPayment?.transactionCode || "-"}</strong>
+                </div>
+                <div>
+                  <span>Paid at</span>
+                  <strong>{formatDateTime(selectedPayment?.paidAt)}</strong>
+                </div>
+              </div>
+            </>
+          ) : null}
+        </section>
+      </section>
+    </StaffShell>
   );
-}
+};
+
+export default NikePosPage;
