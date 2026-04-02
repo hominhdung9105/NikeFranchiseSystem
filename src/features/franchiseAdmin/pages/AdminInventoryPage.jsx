@@ -94,7 +94,6 @@ const AdminInventoryPage = () => {
       <header className="admin-page__header">
         <h1>Inventory Management</h1>
         <p>Review stock inventory across stores.</p>
-        {loading && <p className="application-list__feedback">Loading inventory...</p>}
         {!!apiError && (
           <p className="application-list__feedback application-list__feedback--error">{apiError}</p>
         )}

@@ -229,7 +229,6 @@ const ApplicationDetailPage = () => {
       <section className="admin-page">
         <header className="admin-page__header">
           <h1>Application Details</h1>
-          <p>Loading application details...</p>
         </header>
       </section>
     );

@@ -159,7 +159,6 @@ const AdminPurchaseOrdersPage = () => {
       <header className="admin-page__header">
         <h1>Purchase Order Management</h1>
         <p>Review and manage all purchase orders from franchisees.</p>
-        {loading && <p className="admin-po__feedback">Loading...</p>}
         {!!apiError && <p className="admin-po__feedback admin-po__feedback--error">{apiError}</p>}
       </header>
 
@@ -245,9 +244,7 @@ const AdminPurchaseOrdersPage = () => {
           >
             <h2>PO Detail: {selectedPO.code}</h2>
 
-            {detailLoading ? (
-              <p>Loading detail...</p>
-            ) : (
+            {!detailLoading ? (
               <>
                 <p><strong>Franchisee ID:</strong> {selectedPO.franchiseeId}</p>
                 <p><strong>Store ID:</strong> {selectedPO.storeId}</p>
@@ -288,7 +285,7 @@ const AdminPurchaseOrdersPage = () => {
                   </tbody>
                 </table>
               </>
-            )}
+            ) : null}
 
             <div className="admin-po__actions">
               {selectedPO.status === "Submitted" && (

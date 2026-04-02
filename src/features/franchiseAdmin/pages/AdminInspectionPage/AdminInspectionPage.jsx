@@ -71,7 +71,6 @@ const AdminInspectionPage = () => {
       <header className="admin-page__header">
         <h1>Site Inspections</h1>
         <p>Review all franchise site inspection reports.</p>
-        {loading && <p className="admin-inspection__feedback">Loading...</p>}
         {!!apiError && <p className="admin-inspection__feedback admin-inspection__feedback--error">{apiError}</p>}
       </header>
 

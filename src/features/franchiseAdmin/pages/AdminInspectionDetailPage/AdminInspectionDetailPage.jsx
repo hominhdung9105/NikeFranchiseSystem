@@ -162,7 +162,6 @@ const AdminInspectionDetailPage = () => {
       <section className="admin-page">
         <header className="admin-page__header">
           <h1>Inspection Details</h1>
-          <p>Loading site inspection details...</p>
         </header>
       </section>
     );

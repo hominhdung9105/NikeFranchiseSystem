@@ -79,7 +79,6 @@ const ApplicationListPage = () => {
       <header className="admin-page__header">
         <h1>Franchise Application List</h1>
         <p>Manage applications by status, region, and submission date.</p>
-        {loading && <p className="application-list__feedback">Loading application data...</p>}
         {!!apiError && <p className="application-list__feedback application-list__feedback--error">{apiError}</p>}
       </header>
 

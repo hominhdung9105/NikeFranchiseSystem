@@ -104,7 +104,6 @@ const AdminQuarterlyRevenuePage = () => {
         </Link>
       </div>
 
-      {loading && <p>Loading quarterly report...</p>}
       {!!apiError && <p>{apiError}</p>}
 
       <div className="admin-quarterly-summary">

@@ -71,7 +71,6 @@ export default function StoresPage() {
       <header className="admin-page__header">
         <h1>Stores</h1>
         <p>Review all operational stores.</p>
-        {loading && <p className="application-list__feedback">Loading stores...</p>}
         {!!apiError && <p className="application-list__feedback application-list__feedback--error">{apiError}</p>}
       </header>
 
@@ -96,7 +95,6 @@ export default function StoresPage() {
               <tr key={store.id || store.code} className="application-table__row">
                 <td>
                   <div className="stores-table__primary">{store.name}</div>
-                  <div className="stores-table__secondary">{store.code || store.id}</div>
                 </td>
                 <td>
                   <div>{store.addressLine}</div>

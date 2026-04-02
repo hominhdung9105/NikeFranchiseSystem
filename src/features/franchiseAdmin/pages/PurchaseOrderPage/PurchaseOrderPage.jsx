@@ -89,8 +89,6 @@ export default function PurchaseOrderPage() {
 
       <AdminMenu />
 
-      {loading && <p>Loading purchase orders...</p>}
-
       {!loading && sortedOrders.length === 0 && (
         <p>No purchase orders found. Use "Create PO" to add a new one.</p>
       )}

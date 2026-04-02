@@ -98,7 +98,6 @@ const AdminDashboardPage = () => {
       <header className="admin-page__header">
         <h1>Admin Dashboard</h1>
         <p>Monitor royalty performance across franchisees over the last {dashboard.monthsBack} months.</p>
-        {loading ? <p>Loading dashboard data...</p> : null}
         {!!apiError ? <p>{apiError}</p> : null}
       </header>
 

@@ -82,7 +82,6 @@ const FranchiseeListPage = () => {
       <header className="admin-page__header">
         <h1>Franchisee Management</h1>
         <p>View and manage all active franchisees in the system.</p>
-        {loading && <p className="franchisee-list__feedback">Loading franchisee data...</p>}
         {!!apiError && <p className="franchisee-list__feedback franchisee-list__feedback--error">{apiError}</p>}
       </header>
 
