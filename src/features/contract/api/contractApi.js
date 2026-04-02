@@ -1,4 +1,4 @@
-import { getAuthIdentity, request, uploadFiles } from "@/shared/api/http.js";
+import { request, uploadFiles } from "@/shared/api/http.js";
 
 export async function getGuestContract(contractId, token) {
   const payload = await request(`/api/guest/contracts/${contractId}`, { token }, { skipAuth: true });
@@ -137,7 +137,7 @@ export async function getContractFileUrl(contractId, token) {
 }
 
 export async function submitSignedContract(contractId, file, token, verificationToken = "") {
-  if (token && !getAuthIdentity()?.user) {
+  if (token) {
     return submitGuestSignedContract(contractId, token, verificationToken, file);
   }
 
