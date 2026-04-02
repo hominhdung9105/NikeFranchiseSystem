@@ -7,7 +7,7 @@ export async function getGuestContract(contractId, token) {
     throw new Error("Invalid guest contract response");
   }
 
-  return payload;
+  return payload?.data ?? payload;
 }
 
 const normalizeUploadResponse = (payload) => {
@@ -18,13 +18,55 @@ const normalizeUploadResponse = (payload) => {
   return payload?.data ?? payload;
 };
 
-export async function submitGuestSignedContract(contractId, token, file) {
+export async function requestGuestContractSigningOtp(contractId, token) {
+  const payload = await request(
+    `/api/guest/contracts/${contractId}/signing-otp`,
+    {
+      method: "POST",
+      token,
+    },
+    { skipAuth: true },
+  );
+
+  return normalizeUploadResponse(payload);
+}
+
+export async function verifyGuestContractSigningOtp(contractId, token, otpCode) {
+  const payload = await request(
+    `/api/guest/contracts/${contractId}/signing-otp/verify`,
+    {
+      method: "POST",
+      token,
+      body: JSON.stringify({ otpCode }),
+    },
+    { skipAuth: true },
+  );
+
+  const data = normalizeUploadResponse(payload);
+
+  if (typeof data === "string") {
+    return data;
+  }
+
+  if (typeof data?.verificationToken === "string") {
+    return data.verificationToken;
+  }
+
+  throw new Error("Invalid OTP verification response");
+}
+
+export async function submitGuestSignedContract(contractId, token, verificationToken, file) {
   const formData = new FormData();
   formData.append("file", file);
 
+  const query = new URLSearchParams({
+    token,
+    verificationToken,
+  });
+
   const payload = await uploadFiles(
     {
-      path: `/api/guest/contracts/${contractId}/signed-pdf?token=${encodeURIComponent(token)}`,
+      path: `/api/guest/contracts/${contractId}/signed-pdf?${query.toString()}`,
       method: "POST",
     },
     formData,
@@ -81,6 +123,7 @@ export async function getContractFileUrl(contractId, token) {
       status: contract.status || "",
       fileUrl: contract.contractFileUrl || contract.fileUrl || "",
       signingTokenExpiresAt: contract.signingTokenExpiresAt || null,
+      recipientEmailMasked: contract.recipientEmailMasked || "",
     };
   }
 
@@ -91,14 +134,14 @@ export async function getContractFileUrl(contractId, token) {
     status: "",
     fileUrl,
     signingTokenExpiresAt: null,
+    recipientEmailMasked: "",
   };
 }
 
-export async function submitSignedContract(contractId, file, token) {
+export async function submitSignedContract(contractId, file, token, verificationToken = "") {
   if (token && !getAuthIdentity()?.user) {
-    return submitGuestSignedContract(contractId, token, file);
+    return submitGuestSignedContract(contractId, token, verificationToken, file);
   }
 
   return submitAuthenticatedSignedContract(contractId, file, token);
 }
-

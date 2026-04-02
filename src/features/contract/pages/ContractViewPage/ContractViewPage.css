@@ -144,6 +144,12 @@
     flex-direction: column;
     align-items: stretch;
   }
+
+  .contract-view__otp-header,
+  .contract-view__otp-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
 
 /* ─── Submit section ─────────────────────────────────────── */
@@ -179,6 +185,95 @@
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
+}
+
+.contract-view__otp-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.contract-view__otp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.contract-view__otp-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.contract-view__otp-email {
+  margin-top: 6px;
+  color: #f8fafc;
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+
+.contract-view__otp-row {
+  display: flex;
+  gap: 12px;
+}
+
+.contract-view__otp-input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  padding: 0 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(8, 12, 18, 0.88);
+  color: #f8fafc;
+  font-size: 0.9rem;
+  outline: none;
+}
+
+.contract-view__otp-input:focus {
+  border-color: rgba(255, 140, 26, 0.5);
+  box-shadow: 0 0 0 3px rgba(255, 140, 26, 0.08);
+}
+
+.contract-view__otp-send-btn,
+.contract-view__otp-verify-btn {
+  flex-shrink: 0;
+  height: 46px;
+  padding: 0 24px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 140, 26, 0.24);
+  background: rgba(255, 140, 26, 0.08);
+  color: #ffb36c;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.contract-view__otp-verify-btn {
+  border-color: transparent;
+  background: linear-gradient(90deg, #ff8c1a, #ffb36c);
+  color: #111827;
+}
+
+.contract-view__otp-send-btn:hover:not(:disabled),
+.contract-view__otp-verify-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+}
+
+.contract-view__otp-send-btn:disabled,
+.contract-view__otp-verify-btn:disabled,
+.contract-view__otp-input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .contract-view__file-input {

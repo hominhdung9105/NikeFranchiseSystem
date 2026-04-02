@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
-import { getContractFileUrl, submitSignedContract } from "../../api/contractApi";
+import {
+  getContractFileUrl,
+  requestGuestContractSigningOtp,
+  submitSignedContract,
+  verifyGuestContractSigningOtp,
+} from "../../api/contractApi";
 import { getAuthIdentity } from "@/shared/api/http.js";
 import "./ContractViewPage.css";
 
@@ -27,13 +32,22 @@ const ContractViewPage = () => {
   const accessToken = searchParams.get("token") || "";
   const resolvedContractId = routeContractId || queryContractId;
   const hasSession = Boolean(getAuthIdentity()?.user);
+  const useGuestOtpFlow = Boolean(accessToken && !hasSession);
 
   const [contractCode, setContractCode] = useState("");
   const [contractStatus, setContractStatus] = useState("");
   const [signingTokenExpiresAt, setSigningTokenExpiresAt] = useState("");
+  const [recipientEmailMasked, setRecipientEmailMasked] = useState("");
   const [pdfUrl, setPdfUrl] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  const [otpCode, setOtpCode] = useState("");
+  const [verificationToken, setVerificationToken] = useState("");
+  const [otpSending, setOtpSending] = useState(false);
+  const [otpVerifying, setOtpVerifying] = useState(false);
+  const [otpFeedback, setOtpFeedback] = useState("");
+  const [otpError, setOtpError] = useState("");
 
   const [selectedFile, setSelectedFile] = useState(null);
   const [submitLoading, setSubmitLoading] = useState(false);
@@ -70,6 +84,13 @@ const ContractViewPage = () => {
         setContractCode(contract.code || resolvedContractId);
         setContractStatus(contract.status || "");
         setSigningTokenExpiresAt(contract.signingTokenExpiresAt || "");
+        setRecipientEmailMasked(contract.recipientEmailMasked || "");
+        setOtpCode("");
+        setVerificationToken("");
+        setOtpFeedback("");
+        setOtpError("");
+        setSubmitSuccess(false);
+        setSubmitError("");
 
         if (!contract.fileUrl) {
           setError("Contract file is not available.");
@@ -99,6 +120,71 @@ const ContractViewPage = () => {
     setSubmitSuccess(false);
   };
 
+  const handleSendOtp = async () => {
+    if (!resolvedContractId || !accessToken) {
+      setOtpError("Invalid or expired contract link.");
+      return;
+    }
+
+    if (isTokenExpired) {
+      setOtpError("This signing link has expired.");
+      return;
+    }
+
+    try {
+      setOtpSending(true);
+      setOtpError("");
+      setOtpFeedback("");
+      await requestGuestContractSigningOtp(resolvedContractId, accessToken);
+      setOtpFeedback(
+        recipientEmailMasked
+          ? `OTP has been sent to ${recipientEmailMasked}.`
+          : "OTP has been sent to the contract recipient email.",
+      );
+      setOtpCode("");
+      setVerificationToken("");
+    } catch (err) {
+      setOtpError(err.message || "Unable to send OTP.");
+    } finally {
+      setOtpSending(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    if (!resolvedContractId || !accessToken) {
+      setOtpError("Invalid or expired contract link.");
+      return;
+    }
+
+    if (!otpCode.trim()) {
+      setOtpError("Please enter the OTP code.");
+      return;
+    }
+
+    if (isTokenExpired) {
+      setOtpError("This signing link has expired.");
+      return;
+    }
+
+    try {
+      setOtpVerifying(true);
+      setOtpError("");
+      setOtpFeedback("");
+      const verifiedToken = await verifyGuestContractSigningOtp(
+        resolvedContractId,
+        accessToken,
+        otpCode.trim(),
+      );
+      setVerificationToken(verifiedToken);
+      setOtpFeedback("OTP verified successfully. You can upload the signed PDF now.");
+    } catch (err) {
+      setVerificationToken("");
+      setOtpError(err.message || "OTP verification failed.");
+    } finally {
+      setOtpVerifying(false);
+    }
+  };
+
   const handleSubmit = async () => {
     if (!resolvedContractId) {
       setSubmitError("Missing contract ID.");
@@ -120,10 +206,20 @@ const ContractViewPage = () => {
       return;
     }
 
+    if (useGuestOtpFlow && !verificationToken) {
+      setSubmitError("Please verify OTP before uploading the signed PDF.");
+      return;
+    }
+
     try {
       setSubmitLoading(true);
       setSubmitError("");
-      await submitSignedContract(resolvedContractId, selectedFile, accessToken);
+      await submitSignedContract(
+        resolvedContractId,
+        selectedFile,
+        accessToken,
+        verificationToken,
+      );
       setSubmitSuccess(true);
       setContractStatus("FullySigned");
       setSelectedFile(null);
@@ -195,6 +291,64 @@ const ContractViewPage = () => {
                 </p>
               ) : null}
 
+              {useGuestOtpFlow ? (
+                <div className="contract-view__otp-panel">
+                  <div className="contract-view__otp-header">
+                    <div>
+                      <div className="contract-view__otp-label">Recipient Email</div>
+                      <div className="contract-view__otp-email">
+                        {recipientEmailMasked || "Masked email unavailable"}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      className="contract-view__otp-send-btn"
+                      onClick={handleSendOtp}
+                      disabled={otpSending || otpVerifying || isTokenExpired}
+                    >
+                      {otpSending ? "Sending..." : "Send OTP"}
+                    </button>
+                  </div>
+
+                  <div className="contract-view__otp-row">
+                    <input
+                      type="text"
+                      className="contract-view__otp-input"
+                      value={otpCode}
+                      onChange={(event) => setOtpCode(event.target.value)}
+                      placeholder="Enter OTP code"
+                      disabled={Boolean(verificationToken) || isTokenExpired}
+                    />
+                    <button
+                      type="button"
+                      className="contract-view__otp-verify-btn"
+                      onClick={handleVerifyOtp}
+                      disabled={
+                        otpSending ||
+                        otpVerifying ||
+                        Boolean(verificationToken) ||
+                        !otpCode.trim() ||
+                        isTokenExpired
+                      }
+                    >
+                      {verificationToken ? "Verified" : otpVerifying ? "Verifying..." : "Verify OTP"}
+                    </button>
+                  </div>
+
+                  {otpError ? (
+                    <p className="contract-view__submit-feedback contract-view__submit-feedback--error">
+                      {otpError}
+                    </p>
+                  ) : null}
+                  {otpFeedback ? (
+                    <p className="contract-view__submit-feedback contract-view__submit-feedback--success">
+                      {otpFeedback}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
+
               <div className="contract-view__file-row">
                 <label className="contract-view__file-label" htmlFor="signedPdfInput">
                   {selectedFile ? selectedFile.name : "Choose signed PDF..."}
@@ -212,7 +366,12 @@ const ContractViewPage = () => {
                   type="button"
                   className="contract-view__submit-btn"
                   onClick={handleSubmit}
-                  disabled={submitLoading || !selectedFile || isTokenExpired}
+                  disabled={
+                    submitLoading ||
+                    !selectedFile ||
+                    isTokenExpired ||
+                    (useGuestOtpFlow && !verificationToken)
+                  }
                 >
                   {submitLoading ? "Uploading..." : "Save & Submit"}
                 </button>
