@@ -86,6 +86,20 @@ const formatPlannerTitle = (viewMode, rangeStart, rangeEnd, anchorDate) => {
 const formatSlotTime = (slot) =>
   `${String(slot.startHour).padStart(2, "0")}:00 - ${String(slot.endHour).padStart(2, "0")}:00`;
 
+const formatShiftTimeRange = (shift) => {
+  const start = new Date(shift.startAt);
+  const end = new Date(shift.endAt);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return "-";
+
+  const formatter = new Intl.DateTimeFormat("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+
+  return `${formatter.format(start)} - ${formatter.format(end)}`;
+};
+
 const formatShiftHours = (shift) => {
   const start = new Date(shift.startAt);
   const end = new Date(shift.endAt);
@@ -416,13 +430,23 @@ const StaffShiftPage = () => {
                                 const status = getShiftStatus(shift, now);
 
                                 return (
-                                  <article key={shift.id} className="staff-shift-page__shift-chip">
+                                  <article
+                                    key={shift.id}
+                                    className="staff-shift-page__shift-chip"
+                                    title={`${status.label} | ${formatShiftTimeRange(shift)} | ${formatShiftHours(shift)}${
+                                      shift.note ? ` | ${shift.note}` : ""
+                                    }`}
+                                  >
                                     <div className="staff-shift-page__shift-chip-head">
-                                      <strong>{shift.slot.shortLabel}</strong>
+                                      <strong className="staff-shift-page__shift-chip-title">
+                                        {shift.slot.shortLabel} Shift
+                                      </strong>
                                       <span className={status.className}>{status.label}</span>
                                     </div>
-                                    <span>{`${formatDateTime(shift.startAt)} - ${formatDateTime(shift.endAt)}`}</span>
-                                    <small>{`${formatShiftHours(shift)}${shift.note ? ` | ${shift.note}` : ""}`}</small>
+                                    <span className="staff-shift-page__shift-chip-meta">
+                                      {formatShiftTimeRange(shift)} | {formatShiftHours(shift)}
+                                      {shift.note ? ` | ${shift.note}` : ""}
+                                    </span>
                                   </article>
                                 );
                               })}

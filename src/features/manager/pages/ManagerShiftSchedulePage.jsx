@@ -118,6 +118,9 @@ const resolveRoleLabel = (staff = {}) => {
   return staff.position || "Staff";
 };
 
+const formatStaffDisplayLabel = (staff = {}) =>
+  `${staff.fullName || "Store Team Member"} - ${resolveRoleLabel(staff)}`;
+
 const getSlotByKey = (slotKey) => SHIFT_SLOTS.find((slot) => slot.key === slotKey) || SHIFT_SLOTS[0];
 
 const getSlotForShift = (shift) => {
@@ -635,8 +638,9 @@ const ManagerShiftSchedulePage = () => {
                                     }
                                   }}
                                 >
-                                  <strong>{shift.staff?.fullName || "Store Team Member"}</strong>
-                                  <span>{resolveRoleLabel(shift.staff || {})}</span>
+                                  <strong className="manager-shifts-page__shift-chip-name">
+                                    {formatStaffDisplayLabel(shift.staff || {})}
+                                  </strong>
                                 </div>
                               ))}
                             </div>
