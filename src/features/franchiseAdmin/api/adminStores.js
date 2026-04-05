@@ -122,21 +122,56 @@ const normalizeStore = (item = {}) => ({
   createdAt: item.createdAt || item.createdDate || null,
 });
 
-const normalizeStoreInventoryItem = (item = {}) => ({
-  id: item.id || item.inventoryId || `${item.storeId || "store"}-${item.productVariantId || "variant"}`,
-  storeId: item.storeId || "",
-  productVariantId: item.productVariantId || "",
-  productName: item.productName || item.name || "N/A",
-  sku: item.sku || item.productSku || "N/A",
-  color: item.color || item.colorName || "-",
-  size: item.size || item.sizeName || "-",
-  quantity: Number(item.quantity || 0),
-  lowStockThreshold: Number(item.lowStockThreshold || 0),
-  isLowStock: Boolean(
-    item.isLowStock ?? Number(item.quantity || 0) <= Number(item.lowStockThreshold || 0)
-  ),
-  updatedAt: item.updatedAt || item.lastUpdatedAt || null,
-});
+const normalizeStoreInventoryItem = (item = {}, index = 0, storeId = "") => {
+  const quantity = Number(item.quantity ?? item.stockQuantity ?? 0);
+  const lowStockThreshold = Number(item.lowStockThreshold ?? item.threshold ?? 0);
+
+  return {
+    id:
+      item.id ||
+      item.inventoryId ||
+      `${item.storeId || storeId || "store"}-${item.productVariantId || item.variantId || index + 1}`,
+    storeId: item.storeId || storeId || "",
+    productVariantId: item.productVariantId || item.variantId || "",
+    productName: item.productName || item.name || "N/A",
+    sku: item.sku || item.productSku || "N/A",
+    color: item.color || item.colorName || "-",
+    size: item.size || item.sizeName || "-",
+    price: Number(item.price ?? 0),
+    quantity,
+    lowStockThreshold,
+    isLowStock: Boolean(item.isLowStock ?? quantity <= lowStockThreshold),
+    updatedAt: item.updatedAt || item.lastUpdatedAt || null,
+  };
+};
+
+const flattenStoreInventoryItems = (items = [], fallbackStoreId = "") =>
+  (Array.isArray(items) ? items : []).flatMap((item, itemIndex) => {
+    if (Array.isArray(item?.variants)) {
+      return item.variants.map((variant, variantIndex) =>
+        normalizeStoreInventoryItem(
+          {
+            ...variant,
+            storeId: item.storeId || variant.storeId || fallbackStoreId,
+            productVariantId: variant.productVariantId || variant.variantId || "",
+            productName: item.productName || variant.productName || item.name || "N/A",
+            sku: variant.sku || item.sku || item.productSku || "N/A",
+            color: variant.color || variant.colorName || item.color || item.colorName || "-",
+            size: variant.size || variant.sizeName || item.size || item.sizeName || "-",
+            price: variant.price ?? item.price ?? 0,
+            quantity: variant.quantity ?? item.quantity ?? 0,
+            lowStockThreshold: variant.lowStockThreshold ?? item.lowStockThreshold ?? 0,
+            updatedAt: variant.updatedAt || item.updatedAt || item.lastUpdatedAt || null,
+            isLowStock: variant.isLowStock,
+          },
+          variantIndex,
+          item.storeId || fallbackStoreId
+        )
+      );
+    }
+
+    return [normalizeStoreInventoryItem(item, itemIndex, fallbackStoreId)];
+  });
 
 const getMockAdminStores = async () => {
   await wait();
@@ -179,7 +214,7 @@ const getRealAdminStoreInventory = async (storeId, params = {}) => {
     pageSize,
   });
   const data = payload?.data || payload || {};
-  const items = pickArray(data).map(normalizeStoreInventoryItem);
+  const items = flattenStoreInventoryItems(pickArray(data), storeId);
   const totalCount = Number(data.totalCount ?? data.total ?? items.length ?? 0);
   const totalPages = Number(
     data.totalPages ?? (pageSize > 0 ? Math.max(1, Math.ceil(totalCount / pageSize)) : 1)
@@ -198,3 +233,4 @@ const getRealAdminStoreInventory = async (storeId, params = {}) => {
 
 export const getAdminStoreInventory = (storeId, params = {}) =>
   USE_MOCK ? getMockAdminStoreInventory(storeId, params) : getRealAdminStoreInventory(storeId, params);
+

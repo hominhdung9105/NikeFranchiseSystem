@@ -318,6 +318,7 @@ const normalizeInventoryItem = (item = {}, index = 0, storeId = "") => {
     sku: item.sku || item.productSku || item.product?.sku || productDetails.sku || "",
     color: item.color || item.product?.color || productDetails.color || "",
     size: item.size || item.product?.size || productDetails.size || "",
+    price: Number(item.price ?? productDetails.price ?? 0),
     quantity,
     lowStockThreshold,
     updatedAt: item.updatedAt || item.lastUpdated || null,
@@ -327,6 +328,34 @@ const normalizeInventoryItem = (item = {}, index = 0, storeId = "") => {
         : quantity <= lowStockThreshold,
   };
 };
+
+const flattenInventoryItems = (items = [], storeId = "") =>
+  (Array.isArray(items) ? items : []).flatMap((item, itemIndex) => {
+    if (Array.isArray(item?.variants)) {
+      return item.variants.map((variant, variantIndex) =>
+        normalizeInventoryItem(
+          {
+            ...variant,
+            storeId: item.storeId || variant.storeId || storeId,
+            productVariantId: variant.productVariantId || variant.variantId || "",
+            productName: item.productName || variant.productName || item.name || "Unknown product",
+            sku: variant.sku || item.sku || item.productSku || "",
+            color: variant.color || item.color || "",
+            size: variant.size || item.size || "",
+            price: variant.price ?? item.price ?? 0,
+            quantity: variant.quantity ?? item.quantity ?? 0,
+            lowStockThreshold: variant.lowStockThreshold ?? item.lowStockThreshold ?? 0,
+            updatedAt: variant.updatedAt || item.updatedAt || item.lastUpdated || null,
+            isLowStock: variant.isLowStock,
+          },
+          variantIndex,
+          item.storeId || storeId
+        )
+      );
+    }
+
+    return [normalizeInventoryItem(item, itemIndex, storeId)];
+  });
 
 const normalizePurchaseOrder = (order = {}) => ({
   id: order.id || order.purchaseOrderId || "",
@@ -503,7 +532,9 @@ export async function getStoreInventory(storeId, lowStockOnly = false) {
 
   const qs = lowStockOnly ? "?lowStockOnly=true" : "";
   const payload = await request(`/api/franchisee/stores/${storeId}/inventory${qs}`);
-  return toArray(unwrapResponse(payload)).map((item, index) => normalizeInventoryItem(item, index, storeId));
+  const data = unwrapResponse(payload);
+  const inventory = flattenInventoryItems(toArray(data), storeId);
+  return lowStockOnly ? inventory.filter((item) => item.isLowStock) : inventory;
 }
 
 export async function getProducts({ search = "", page = 1, pageSize = 50 } = {}) {
@@ -931,3 +962,5 @@ export async function rejectFranchiseePurchaseOrder(id, rejectReason) {
   const data = unwrapResponse(payload);
   return data ? normalizePurchaseOrder(data) : null;
 }
+
+

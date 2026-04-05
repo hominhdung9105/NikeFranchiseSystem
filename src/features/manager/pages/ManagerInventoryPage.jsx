@@ -16,6 +16,29 @@ const shortId = (value = "") => {
   return text.length > 14 ? `${text.slice(0, 8)}...${text.slice(-4)}` : text;
 };
 
+const normalizeInventoryRow = (item = {}, index = 0, storeId = "") => {
+  const quantity = Number(item.quantity ?? 0);
+  const lowStockThreshold = Number(item.lowStockThreshold ?? 0);
+
+  return {
+    id: item.id || item.inventoryId || `${storeId || "store"}-inventory-${index + 1}`,
+    storeId: item.storeId || storeId || "",
+    productVariantId: item.productVariantId || item.variantId || "",
+    productName: item.productName || item.product?.name || item.name || "-",
+    sku: item.sku || item.product?.sku || "-",
+    color: item.color || item.product?.color || "-",
+    size: item.size || item.product?.size || "-",
+    price: Number(item.price ?? 0),
+    quantity,
+    lowStockThreshold,
+    updatedAt: item.updatedAt || null,
+    isLowStock:
+      typeof item.isLowStock === "boolean"
+        ? item.isLowStock
+        : quantity <= lowStockThreshold,
+  };
+};
+
 const normalizeInventory = (payload, storeId = "") => {
   const data = payload?.data ?? payload;
   const items = Array.isArray(data)
@@ -24,22 +47,32 @@ const normalizeInventory = (payload, storeId = "") => {
       ? data.items
       : [];
 
-  return items.map((item, index) => ({
-    id: item.id || item.inventoryId || `${storeId || "store"}-inventory-${index + 1}`,
-    storeId: item.storeId || storeId || "",
-    productVariantId: item.productVariantId || item.variantId || "",
-    productName: item.productName || item.product?.name || item.name || "-",
-    sku: item.sku || item.product?.sku || "-",
-    color: item.color || item.product?.color || "-",
-    size: item.size || item.product?.size || "-",
-    quantity: Number(item.quantity || 0),
-    lowStockThreshold: Number(item.lowStockThreshold || 0),
-    updatedAt: item.updatedAt || null,
-    isLowStock:
-      typeof item.isLowStock === "boolean"
-        ? item.isLowStock
-        : Number(item.quantity || 0) <= Number(item.lowStockThreshold || 0),
-  }));
+  return items.flatMap((item, itemIndex) => {
+    if (Array.isArray(item?.variants)) {
+      return item.variants.map((variant, variantIndex) =>
+        normalizeInventoryRow(
+          {
+            ...variant,
+            storeId: item.storeId || variant.storeId || storeId,
+            productVariantId: variant.productVariantId || variant.variantId || "",
+            productName: item.productName || variant.productName || item.name || "-",
+            sku: variant.sku || item.sku || "-",
+            color: variant.color || item.color || "-",
+            size: variant.size || item.size || "-",
+            price: variant.price ?? item.price ?? 0,
+            quantity: variant.quantity ?? item.quantity ?? 0,
+            lowStockThreshold: variant.lowStockThreshold ?? item.lowStockThreshold ?? 0,
+            updatedAt: variant.updatedAt || item.updatedAt || null,
+            isLowStock: variant.isLowStock,
+          },
+          variantIndex,
+          item.storeId || storeId
+        )
+      );
+    }
+
+    return [normalizeInventoryRow(item, itemIndex, storeId)];
+  });
 };
 
 const isPositiveInteger = (value) => /^[1-9]\d*$/.test(String(value ?? "").trim());
@@ -316,3 +349,4 @@ const ManagerInventoryPage = () => {
 };
 
 export default ManagerInventoryPage;
+
