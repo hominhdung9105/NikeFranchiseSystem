@@ -1,6 +1,6 @@
 import React from 'react';
-import Button from '../../../shared/components/atoms/Button';
-import useScrollReveal from '../../../shared/hooks/useScrollReveal';
+import Button from '@/shared/components/atoms/Button';
+import useScrollReveal from '@/shared/hooks/useScrollReveal';
 import './CTASection.css';
 
 const CTASection = ({ onApplyClick }) => {

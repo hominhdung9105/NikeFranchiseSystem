@@ -1,4 +1,5 @@
 import { request } from "@/shared/api/http";
+import { flattenInventoryRecords, normalizeInventoryRecord } from "@/shared/utils/inventory.js";
 
 const USE_MOCK = String(import.meta.env.VITE_USE_MOCK_API || "true") === "true";
 
@@ -122,55 +123,18 @@ const normalizeStore = (item = {}) => ({
   createdAt: item.createdAt || item.createdDate || null,
 });
 
-const normalizeStoreInventoryItem = (item = {}, index = 0, storeId = "") => {
-  const quantity = Number(item.quantity ?? item.stockQuantity ?? 0);
-  const lowStockThreshold = Number(item.lowStockThreshold ?? item.threshold ?? 0);
-
-  return {
-    id:
-      item.id ||
-      item.inventoryId ||
-      `${item.storeId || storeId || "store"}-${item.productVariantId || item.variantId || index + 1}`,
-    storeId: item.storeId || storeId || "",
-    productVariantId: item.productVariantId || item.variantId || "",
-    productName: item.productName || item.name || "N/A",
-    sku: item.sku || item.productSku || "N/A",
-    color: item.color || item.colorName || "-",
-    size: item.size || item.sizeName || "-",
-    price: Number(item.price ?? 0),
-    quantity,
-    lowStockThreshold,
-    isLowStock: Boolean(item.isLowStock ?? quantity <= lowStockThreshold),
-    updatedAt: item.updatedAt || item.lastUpdatedAt || null,
-  };
-};
+const normalizeStoreInventoryItem = (item = {}, index = 0, storeId = "") =>
+  normalizeInventoryRecord(item, index, {
+    fallbackStoreId: storeId,
+    defaultProductName: "N/A",
+    defaultText: "N/A",
+  });
 
 const flattenStoreInventoryItems = (items = [], fallbackStoreId = "") =>
-  (Array.isArray(items) ? items : []).flatMap((item, itemIndex) => {
-    if (Array.isArray(item?.variants)) {
-      return item.variants.map((variant, variantIndex) =>
-        normalizeStoreInventoryItem(
-          {
-            ...variant,
-            storeId: item.storeId || variant.storeId || fallbackStoreId,
-            productVariantId: variant.productVariantId || variant.variantId || "",
-            productName: item.productName || variant.productName || item.name || "N/A",
-            sku: variant.sku || item.sku || item.productSku || "N/A",
-            color: variant.color || variant.colorName || item.color || item.colorName || "-",
-            size: variant.size || variant.sizeName || item.size || item.sizeName || "-",
-            price: variant.price ?? item.price ?? 0,
-            quantity: variant.quantity ?? item.quantity ?? 0,
-            lowStockThreshold: variant.lowStockThreshold ?? item.lowStockThreshold ?? 0,
-            updatedAt: variant.updatedAt || item.updatedAt || item.lastUpdatedAt || null,
-            isLowStock: variant.isLowStock,
-          },
-          variantIndex,
-          item.storeId || fallbackStoreId
-        )
-      );
-    }
-
-    return [normalizeStoreInventoryItem(item, itemIndex, fallbackStoreId)];
+  flattenInventoryRecords(items, {
+    fallbackStoreId,
+    defaultProductName: "N/A",
+    defaultText: "N/A",
   });
 
 const getMockAdminStores = async () => {
@@ -233,4 +197,7 @@ const getRealAdminStoreInventory = async (storeId, params = {}) => {
 
 export const getAdminStoreInventory = (storeId, params = {}) =>
   USE_MOCK ? getMockAdminStoreInventory(storeId, params) : getRealAdminStoreInventory(storeId, params);
+
+
+
 

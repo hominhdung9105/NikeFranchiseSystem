@@ -50,15 +50,6 @@ const normalizePurchaseOrderStatus = (status) => {
   return String(status || "Unknown");
 };
 
-const normalizeInventoryItem = (item = {}) => ({
-  id: item.id || "",
-  storeId: item.storeId || "",
-  productVariantId: item.productVariantId || "",
-  quantity: Number(item.quantity || 0),
-  lowStockThreshold: Number(item.lowStockThreshold || 0),
-  updatedAt: item.updatedAt || null,
-});
-
 const normalizePurchaseOrderItem = (item = {}) => ({
   id: item.id || item.purchaseOrderItemId || "",
   productVariantId: item.productVariantId || "",
@@ -125,16 +116,6 @@ const normalizeQuarterlyRevenueShare = (payload = {}) => {
       adminRevenue,
     };
   });
-};
-
-export const getAdminInventory = async (params = {}) => {
-  const payload = await request("/api/admin/inventory", params);
-  const paged = pickPaged(payload);
-
-  return {
-    ...paged,
-    items: paged.items.map(normalizeInventoryItem),
-  };
 };
 
 export const getAdminPurchaseOrders = async (params = {}) => {
@@ -212,5 +193,6 @@ export const getAdminQuarterlyRevenueShare = async (params = {}) => {
   const payload = await request("/api/admin/revenue-share/quarterly", params);
   return normalizeQuarterlyRevenueShare(payload);
 };
+
 
 

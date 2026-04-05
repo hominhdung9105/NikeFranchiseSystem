@@ -1,7 +1,7 @@
 import React from 'react';
-import SectionTitle from '../../../shared/components/atoms/SectionTitle';
-import FeatureCard from '../../../shared/components/atoms/FeatureCard';
-import useScrollReveal from '../../../shared/hooks/useScrollReveal';
+import SectionTitle from '@/shared/components/atoms/SectionTitle';
+import FeatureCard from '@/shared/components/atoms/FeatureCard';
+import useScrollReveal from '@/shared/hooks/useScrollReveal';
 import './BenefitsSection.css';
 
 const benefits = [

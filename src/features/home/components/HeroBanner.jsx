@@ -4,9 +4,9 @@ import hero2 from '../../../assets/hero-2.jpg';
 import hero3 from '../../../assets/hero-3.jpg';
 import hero4 from '../../../assets/hero-4.jpg';
 import hero5 from '../../../assets/hero-5.jpg';
-import Button from '../../../shared/components/atoms/Button';
-import useCountUp from '../../../shared/hooks/useCountUp';
-import useScrollReveal from '../../../shared/hooks/useScrollReveal';
+import Button from '@/shared/components/atoms/Button';
+import useCountUp from '@/shared/hooks/useCountUp';
+import useScrollReveal from '@/shared/hooks/useScrollReveal';
 import './HeroBanner.css';
 
 const slides = [

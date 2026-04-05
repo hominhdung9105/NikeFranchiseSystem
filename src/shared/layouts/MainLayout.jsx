@@ -1,6 +1,6 @@
 import React from 'react';
-import Header from '../components/organisms/Header';
-import Footer from '../components/organisms/Footer';
+import Header from '@/shared/components/organisms/Header';
+import Footer from '@/shared/components/organisms/Footer';
 
 const MainLayout = ({ children, onJoinClick }) => {
   return (

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import useScrollReveal from '../../../shared/hooks/useScrollReveal';
-import SectionTitle from '../../../shared/components/atoms/SectionTitle';
+import useScrollReveal from '@/shared/hooks/useScrollReveal';
+import SectionTitle from '@/shared/components/atoms/SectionTitle';
 import './SuccessStories.css';
 
 const stories = [

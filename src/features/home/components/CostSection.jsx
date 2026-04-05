@@ -1,7 +1,7 @@
 import React from 'react';
-import SectionTitle from '../../../shared/components/atoms/SectionTitle';
-import useScrollReveal from '../../../shared/hooks/useScrollReveal';
-import useCountUp from '../../../shared/hooks/useCountUp';
+import SectionTitle from '@/shared/components/atoms/SectionTitle';
+import useScrollReveal from '@/shared/hooks/useScrollReveal';
+import useCountUp from '@/shared/hooks/useCountUp';
 import './CostSection.css';
 
 const CostSection = () => {

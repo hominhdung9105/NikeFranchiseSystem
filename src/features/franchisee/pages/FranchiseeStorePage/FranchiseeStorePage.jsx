@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useLocation, useNavigate } from "react-router-dom";
 import { getStoreStatuses } from "@/shared/api/statuses.js";
+import { getInventoryGroupSubtitle, groupInventoryProducts } from "@/shared/utils/inventory.js";
 import FranchiseeShell from "../../components/FranchiseeShell";
 import {
   createPurchaseOrder,
@@ -32,31 +33,6 @@ const getStatusLabel = (status, options = []) =>
       (Number.isFinite(Number(status)) && item.id === Number(status))
   )?.label || status || "Unknown";
 
-const groupInventoryItems = (items = []) => {
-  const groups = new Map();
-
-  (Array.isArray(items) ? items : []).forEach((item) => {
-    const key = item.productId || `${item.productName || "Unknown product"}::${item.storeId || ""}`;
-    const existing = groups.get(key);
-
-    if (existing) {
-      existing.variants.push(item);
-      existing.totalQuantity += Number(item.quantity || 0);
-      existing.lowStockCount += item.isLowStock ? 1 : 0;
-      return;
-    }
-
-    groups.set(key, {
-      key,
-      productName: item.productName || "Unknown product",
-      totalQuantity: Number(item.quantity || 0),
-      lowStockCount: item.isLowStock ? 1 : 0,
-      variants: [item],
-    });
-  });
-
-  return Array.from(groups.values());
-};
 
 const FranchiseeStorePage = () => {
   const location = useLocation();
@@ -204,7 +180,7 @@ const FranchiseeStorePage = () => {
     };
   }, [pageMode, selectedStore]);
 
-  const groupedInventory = useMemo(() => groupInventoryItems(inventory), [inventory]);
+  const groupedInventory = useMemo(() => groupInventoryProducts(inventory), [inventory]);
 
   const selectedPurchaseOrderItems = useMemo(
     () =>
@@ -463,9 +439,7 @@ const FranchiseeStorePage = () => {
                         <div className="inventory-accordion__main">
                           <span className="inventory-accordion__title">{group.productName}</span>
                           <span className="inventory-accordion__subtitle">
-                            {group.lowStockCount > 0
-                              ? `${group.lowStockCount} variant${group.lowStockCount > 1 ? "s" : ""} below threshold`
-                              : "All variants are healthy"}
+                            {getInventoryGroupSubtitle(group)}
                           </span>
                         </div>
                         <div className="inventory-accordion__stats">
@@ -561,6 +535,8 @@ const FranchiseeStorePage = () => {
 };
 
 export default FranchiseeStorePage;
+
+
 
 
 

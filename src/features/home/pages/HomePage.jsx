@@ -1,5 +1,5 @@
 import React from 'react';
-import MainLayout from '../../../shared/layouts/MainLayout';
+import MainLayout from '@/shared/layouts/MainLayout';
 import HeroBanner from '../components/HeroBanner';
 import BrandStory from '../components/BrandStory';
 import ConditionsSection from '../components/ConditionsSection';

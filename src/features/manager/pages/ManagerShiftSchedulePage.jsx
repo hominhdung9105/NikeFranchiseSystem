@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import ManagerMenu from "../components/managerMenu/ManagerMenu";
+import ManagerShiftPlannerGrid from "../components/ManagerShiftPlannerGrid.jsx";
+import ManagerShiftPlannerModal from "../components/ManagerShiftPlannerModal.jsx";
+import ManagerShiftPlannerToolbar from "../components/ManagerShiftPlannerToolbar.jsx";
 import { getManagerStaffDirectory } from "@/shared/api/managerStaff.js";
 import {
   createManagerShift,
@@ -167,7 +170,8 @@ const intervalsOverlap = (startA, endA, startB, endB) => startA < endB && endA >
 const ManagerShiftSchedulePage = () => {
   const [viewMode, setViewMode] = useState("week");
   const [anchorDate, setAnchorDate] = useState(toDateInput(new Date()));
-  const [searchTerm, setSearchTerm] = useState("");  const [staffDirectory, setStaffDirectory] = useState([]);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [staffDirectory, setStaffDirectory] = useState([]);
   const [staffLoading, setStaffLoading] = useState(true);
   const [staffError, setStaffError] = useState("");
   const [shifts, setShifts] = useState([]);
@@ -465,60 +469,17 @@ const ManagerShiftSchedulePage = () => {
       </section>
 
       <section className="manager-surface manager-shifts-page">
-        <div className="manager-shifts-page__planner-header">
-          <div className="manager-shifts-page__headline">
-            <h2>{viewMode === "week" ? "Weekly Shift Planner" : "Monthly Shift Planner"}</h2>
-            <div className="manager-toolbar__meta">
-              {plannerTitle}. Click any slot to assign someone quickly, or click an existing assignment inside the slot to edit it.
-            </div>
-          </div>
-
-          <div className="manager-shifts-page__toolbar">
-            <div className="manager-shifts-page__mode-switch">
-              <button
-                type="button"
-                className={`manager-button ${viewMode === "week" ? "manager-button--primary" : "manager-button--secondary"}`}
-                onClick={() => setViewMode("week")}
-              >
-                Week
-              </button>
-              <button
-                type="button"
-                className={`manager-button ${viewMode === "month" ? "manager-button--primary" : "manager-button--secondary"}`}
-                onClick={() => setViewMode("month")}
-              >
-                Month
-              </button>
-            </div>
-
-            <div className="manager-shifts-page__nav-controls">
-              <button type="button" className="manager-button manager-button--secondary" onClick={() => movePlanner(-1)}>
-                Previous
-              </button>
-              <button type="button" className="manager-button manager-button--secondary" onClick={() => setAnchorDate(toDateInput(new Date()))}>
-                Today
-              </button>
-              <button type="button" className="manager-button manager-button--secondary" onClick={() => movePlanner(1)}>
-                Next
-              </button>
-            </div>
-
-            <label className="manager-shifts-page__date-anchor">
-              <span>Schedule Anchor</span>
-              <input type="date" value={anchorDate} onChange={(event) => setAnchorDate(event.target.value)} />
-            </label>
-
-            <label className="manager-shifts-page__search">
-              <span>Search Team</span>
-              <input
-                type="search"
-                value={searchTerm}
-                onChange={(event) => setSearchTerm(event.target.value)}
-                placeholder="Search by name, email, or role"
-              />
-            </label>
-          </div>
-        </div>
+        <ManagerShiftPlannerToolbar
+          viewMode={viewMode}
+          plannerTitle={plannerTitle}
+          setViewMode={setViewMode}
+          movePlanner={movePlanner}
+          setAnchorDate={setAnchorDate}
+          toDateInput={toDateInput}
+          searchTerm={searchTerm}
+          setSearchTerm={setSearchTerm}
+          anchorDate={anchorDate}
+        />
 
         <div className="manager-shifts-page__legend-row">
           {SHIFT_SLOTS.map((slot) => (
@@ -533,206 +494,47 @@ const ManagerShiftSchedulePage = () => {
         {staffError ? <div className="manager-feedback manager-feedback--error">{staffError}</div> : null}
         {apiError ? <div className="manager-feedback manager-feedback--error">{apiError}</div> : null}
 
-        {!loading ? (
-          <div className={`manager-shifts-page__planner-grid manager-shifts-page__planner-grid--${viewMode}`}>
-            {visibleDays.map((day, dayIndex) => {
-              const dayKey = toDateInput(day);
-              const dayShiftCount = plannerShifts.filter((shift) => shift.dayKey === dayKey).length;
-
-              return (
-                <article key={dayKey} className="manager-shifts-page__day-card">
-                  <header className="manager-shifts-page__day-header">
-                    <div>
-                      <span className="manager-shifts-page__day-name">
-                        {viewMode === "week" ? WEEKDAY_LABELS[dayIndex] || "Day" : WEEKDAY_LABELS[(day.getDay() + 6) % 7]}
-                      </span>
-                      <strong>{formatDayNumber(day)}</strong>
-                    </div>
-                    <span className="manager-shifts-page__day-badge">{dayShiftCount} shifts</span>
-                  </header>
-
-                  <div className="manager-shifts-page__slot-list">
-                    {SHIFT_SLOTS.map((slot) => {
-                      const cellShifts = plannerLookup.get(`${dayKey}-${slot.key}`) || [];
-
-                      return (
-                        <button
-                          type="button"
-                          key={`${dayKey}-${slot.key}`}
-                          className={`manager-shifts-page__slot-card manager-shifts-page__slot-card--${slot.accent}`}
-                          onClick={() => openCreateModal({ date: dayKey, slotKey: slot.key })}
-                          disabled={staffLoading || !!staffError || staffDirectory.length === 0}
-                        >
-                          <div className="manager-shifts-page__slot-card-header">
-                            <div>
-                              <strong>{slot.label}</strong>
-                              <small>{formatSlotTime(slot)}</small>
-                            </div>
-                            <span>{cellShifts.length}</span>
-                          </div>
-
-                          {cellShifts.length === 0 ? (
-                            <div className="manager-shifts-page__slot-empty">
-                              "Click to assign someone to this slot"
-                            </div>
-                          ) : (
-                            <div className="manager-shifts-page__shift-list">
-                              {cellShifts.map((shift) => (
-                                <div
-                                  key={shift.id}
-                                  role="button"
-                                  tabIndex={0}
-                                  className="manager-shifts-page__shift-chip"
-                                  title={formatShiftHoverText(shift)}
-                                  aria-label={formatShiftHoverText(shift)}
-                                  onClick={(event) => {
-                                    event.stopPropagation();
-                                    openEditModal(shift);
-                                  }}
-                                  onKeyDown={(event) => {
-                                    if (event.key === "Enter" || event.key === " ") {
-                                      event.preventDefault();
-                                      event.stopPropagation();
-                                      openEditModal(shift);
-                                    }
-                                  }}
-                                >
-                                  <strong className="manager-shifts-page__shift-chip-name">
-                                    {formatStaffDisplayLabel(shift.staff || {})}
-                                  </strong>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="manager-feedback">Loading shift planner...</div>
-        )}
+        <ManagerShiftPlannerGrid
+          loading={loading}
+          viewMode={viewMode}
+          visibleDays={visibleDays}
+          plannerShifts={plannerShifts}
+          plannerLookup={plannerLookup}
+          shiftSlots={SHIFT_SLOTS}
+          weekdayLabels={WEEKDAY_LABELS}
+          formatDayNumber={formatDayNumber}
+          formatSlotTime={formatSlotTime}
+          formatShiftHoverText={formatShiftHoverText}
+          formatStaffDisplayLabel={formatStaffDisplayLabel}
+          openCreateModal={openCreateModal}
+          openEditModal={openEditModal}
+          staffLoading={staffLoading}
+          staffError={staffError}
+          staffDirectory={staffDirectory}
+        />
       </section>
 
-      {modalOpen ? (
-        <div className="manager-po__modal-overlay" onClick={closeModal}>
-          <div className="manager-po__modal manager-surface manager-shifts-page__modal" onClick={(event) => event.stopPropagation()}>
-            <div className="manager-toolbar">
-              <div>
-                <h2>{plannerForm.id ? "Edit Shift Assignment" : "Assign Shift"}</h2>
-                <div className="manager-toolbar__meta">
-                  Choose the day, pick the shift slot, and assign the right team member for that time window.
-                </div>
-              </div>
-              <button type="button" className="manager-button manager-button--secondary" onClick={closeModal}>
-                Close
-              </button>
-            </div>
-
-            <form className="manager-shifts-page__planner-form" onSubmit={handleSaveShift}>
-              <div className="manager-shifts-page__planner-form-grid">
-                <label>
-                  <span>Work Date</span>
-                  <input
-                    type="date"
-                    value={plannerForm.date}
-                    onChange={(event) => setPlannerForm((prev) => ({ ...prev, date: event.target.value }))}
-                    required
-                  />
-                </label>
-
-                <label>
-                  <span>Shift Slot</span>
-                  <select
-                    value={plannerForm.slotKey}
-                    onChange={(event) => setPlannerForm((prev) => ({ ...prev, slotKey: event.target.value }))}
-                    required
-                  >
-                    {SHIFT_SLOTS.map((slot) => (
-                      <option key={slot.key} value={slot.key}>
-                        {`${slot.label} (${formatSlotTime(slot)})`}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-
-              <label>
-                <span>Assigned Team Member</span>
-                <select
-                  value={plannerForm.staffUserId}
-                  onChange={(event) => setPlannerForm((prev) => ({ ...prev, staffUserId: event.target.value }))}
-                  required
-                >
-                  <option value="">Select team member</option>
-                  {filteredStaffDirectory.map((staff) => (
-                    <option key={staff.userId} value={staff.userId}>
-                      {`${staff.fullName} • ${resolveRoleLabel(staff)}`}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <div className="manager-shifts-page__preview">
-                <div>
-                  <span>Selected Shift</span>
-                  <strong>{selectedSlot.label}</strong>
-                </div>
-                <div>
-                  <span>Time Window</span>
-                  <strong>{formatSlotTime(selectedSlot)}</strong>
-                </div>
-                <div>
-                  <span>Team Member</span>
-                  <strong>{selectedStaff?.fullName || "Not selected"}</strong>
-                </div>
-              </div>
-
-              <label>
-                <span>Notes</span>
-                <textarea
-                  value={plannerForm.note}
-                  onChange={(event) => setPlannerForm((prev) => ({ ...prev, note: event.target.value }))}
-                  placeholder="Cashier lead, stock support, evening close..."
-                  rows={4}
-                />
-              </label>
-
-              {formError ? <div className="manager-feedback manager-feedback--error">{formError}</div> : null}
-
-              <div className="manager-shifts-page__modal-actions">
-                {plannerForm.id ? (
-                  <button
-                    type="button"
-                    className="manager-button manager-button--secondary manager-shifts-page__danger"
-                    onClick={handleDeleteShift}
-                    disabled={deleting || saving}
-                  >
-                    {deleting ? "Deleting..." : "Delete Shift"}
-                  </button>
-                ) : null}
-
-                <button
-                  type="submit"
-                  className="manager-button manager-button--primary"
-                  disabled={saving || deleting || staffLoading || staffDirectory.length === 0}
-                >
-                  {saving ? "Saving..." : plannerForm.id ? "Save Changes" : "Assign Shift"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      ) : null}
+      <ManagerShiftPlannerModal
+        modalOpen={modalOpen}
+        closeModal={closeModal}
+        plannerForm={plannerForm}
+        handleSaveShift={handleSaveShift}
+        setPlannerForm={setPlannerForm}
+        shiftSlots={SHIFT_SLOTS}
+        formatSlotTime={formatSlotTime}
+        filteredStaffDirectory={filteredStaffDirectory}
+        resolveRoleLabel={resolveRoleLabel}
+        selectedSlot={selectedSlot}
+        selectedStaff={selectedStaff}
+        formError={formError}
+        handleDeleteShift={handleDeleteShift}
+        deleting={deleting}
+        saving={saving}
+        staffLoading={staffLoading}
+        staffDirectory={staffDirectory}
+      />
     </section>
   );
 };
 
 export default ManagerShiftSchedulePage;
-
-
-
-

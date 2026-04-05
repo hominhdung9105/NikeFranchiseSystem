@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { getAuthIdentity, request } from "@/shared/api/http";
+import {
+  flattenInventoryRecords,
+  getInventoryGroupSubtitle,
+  groupInventoryProducts,
+  toInventoryArray,
+} from "@/shared/utils/inventory.js";
 import ManagerMenu from "../components/managerMenu/ManagerMenu";
 import "./managerShared.css";
 import "./ManagerInventoryPage.css";
@@ -16,92 +22,14 @@ const shortId = (value = "") => {
   return text.length > 14 ? `${text.slice(0, 8)}...${text.slice(-4)}` : text;
 };
 
-const normalizeInventoryRow = (item = {}, index = 0, storeId = "") => {
-  const quantity = Number(item.quantity ?? 0);
-  const lowStockThreshold = Number(item.lowStockThreshold ?? 0);
-
-  return {
-    id: item.id || item.inventoryId || `${storeId || "store"}-inventory-${index + 1}`,
-    storeId: item.storeId || storeId || "",
-    productVariantId: item.productVariantId || item.variantId || "",
-    productName: item.productName || item.product?.name || item.name || "-",
-    sku: item.sku || item.product?.sku || "-",
-    color: item.color || item.product?.color || "-",
-    size: item.size || item.product?.size || "-",
-    price: Number(item.price ?? 0),
-    quantity,
-    lowStockThreshold,
-    updatedAt: item.updatedAt || null,
-    isLowStock:
-      typeof item.isLowStock === "boolean"
-        ? item.isLowStock
-        : quantity <= lowStockThreshold,
-  };
-};
-
-const normalizeInventory = (payload, storeId = "") => {
-  const data = payload?.data ?? payload;
-  const items = Array.isArray(data)
-    ? data
-    : Array.isArray(data?.items)
-      ? data.items
-      : [];
-
-  return items.flatMap((item, itemIndex) => {
-    if (Array.isArray(item?.variants)) {
-      return item.variants.map((variant, variantIndex) =>
-        normalizeInventoryRow(
-          {
-            ...variant,
-            storeId: item.storeId || variant.storeId || storeId,
-            productVariantId: variant.productVariantId || variant.variantId || "",
-            productName: item.productName || variant.productName || item.name || "-",
-            sku: variant.sku || item.sku || "-",
-            color: variant.color || item.color || "-",
-            size: variant.size || item.size || "-",
-            price: variant.price ?? item.price ?? 0,
-            quantity: variant.quantity ?? item.quantity ?? 0,
-            lowStockThreshold: variant.lowStockThreshold ?? item.lowStockThreshold ?? 0,
-            updatedAt: variant.updatedAt || item.updatedAt || null,
-            isLowStock: variant.isLowStock,
-          },
-          variantIndex,
-          item.storeId || storeId
-        )
-      );
-    }
-
-    return [normalizeInventoryRow(item, itemIndex, storeId)];
+const normalizeInventory = (payload, storeId = "") =>
+  flattenInventoryRecords(toInventoryArray(payload), {
+    fallbackStoreId: storeId,
+    defaultProductName: "Unknown product",
+    defaultText: "-",
   });
-};
 
 const isPositiveInteger = (value) => /^[1-9]\d*$/.test(String(value ?? "").trim());
-
-const groupInventoryItems = (items = []) => {
-  const groups = new Map();
-
-  (Array.isArray(items) ? items : []).forEach((item) => {
-    const key = item.productId || `${item.productName || "Unknown product"}::${item.storeId || ""}`;
-    const existing = groups.get(key);
-
-    if (existing) {
-      existing.variants.push(item);
-      existing.totalQuantity += Number(item.quantity || 0);
-      existing.lowStockCount += item.isLowStock ? 1 : 0;
-      return;
-    }
-
-    groups.set(key, {
-      key,
-      productName: item.productName || "Unknown product",
-      totalQuantity: Number(item.quantity || 0),
-      lowStockCount: item.isLowStock ? 1 : 0,
-      variants: [item],
-    });
-  });
-
-  return Array.from(groups.values());
-};
 
 const ManagerInventoryPage = () => {
   const identity = useMemo(() => getAuthIdentity(), []);
@@ -147,7 +75,7 @@ const ManagerInventoryPage = () => {
     loadInventory();
   }, [storeId]);
 
-  const groupedInventory = useMemo(() => groupInventoryItems(inventory), [inventory]);
+  const groupedInventory = useMemo(() => groupInventoryProducts(inventory), [inventory]);
 
   const selectedPurchaseOrderItems = useMemo(
     () => inventory.filter((item) => selectedItems[item.productVariantId]),
@@ -304,9 +232,7 @@ const ManagerInventoryPage = () => {
                         <div className="manager-inventory__card-main">
                           <span className="manager-inventory__card-title">{group.productName}</span>
                           <span className="manager-inventory__card-subtitle">
-                            {group.lowStockCount > 0
-                              ? `${group.lowStockCount} variant${group.lowStockCount > 1 ? "s" : ""} below threshold`
-                              : "All variants are healthy"}
+                            {getInventoryGroupSubtitle(group)}
                           </span>
                         </div>
                         <div className="manager-inventory__card-stats">
@@ -404,6 +330,8 @@ const ManagerInventoryPage = () => {
 };
 
 export default ManagerInventoryPage;
+
+
 
 
 

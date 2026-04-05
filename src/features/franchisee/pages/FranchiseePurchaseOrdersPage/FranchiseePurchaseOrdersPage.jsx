@@ -11,6 +11,7 @@ import {
   getPurchaseOrderStatuses,
   getPurchaseOrders,
   rejectFranchiseePurchaseOrder,
+  updatePurchaseOrder,
 } from "../../api/stores";
 import "./FranchiseePurchaseOrdersPage.css";
 

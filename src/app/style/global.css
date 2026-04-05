@@ -48,6 +48,12 @@
   --nike-text-muted: #a1a1aa;
   --nike-text-soft: #6b7280;
   --nike-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+
+  --surface-panel-bg: linear-gradient(180deg, rgba(17, 19, 26, 0.96), rgba(12, 15, 22, 0.92));
+  --surface-card-bg: rgba(9, 13, 22, 0.88);
+  --surface-border: rgba(255, 255, 255, 0.06);
+  --surface-border-soft: rgba(255, 255, 255, 0.05);
+  --surface-shadow: 0 20px 44px rgba(0, 0, 0, 0.24);
 }
 
 * {
@@ -93,3 +99,4 @@ img {
   margin: 0 auto;
   padding: 0 24px;
 }
+

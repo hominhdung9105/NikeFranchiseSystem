@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { getStoreStatuses } from "@/shared/api/statuses.js";
+import { getInventoryGroupSubtitle, groupInventoryProducts } from "@/shared/utils/inventory.js";
 import Pagination from "@/shared/components/molecules/pagination/Pagination";
 import AdminMenu from "../../components/adminMenu/AdminMenu";
 import StatusBadge from "../../components/statusBadge/StatusBadge";
@@ -33,35 +34,6 @@ const getStatusLabel = (status, options = []) =>
       (Number.isFinite(Number(status)) && item.id === Number(status))
   )?.label || status || "Unknown";
 
-const groupInventoryItems = (items = []) => {
-  const groups = new Map();
-
-  (Array.isArray(items) ? items : []).forEach((item) => {
-    const key = item.productId || `${item.productName || "Unknown product"}::${item.storeId || ""}`;
-    const existing = groups.get(key);
-
-    if (existing) {
-      existing.variants.push(item);
-      existing.totalQuantity += Number(item.quantity || 0);
-      existing.lowStockCount += item.isLowStock ? 1 : 0;
-      existing.updatedAt = existing.updatedAt && item.updatedAt
-        ? (new Date(existing.updatedAt) > new Date(item.updatedAt) ? existing.updatedAt : item.updatedAt)
-        : existing.updatedAt || item.updatedAt || null;
-      return;
-    }
-
-    groups.set(key, {
-      key,
-      productName: item.productName || "Unknown product",
-      totalQuantity: Number(item.quantity || 0),
-      lowStockCount: item.isLowStock ? 1 : 0,
-      updatedAt: item.updatedAt || null,
-      variants: [item],
-    });
-  });
-
-  return Array.from(groups.values());
-};
 
 export default function StoresPage() {
   const [stores, setStores] = useState([]);
@@ -163,7 +135,7 @@ export default function StoresPage() {
     };
   }, [inventoryPage, pageMode, selectedStore]);
 
-  const groupedInventory = useMemo(() => groupInventoryItems(inventoryList), [inventoryList]);
+  const groupedInventory = useMemo(() => groupInventoryProducts(inventoryList), [inventoryList]);
 
   const toggleProductGroup = (groupKey) => {
     setExpandedProducts((current) => ({
@@ -284,9 +256,7 @@ export default function StoresPage() {
                     <div className="stores-inventory__card-main">
                       <span className="stores-inventory__card-title">{group.productName}</span>
                       <span className="stores-inventory__card-subtitle">
-                        {group.lowStockCount > 0
-                          ? `${group.lowStockCount} variant${group.lowStockCount > 1 ? "s" : ""} below threshold`
-                          : "All variants are healthy"}
+                        {getInventoryGroupSubtitle(group)}
                       </span>
                     </div>
 
@@ -357,6 +327,8 @@ export default function StoresPage() {
     </section>
   );
 }
+
+
 
 
 

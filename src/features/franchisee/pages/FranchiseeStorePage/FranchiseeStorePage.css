@@ -249,9 +249,9 @@
 }
 
 .inventory-accordion__card {
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--surface-border);
   border-radius: 22px;
-  background: linear-gradient(180deg, rgba(17, 19, 26, 0.96), rgba(12, 15, 22, 0.92));
+  background: var(--surface-panel-bg);
   overflow: hidden;
 }
 
@@ -306,7 +306,7 @@
 }
 
 .inventory-accordion__pill {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--surface-border);
   color: #dbe4f0;
 }
 
@@ -391,4 +391,5 @@
     grid-template-columns: 1fr;
   }
 }
+
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import useScrollReveal from '../../../shared/hooks/useScrollReveal';
+import useScrollReveal from '@/shared/hooks/useScrollReveal';
 import './BrandStory.css';
 
 const BrandStory = () => {

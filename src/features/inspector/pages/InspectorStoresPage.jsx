@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { ImagePlus, Save } from "lucide-react";
 import { toast } from "sonner";
 import InspectorShell from "../components/InspectorShell.jsx";
+import InspectorProgressForm from "../components/InspectorProgressForm.jsx";
+import InspectorProgressTimeline from "../components/InspectorProgressTimeline.jsx";
+import InspectorStoreList from "../components/InspectorStoreList.jsx";
 import {
   createConstructionProgress,
   getConstructionProgressByStore,
@@ -126,6 +128,10 @@ const InspectorStoresPage = () => {
     setForm(createInitialForm());
   };
 
+  const handleFormFieldChange = (field, value) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+  };
+
   const refreshAfterMutation = async (storeId) => {
     await loadStores();
     await loadProgress(storeId);
@@ -165,167 +171,31 @@ const InspectorStoresPage = () => {
 
       {!loading ? (
         <section className="inspector-stores">
-          <aside className="inspector-stores__sidebar">
-            <div className="inspector-stores__panel">
-              <div className="inspector-stores__panel-head">
-                <div>
-                  <h2>Assigned Stores</h2>
-                  <p>Select one store to review progress and save a new update.</p>
-                </div>
-              </div>
-
-              <div className="inspector-stores__store-list">
-                {stores.map((store) => {
-                  const isActive = selectedStore?.storeId === store.storeId;
-                  return (
-                    <button
-                      key={store.storeId}
-                      type="button"
-                      className={`inspector-stores__store-card ${isActive ? "inspector-stores__store-card--active" : ""}`}
-                      onClick={() => handleSelectStore(store.storeId)}
-                    >
-                      <div className="inspector-stores__store-main">
-                        <strong>{store.storeName || store.storeId}</strong>
-                        <small>{store.region || "-"}</small>
-                      </div>
-                      <div className="inspector-stores__store-meta">
-                        <span>{store.status || "Unknown"}</span>
-                        <span>{store.progressUpdates} updates</span>
-                      </div>
-                    </button>
-                  );
-                })}
-
-                {stores.length === 0 ? <div className="inspector-stores__state">No stores found.</div> : null}
-              </div>
-            </div>
-          </aside>
+          <InspectorStoreList
+            stores={stores}
+            selectedStoreId={selectedStore?.storeId || ""}
+            onSelectStore={handleSelectStore}
+          />
 
           <div className="inspector-stores__content">
             <div className="inspector-stores__workspace">
-              <section className="inspector-stores__panel inspector-stores__panel--form">
-                <div className="inspector-stores__panel-head">
-                  <div>
-                    <h2>{selectedStore?.storeName || "Select a store"}</h2>
-                    <p>Save a new construction milestone with a short description and an optional image.</p>
-                  </div>
-                </div>
+              <InspectorProgressForm
+                selectedStore={selectedStore}
+                selectedStoreId={selectedStoreId}
+                form={form}
+                saving={saving}
+                canSubmit={canSubmit}
+                onFieldChange={handleFormFieldChange}
+                onImageChange={(file) => handleFormFieldChange("image", file)}
+                onSubmit={handleSubmit}
+              />
 
-                <div className="inspector-stores__hero">
-                  <div className="inspector-stores__hero-card">
-                    <span>Status</span>
-                    <strong>{selectedStore?.status || "Unknown"}</strong>
-                  </div>
-                  <div className="inspector-stores__hero-card">
-                    <span>Region</span>
-                    <strong>{selectedStore?.region || "-"}</strong>
-                  </div>
-                  <div className="inspector-stores__hero-card">
-                    <span>Progress updates</span>
-                    <strong>{selectedStore?.progressUpdates ?? 0}</strong>
-                  </div>
-                </div>
-
-                <form className="inspector-stores__form" onSubmit={handleSubmit}>
-                  <div className="inspector-stores__form-grid">
-                    <label className="inspector-stores__field">
-                      <span>Stage name</span>
-                      <input
-                        value={form.stageName}
-                        onChange={(event) => setForm((prev) => ({ ...prev, stageName: event.target.value }))}
-                        placeholder="Interior completed"
-                      />
-                    </label>
-
-                    <label className="inspector-stores__field">
-                      <span>Progress image</span>
-                      <div className="inspector-stores__upload">
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={(event) => {
-                            const nextFile = event.target.files?.[0] || null;
-                            setForm((prev) => ({ ...prev, image: nextFile }));
-                          }}
-                        />
-                        <div className="inspector-stores__upload-copy">
-                          <ImagePlus size={18} />
-                          <div>
-                            <strong>{form.image ? form.image.name : "Choose an image"}</strong>
-                            <small>{form.image ? "Ready to upload with this progress update." : "PNG, JPG, or any image file supported by your browser."}</small>
-                          </div>
-                        </div>
-                      </div>
-                    </label>
-                  </div>
-
-                  <label className="inspector-stores__field">
-                    <span>Description</span>
-                    <textarea
-                      value={form.description}
-                      onChange={(event) => setForm((prev) => ({ ...prev, description: event.target.value }))}
-                      placeholder="Describe what was completed, checked, or observed at this stage."
-                      rows={5}
-                    />
-                  </label>
-
-                  <label className="inspector-stores__checkbox">
-                    <input
-                      type="checkbox"
-                      checked={form.advanceStoreStage}
-                      onChange={(event) => setForm((prev) => ({ ...prev, advanceStoreStage: event.target.checked }))}
-                    />
-                    <div>
-                      <strong>Advance store stage after saving</strong>
-                      <small>Use this only when the current milestone is fully completed and the store is ready for the next workflow step.</small>
-                    </div>
-                  </label>
-
-                  <div className="inspector-stores__actions">
-                    <button type="submit" disabled={!canSubmit || saving || !selectedStoreId} className="inspector-stores__primary">
-                      <Save size={16} />
-                      <span>{saving ? "Saving..." : "Save Progress"}</span>
-                    </button>
-                  </div>
-                </form>
-              </section>
-
-              <section className="inspector-stores__panel inspector-stores__panel--timeline">
-                <div className="inspector-stores__panel-head">
-                  <div>
-                    <h2>Progress Timeline</h2>
-                    <p>Read-only history for the selected store, ordered from newest to oldest.</p>
-                  </div>
-                </div>
-
-                {progressLoading ? <div className="inspector-stores__state">Loading construction progress...</div> : null}
-                {progressError ? <div className="inspector-stores__state inspector-stores__state--error">{progressError}</div> : null}
-
-                {!progressLoading ? (
-                  <div className="inspector-stores__timeline">
-                    {progressList.map((item) => (
-                      <article key={item.id} className="inspector-stores__timeline-card">
-                        <div className="inspector-stores__timeline-head">
-                          <div>
-                            <strong>{item.stageName || "Progress"}</strong>
-                            <small>{formatDateTime(item.createdAt)}</small>
-                          </div>
-                          {item.imageUrl ? (
-                            <a className="inspector-stores__link" href={item.imageUrl} target="_blank" rel="noreferrer">
-                              Open image
-                            </a>
-                          ) : null}
-                        </div>
-                        <p>{item.description || "-"}</p>
-                      </article>
-                    ))}
-
-                    {!progressError && progressList.length === 0 ? (
-                      <div className="inspector-stores__state">No progress records found for this store.</div>
-                    ) : null}
-                  </div>
-                ) : null}
-              </section>
+              <InspectorProgressTimeline
+                progressLoading={progressLoading}
+                progressError={progressError}
+                progressList={progressList}
+                formatDateTime={formatDateTime}
+              />
             </div>
           </div>
         </section>
@@ -335,4 +205,3 @@ const InspectorStoresPage = () => {
 };
 
 export default InspectorStoresPage;
-

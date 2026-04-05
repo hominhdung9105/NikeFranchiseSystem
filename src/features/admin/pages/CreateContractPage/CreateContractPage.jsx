@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
-import { Button, Input } from "@/shared/components/atoms";
+import Button from "@/shared/components/atoms/button/Button.jsx";
+import Input from "@/shared/components/atoms/input/Input.jsx";
 import { getAdminApplicationDetail } from "@/features/franchiseAdmin/api/adminApplications";
 import { createContract } from "../../api/contracts";
 import "./CreateContractPage.css";
@@ -258,3 +259,4 @@ const CreateContractPage = () => {
 };
 
 export default CreateContractPage;
+
