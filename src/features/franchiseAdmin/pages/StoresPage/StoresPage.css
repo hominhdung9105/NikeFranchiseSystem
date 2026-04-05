@@ -99,3 +99,52 @@
     width: 100%;
   }
 }
+
+.stores-table__group-row td {
+  padding: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.stores-table__group-cell {
+  padding: 0;
+}
+
+.stores-table__group-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.03);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.stores-table__group-title {
+  font-weight: 700;
+}
+
+.stores-table__group-meta {
+  flex: 1;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.stores-table__group-chevron {
+  color: #f8fafc;
+  font-weight: 700;
+  font-size: 0.86rem;
+}
+
+.stores-table__variant-row td:first-child {
+  padding-left: 28px;
+}
+
+.stores-table__variant-label {
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  font-weight: 600;
+}

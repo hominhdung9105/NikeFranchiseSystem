@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { getStoreStatuses } from "@/shared/api/statuses.js";
 import Pagination from "@/shared/components/molecules/pagination/Pagination";
@@ -33,6 +33,36 @@ const getStatusLabel = (status, options = []) =>
       (Number.isFinite(Number(status)) && item.id === Number(status))
   )?.label || status || "Unknown";
 
+const groupInventoryItems = (items = []) => {
+  const groups = new Map();
+
+  (Array.isArray(items) ? items : []).forEach((item) => {
+    const key = item.productId || `${item.productName || "Unknown product"}::${item.storeId || ""}`;
+    const existing = groups.get(key);
+
+    if (existing) {
+      existing.variants.push(item);
+      existing.totalQuantity += Number(item.quantity || 0);
+      existing.lowStockCount += item.isLowStock ? 1 : 0;
+      existing.updatedAt = existing.updatedAt && item.updatedAt
+        ? (new Date(existing.updatedAt) > new Date(item.updatedAt) ? existing.updatedAt : item.updatedAt)
+        : existing.updatedAt || item.updatedAt || null;
+      return;
+    }
+
+    groups.set(key, {
+      key,
+      productName: item.productName || "Unknown product",
+      totalQuantity: Number(item.quantity || 0),
+      lowStockCount: item.isLowStock ? 1 : 0,
+      updatedAt: item.updatedAt || null,
+      variants: [item],
+    });
+  });
+
+  return Array.from(groups.values());
+};
+
 export default function StoresPage() {
   const [stores, setStores] = useState([]);
   const [statusOptions, setStatusOptions] = useState([]);
@@ -44,6 +74,7 @@ export default function StoresPage() {
   const [inventoryPage, setInventoryPage] = useState(1);
   const [inventoryLoading, setInventoryLoading] = useState(false);
   const [inventoryError, setInventoryError] = useState("");
+  const [expandedProducts, setExpandedProducts] = useState({});
   const [inventoryPagination, setInventoryPagination] = useState({
     totalPages: 1,
     totalCount: 0,
@@ -132,10 +163,20 @@ export default function StoresPage() {
     };
   }, [inventoryPage, pageMode, selectedStore]);
 
+  const groupedInventory = useMemo(() => groupInventoryItems(inventoryList), [inventoryList]);
+
+  const toggleProductGroup = (groupKey) => {
+    setExpandedProducts((current) => ({
+      ...current,
+      [groupKey]: !current[groupKey],
+    }));
+  };
+
   const openStoreInventory = (store) => {
     setSelectedStore(store);
     setInventoryPage(1);
     setInventoryError("");
+    setExpandedProducts({});
     setPageMode(PAGE_MODE.INVENTORY_DETAIL);
   };
 
@@ -145,6 +186,7 @@ export default function StoresPage() {
     setInventoryList([]);
     setInventoryPage(1);
     setInventoryError("");
+    setExpandedProducts({});
   };
 
   return (
@@ -243,33 +285,60 @@ export default function StoresPage() {
                 </tr>
               </thead>
               <tbody>
-                {inventoryList.map((item) => (
-                  <tr
-                    key={item.id || item.productVariantId}
-                    className={`application-table__row ${item.isLowStock ? "stores-table__inventory-row--low" : ""}`}
-                  >
-                    <td>{item.productName || "-"}</td>
-                    <td>{item.sku || "-"}</td>
-                    <td>{item.color || "-"}</td>
-                    <td>{item.size || "-"}</td>
-                    <td>{item.quantity}</td>
-                    <td>{item.lowStockThreshold}</td>
-                    <td>
-                      <span
-                        className={`stores-table__inventory-status ${
-                          item.isLowStock
-                            ? "stores-table__inventory-status--low"
-                            : "stores-table__inventory-status--healthy"
-                        }`}
-                      >
-                        {item.isLowStock ? "Low stock" : "Healthy"}
-                      </span>
-                    </td>
-                    <td>{fmtDate(item.updatedAt)}</td>
-                  </tr>
-                ))}
+                {groupedInventory.map((group) => {
+                  const isExpanded = Boolean(expandedProducts[group.key]);
 
-                {!inventoryLoading && inventoryList.length === 0 && (
+                  return (
+                    <>
+                      <tr key={group.key} className="stores-table__group-row">
+                        <td colSpan={8} className="stores-table__group-cell">
+                          <button
+                            type="button"
+                            className="stores-table__group-toggle"
+                            onClick={() => toggleProductGroup(group.key)}
+                          >
+                            <span className="stores-table__group-title">{group.productName}</span>
+                            <span className="stores-table__group-meta">
+                              {group.variants.length} variants • {group.totalQuantity} units
+                              {group.lowStockCount > 0 ? ` • ${group.lowStockCount} low stock` : ""}
+                            </span>
+                            <span className="stores-table__group-chevron">{isExpanded ? "Hide" : "Show"}</span>
+                          </button>
+                        </td>
+                      </tr>
+
+                      {isExpanded
+                        ? group.variants.map((item) => (
+                            <tr
+                              key={item.id || item.productVariantId}
+                              className={`application-table__row stores-table__variant-row ${item.isLowStock ? "stores-table__inventory-row--low" : ""}`}
+                            >
+                              <td><span className="stores-table__variant-label">Variant</span></td>
+                              <td>{item.sku || "-"}</td>
+                              <td>{item.color || "-"}</td>
+                              <td>{item.size || "-"}</td>
+                              <td>{item.quantity}</td>
+                              <td>{item.lowStockThreshold}</td>
+                              <td>
+                                <span
+                                  className={`stores-table__inventory-status ${
+                                    item.isLowStock
+                                      ? "stores-table__inventory-status--low"
+                                      : "stores-table__inventory-status--healthy"
+                                  }`}
+                                >
+                                  {item.isLowStock ? "Low stock" : "Healthy"}
+                                </span>
+                              </td>
+                              <td>{fmtDate(item.updatedAt)}</td>
+                            </tr>
+                          ))
+                        : null}
+                    </>
+                  );
+                })}
+
+                {!inventoryLoading && groupedInventory.length === 0 && (
                   <tr>
                     <td colSpan={8} style={{ textAlign: "center", padding: "24px", color: "var(--text-secondary)" }}>
                       No inventory found for this store.
@@ -293,3 +362,6 @@ export default function StoresPage() {
     </section>
   );
 }
+
+
+

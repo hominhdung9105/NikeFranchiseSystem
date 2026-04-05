@@ -32,6 +32,32 @@ const getStatusLabel = (status, options = []) =>
       (Number.isFinite(Number(status)) && item.id === Number(status))
   )?.label || status || "Unknown";
 
+const groupInventoryItems = (items = []) => {
+  const groups = new Map();
+
+  (Array.isArray(items) ? items : []).forEach((item) => {
+    const key = item.productId || `${item.productName || "Unknown product"}::${item.storeId || ""}`;
+    const existing = groups.get(key);
+
+    if (existing) {
+      existing.variants.push(item);
+      existing.totalQuantity += Number(item.quantity || 0);
+      existing.lowStockCount += item.isLowStock ? 1 : 0;
+      return;
+    }
+
+    groups.set(key, {
+      key,
+      productName: item.productName || "Unknown product",
+      totalQuantity: Number(item.quantity || 0),
+      lowStockCount: item.isLowStock ? 1 : 0,
+      variants: [item],
+    });
+  });
+
+  return Array.from(groups.values());
+};
+
 const FranchiseeStorePage = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -49,6 +75,7 @@ const FranchiseeStorePage = () => {
   const [draftQuantities, setDraftQuantities] = useState({});
   const [submittingPO, setSubmittingPO] = useState(false);
   const [editingPurchaseOrder, setEditingPurchaseOrder] = useState(null);
+  const [expandedProducts, setExpandedProducts] = useState({});
 
   const purchaseOrderEditDraft = location.state?.purchaseOrderEdit || null;
 
@@ -177,6 +204,8 @@ const FranchiseeStorePage = () => {
     };
   }, [pageMode, selectedStore]);
 
+  const groupedInventory = useMemo(() => groupInventoryItems(inventory), [inventory]);
+
   const selectedPurchaseOrderItems = useMemo(
     () =>
       inventory.filter((item) => selectedItems[item.productVariantId]),
@@ -193,9 +222,17 @@ const FranchiseeStorePage = () => {
     !hasInvalidQuantity &&
     !submittingPO;
 
+  const toggleProductGroup = (groupKey) => {
+    setExpandedProducts((current) => ({
+      ...current,
+      [groupKey]: !current[groupKey],
+    }));
+  };
+
   const openInventoryDetail = (store) => {
     setSelectedStore(store);
     setPageMode(PAGE_MODE.INVENTORY_DETAIL);
+    setExpandedProducts({});
     resetPurchaseOrderDraft();
   };
 
@@ -204,6 +241,7 @@ const FranchiseeStorePage = () => {
     setSelectedStore(null);
     setInventory([]);
     setInventoryError("");
+    setExpandedProducts({});
     resetPurchaseOrderDraft();
   };
 
@@ -425,63 +463,90 @@ const FranchiseeStorePage = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {inventory.length === 0 ? (
+                  {groupedInventory.length === 0 ? (
                     <tr>
                       <td colSpan={poMode ? 10 : 8}>No inventory found for this store.</td>
                     </tr>
                   ) : (
-                    inventory.map((item) => {
-                      const variantId = item.productVariantId;
-                      const isSelected = Boolean(selectedItems[variantId]);
-                      const quantityValue = draftQuantities[variantId] || "";
-                      const showInvalidQuantity = isSelected && !isPositiveInteger(quantityValue);
+                    groupedInventory.map((group) => {
+                      const isExpanded = Boolean(expandedProducts[group.key]);
 
                       return (
-                        <tr key={item.id || variantId} className={item.isLowStock ? "inventory-row--low" : ""}>
-                          {poMode ? (
-                            <td className="inventory-selection-cell">
-                              <input
-                                type="checkbox"
-                                aria-label={`Select ${item.productName}`}
-                                checked={isSelected}
-                                onChange={(event) => handleTogglePurchaseItem(item, event.target.checked)}
-                              />
+                        <>
+                          <tr className="inventory-group-row" key={group.key}>
+                            <td colSpan={poMode ? 10 : 8} className="inventory-group-cell">
+                              <button
+                                type="button"
+                                className="inventory-group-toggle"
+                                onClick={() => toggleProductGroup(group.key)}
+                              >
+                                <span className="inventory-group-title">{group.productName}</span>
+                                <span className="inventory-group-meta">
+                                  {group.variants.length} variants • {group.totalQuantity} units
+                                  {group.lowStockCount > 0 ? ` • ${group.lowStockCount} low stock` : ""}
+                                </span>
+                                <span className="inventory-group-chevron">{isExpanded ? "Hide" : "Show"}</span>
+                              </button>
                             </td>
-                          ) : null}
-                          <td>{item.productName || "-"}</td>
-                          <td>{item.sku || "-"}</td>
-                          <td>{item.color || "-"}</td>
-                          <td>{item.size || "-"}</td>
-                          <td>{item.quantity}</td>
-                          <td>{item.lowStockThreshold}</td>
-                          <td>
-                            <span
-                              className={`inventory-status ${
-                                item.isLowStock ? "inventory-status--low" : "inventory-status--healthy"
-                              }`}
-                            >
-                              {item.isLowStock ? "Low stock" : "Healthy"}
-                            </span>
-                          </td>
-                          <td>{formatDate(item.updatedAt)}</td>
-                          {poMode ? (
-                            <td>
-                              <input
-                                type="number"
-                                min="1"
-                                step="1"
-                                inputMode="numeric"
-                                aria-label={`PO quantity for ${item.productName}`}
-                                className={`inventory-quantity-input ${
-                                  showInvalidQuantity ? "inventory-quantity-input--error" : ""
-                                }`}
-                                disabled={!isSelected}
-                                value={quantityValue}
-                                onChange={(event) => handleQuantityChange(variantId, event.target.value)}
-                              />
-                            </td>
-                          ) : null}
-                        </tr>
+                          </tr>
+
+                          {isExpanded
+                            ? group.variants.map((item) => {
+                                const variantId = item.productVariantId;
+                                const isSelected = Boolean(selectedItems[variantId]);
+                                const quantityValue = draftQuantities[variantId] || "";
+                                const showInvalidQuantity = isSelected && !isPositiveInteger(quantityValue);
+
+                                return (
+                                  <tr key={item.id || variantId} className={`inventory-variant-row ${item.isLowStock ? "inventory-row--low" : ""}`}>
+                                    {poMode ? (
+                                      <td className="inventory-selection-cell">
+                                        <input
+                                          type="checkbox"
+                                          aria-label={`Select ${item.productName}`}
+                                          checked={isSelected}
+                                          onChange={(event) => handleTogglePurchaseItem(item, event.target.checked)}
+                                        />
+                                      </td>
+                                    ) : null}
+                                    <td><span className="inventory-variant-label">Variant</span></td>
+                                    <td>{item.sku || "-"}</td>
+                                    <td>{item.color || "-"}</td>
+                                    <td>{item.size || "-"}</td>
+                                    <td>{item.quantity}</td>
+                                    <td>{item.lowStockThreshold}</td>
+                                    <td>
+                                      <span
+                                        className={`inventory-status ${
+                                          item.isLowStock ? "inventory-status--low" : "inventory-status--healthy"
+                                        }`}
+                                      >
+                                        {item.isLowStock ? "Low stock" : "Healthy"}
+                                      </span>
+                                    </td>
+                                    <td>{formatDate(item.updatedAt)}</td>
+                                    {poMode ? (
+                                      <td>
+                                        <input
+                                          type="number"
+                                          min="1"
+                                          step="1"
+                                          inputMode="numeric"
+                                          aria-label={`PO quantity for ${item.productName}`}
+                                          className={`inventory-quantity-input ${
+                                            showInvalidQuantity ? "inventory-quantity-input--error" : ""
+                                          }`}
+                                          disabled={!isSelected}
+                                          value={quantityValue}
+                                          onChange={(event) => handleQuantityChange(variantId, event.target.value)}
+                                        />
+                                      </td>
+                                    ) : null}
+                                  </tr>
+                                );
+                              })
+                            : null}
+                        </>
                       );
                     })
                   )}
@@ -502,3 +567,6 @@ const FranchiseeStorePage = () => {
 };
 
 export default FranchiseeStorePage;
+
+
+
