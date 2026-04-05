@@ -148,3 +148,147 @@
   font-size: 0.88rem;
   font-weight: 600;
 }
+
+.stores-inventory__list {
+  display: grid;
+  gap: 16px;
+}
+
+.stores-inventory__card {
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.88), rgba(15, 23, 42, 0.72));
+  overflow: hidden;
+}
+
+.stores-inventory__card-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 20px 22px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.stores-inventory__card-main {
+  display: grid;
+  gap: 6px;
+}
+
+.stores-inventory__card-title {
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.stores-inventory__card-subtitle {
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+}
+
+.stores-inventory__card-stats {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.stores-inventory__stat-pill,
+.stores-inventory__expand-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.stores-inventory__stat-pill {
+  background: rgba(255, 255, 255, 0.06);
+  color: #dbe4f0;
+}
+
+.stores-inventory__expand-pill {
+  background: rgba(255, 159, 67, 0.18);
+  color: #ffd8b0;
+}
+
+.stores-inventory__variants {
+  padding: 0 22px 20px;
+}
+
+.stores-inventory__variant-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 1.3fr 0.7fr 0.7fr 0.9fr 0.9fr;
+  gap: 14px;
+  align-items: center;
+}
+
+.stores-inventory__variant-head {
+  padding: 0 14px 10px;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.stores-inventory__variant-row {
+  padding: 14px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.stores-inventory__variant-row + .stores-inventory__variant-row {
+  margin-top: 10px;
+}
+
+.stores-inventory__variant-row--low {
+  background: rgba(239, 68, 68, 0.08);
+}
+
+.stores-inventory__variant-name {
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.stores-inventory__variant-sub {
+  margin-top: 4px;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.stores-inventory__empty {
+  padding: 28px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  .stores-inventory__card-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .stores-inventory__card-stats {
+    justify-content: flex-start;
+  }
+
+  .stores-inventory__variant-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .stores-inventory__variant-head {
+    display: none;
+  }
+}

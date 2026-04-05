@@ -119,3 +119,152 @@
   font-size: 0.88rem;
   font-weight: 600;
 }
+
+.manager-inventory__accordion {
+  display: grid;
+  gap: 16px;
+}
+
+.manager-inventory__card {
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.88), rgba(15, 23, 42, 0.72));
+  overflow: hidden;
+}
+
+.manager-inventory__card-summary {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 20px 22px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.manager-inventory__card-main {
+  display: grid;
+  gap: 6px;
+}
+
+.manager-inventory__card-title {
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.manager-inventory__card-subtitle {
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+}
+
+.manager-inventory__card-stats {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.manager-inventory__stat-pill,
+.manager-inventory__expand-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.manager-inventory__stat-pill {
+  background: rgba(255, 255, 255, 0.06);
+  color: #dbe4f0;
+}
+
+.manager-inventory__expand-pill {
+  background: rgba(255, 159, 67, 0.18);
+  color: #ffd8b0;
+}
+
+.manager-inventory__card-body {
+  padding: 0 22px 20px;
+}
+
+.manager-inventory__variant-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 1.3fr 0.7fr 0.9fr 0.9fr;
+  gap: 14px;
+  align-items: center;
+}
+
+.manager-inventory__variant-grid--po {
+  grid-template-columns: 0.4fr 1.2fr 1.2fr 0.7fr 0.9fr 0.9fr 0.8fr;
+}
+
+.manager-inventory__variant-head {
+  padding: 0 14px 10px;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.manager-inventory__variant-card {
+  padding: 14px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.manager-inventory__variant-card + .manager-inventory__variant-card {
+  margin-top: 10px;
+}
+
+.manager-inventory__variant-card--low {
+  background: rgba(255, 140, 26, 0.08);
+}
+
+.manager-inventory__variant-name {
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.manager-inventory__variant-sub {
+  margin-top: 4px;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.manager-inventory__empty {
+  padding: 28px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+@media (max-width: 960px) {
+  .manager-inventory__card-summary {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .manager-inventory__card-stats {
+    justify-content: flex-start;
+  }
+
+  .manager-inventory__variant-head {
+    display: none;
+  }
+
+  .manager-inventory__variant-grid,
+  .manager-inventory__variant-grid--po {
+    grid-template-columns: 1fr;
+  }
+}

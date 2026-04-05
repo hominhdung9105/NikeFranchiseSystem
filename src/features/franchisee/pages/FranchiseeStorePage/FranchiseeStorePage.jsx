@@ -446,112 +446,106 @@ const FranchiseeStorePage = () => {
           ) : null}
 
           {!inventoryLoading && !inventoryError ? (
-            <div className="franchisee-table-wrap">
-              <table className="franchisee-table">
-                <thead>
-                  <tr>
-                    {poMode ? <th>Select</th> : null}
-                    <th>Product</th>
-                    <th>SKU</th>
-                    <th>Color</th>
-                    <th>Size</th>
-                    <th>Quantity</th>
-                    <th>Low Stock Threshold</th>
-                    <th>Status</th>
-                    <th>Updated At</th>
-                    {poMode ? <th>PO Quantity</th> : null}
-                  </tr>
-                </thead>
-                <tbody>
-                  {groupedInventory.length === 0 ? (
-                    <tr>
-                      <td colSpan={poMode ? 10 : 8}>No inventory found for this store.</td>
-                    </tr>
-                  ) : (
-                    groupedInventory.map((group) => {
-                      const isExpanded = Boolean(expandedProducts[group.key]);
+            <div className="inventory-accordion">
+              {groupedInventory.length === 0 ? (
+                <div className="inventory-accordion__empty">No inventory found for this store.</div>
+              ) : (
+                groupedInventory.map((group) => {
+                  const isExpanded = Boolean(expandedProducts[group.key]);
 
-                      return (
-                        <>
-                          <tr className="inventory-group-row" key={group.key}>
-                            <td colSpan={poMode ? 10 : 8} className="inventory-group-cell">
-                              <button
-                                type="button"
-                                className="inventory-group-toggle"
-                                onClick={() => toggleProductGroup(group.key)}
+                  return (
+                    <article key={group.key} className="inventory-accordion__card">
+                      <button
+                        type="button"
+                        className="inventory-accordion__summary"
+                        onClick={() => toggleProductGroup(group.key)}
+                      >
+                        <div className="inventory-accordion__main">
+                          <span className="inventory-accordion__title">{group.productName}</span>
+                          <span className="inventory-accordion__subtitle">
+                            {group.lowStockCount > 0
+                              ? `${group.lowStockCount} variant${group.lowStockCount > 1 ? "s" : ""} below threshold`
+                              : "All variants are healthy"}
+                          </span>
+                        </div>
+                        <div className="inventory-accordion__stats">
+                          <span className="inventory-accordion__pill">{group.variants.length} variants</span>
+                          <span className="inventory-accordion__pill">{group.totalQuantity} units</span>
+                          <span className="inventory-accordion__expand">{isExpanded ? "Hide" : "Show"}</span>
+                        </div>
+                      </button>
+
+                      {isExpanded ? (
+                        <div className="inventory-accordion__body">
+                          <div className={`inventory-accordion__variant-head inventory-accordion__variant-grid ${poMode ? "inventory-accordion__variant-grid--po" : ""}`}>
+                            {poMode ? <span>Select</span> : null}
+                            <span>Variant</span>
+                            <span>SKU</span>
+                            <span>Quantity</span>
+                            <span>Status</span>
+                            <span>Updated</span>
+                            {poMode ? <span>PO Qty</span> : null}
+                          </div>
+
+                          {group.variants.map((item) => {
+                            const variantId = item.productVariantId;
+                            const isSelected = Boolean(selectedItems[variantId]);
+                            const quantityValue = draftQuantities[variantId] || "";
+                            const showInvalidQuantity = isSelected && !isPositiveInteger(quantityValue);
+
+                            return (
+                              <div
+                                key={item.id || variantId}
+                                className={`inventory-accordion__variant-grid ${poMode ? "inventory-accordion__variant-grid--po" : ""} inventory-accordion__variant-row ${item.isLowStock ? "inventory-accordion__variant-row--low" : ""}`}
                               >
-                                <span className="inventory-group-title">{group.productName}</span>
-                                <span className="inventory-group-meta">
-                                  {group.variants.length} variants • {group.totalQuantity} units
-                                  {group.lowStockCount > 0 ? ` • ${group.lowStockCount} low stock` : ""}
+                                {poMode ? (
+                                  <label className="inventory-selection-cell">
+                                    <input
+                                      type="checkbox"
+                                      aria-label={`Select ${item.productName}`}
+                                      checked={isSelected}
+                                      onChange={(event) => handleTogglePurchaseItem(item, event.target.checked)}
+                                    />
+                                  </label>
+                                ) : null}
+                                <div>
+                                  <div className="inventory-accordion__variant-name">{item.color || "Default"}</div>
+                                  <div className="inventory-accordion__variant-sub">Size {item.size || "-"} • Threshold {item.lowStockThreshold}</div>
+                                </div>
+                                <span>{item.sku || "-"}</span>
+                                <span>{item.quantity}</span>
+                                <span
+                                  className={`inventory-status ${
+                                    item.isLowStock ? "inventory-status--low" : "inventory-status--healthy"
+                                  }`}
+                                >
+                                  {item.isLowStock ? "Low stock" : "Healthy"}
                                 </span>
-                                <span className="inventory-group-chevron">{isExpanded ? "Hide" : "Show"}</span>
-                              </button>
-                            </td>
-                          </tr>
-
-                          {isExpanded
-                            ? group.variants.map((item) => {
-                                const variantId = item.productVariantId;
-                                const isSelected = Boolean(selectedItems[variantId]);
-                                const quantityValue = draftQuantities[variantId] || "";
-                                const showInvalidQuantity = isSelected && !isPositiveInteger(quantityValue);
-
-                                return (
-                                  <tr key={item.id || variantId} className={`inventory-variant-row ${item.isLowStock ? "inventory-row--low" : ""}`}>
-                                    {poMode ? (
-                                      <td className="inventory-selection-cell">
-                                        <input
-                                          type="checkbox"
-                                          aria-label={`Select ${item.productName}`}
-                                          checked={isSelected}
-                                          onChange={(event) => handleTogglePurchaseItem(item, event.target.checked)}
-                                        />
-                                      </td>
-                                    ) : null}
-                                    <td><span className="inventory-variant-label">Variant</span></td>
-                                    <td>{item.sku || "-"}</td>
-                                    <td>{item.color || "-"}</td>
-                                    <td>{item.size || "-"}</td>
-                                    <td>{item.quantity}</td>
-                                    <td>{item.lowStockThreshold}</td>
-                                    <td>
-                                      <span
-                                        className={`inventory-status ${
-                                          item.isLowStock ? "inventory-status--low" : "inventory-status--healthy"
-                                        }`}
-                                      >
-                                        {item.isLowStock ? "Low stock" : "Healthy"}
-                                      </span>
-                                    </td>
-                                    <td>{formatDate(item.updatedAt)}</td>
-                                    {poMode ? (
-                                      <td>
-                                        <input
-                                          type="number"
-                                          min="1"
-                                          step="1"
-                                          inputMode="numeric"
-                                          aria-label={`PO quantity for ${item.productName}`}
-                                          className={`inventory-quantity-input ${
-                                            showInvalidQuantity ? "inventory-quantity-input--error" : ""
-                                          }`}
-                                          disabled={!isSelected}
-                                          value={quantityValue}
-                                          onChange={(event) => handleQuantityChange(variantId, event.target.value)}
-                                        />
-                                      </td>
-                                    ) : null}
-                                  </tr>
-                                );
-                              })
-                            : null}
-                        </>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
+                                <span>{formatDate(item.updatedAt)}</span>
+                                {poMode ? (
+                                  <input
+                                    type="number"
+                                    min="1"
+                                    step="1"
+                                    inputMode="numeric"
+                                    aria-label={`PO quantity for ${item.productName}`}
+                                    className={`inventory-quantity-input ${
+                                      showInvalidQuantity ? "inventory-quantity-input--error" : ""
+                                    }`}
+                                    disabled={!isSelected}
+                                    value={quantityValue}
+                                    onChange={(event) => handleQuantityChange(variantId, event.target.value)}
+                                  />
+                                ) : null}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : null}
+                    </article>
+                  );
+                })
+              )}
             </div>
           ) : null}
 
@@ -567,6 +561,7 @@ const FranchiseeStorePage = () => {
 };
 
 export default FranchiseeStorePage;
+
 
 
 

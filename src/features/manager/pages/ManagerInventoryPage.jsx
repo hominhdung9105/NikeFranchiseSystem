@@ -287,117 +287,108 @@ const ManagerInventoryPage = () => {
 
         {!loading && !apiError ? (
           <>
-            <div className="manager-table-wrap">
-              <table className="manager-table manager-inventory__table">
-                <thead>
-                  <tr>
-                    {poMode ? <th>Select</th> : null}
-                    <th>Product</th>
-                    <th>SKU</th>
-                    <th>Color</th>
-                    <th>Size</th>
-                    <th>Quantity</th>
-                    <th>Threshold</th>
-                    <th>Status</th>
-                    <th>Updated At</th>
-                    {poMode ? <th>PO Quantity</th> : null}
-                  </tr>
-                </thead>
-                <tbody>
-                  {groupedInventory.length === 0 ? (
-                    <tr>
-                      <td colSpan={poMode ? 10 : 8}>No inventory found for this store.</td>
-                    </tr>
-                  ) : (
-                    groupedInventory.map((group) => {
-                      const isExpanded = Boolean(expandedProducts[group.key]);
+            <div className="manager-inventory__accordion">
+              {groupedInventory.length === 0 ? (
+                <div className="manager-inventory__empty">No inventory found for this store.</div>
+              ) : (
+                groupedInventory.map((group) => {
+                  const isExpanded = Boolean(expandedProducts[group.key]);
 
-                      return (
-                        <>
-                          <tr className="manager-inventory__group-row" key={group.key}>
-                            <td colSpan={poMode ? 10 : 8} className="manager-inventory__group-cell">
-                              <button
-                                type="button"
-                                className="manager-inventory__group-toggle"
-                                onClick={() => toggleProductGroup(group.key)}
+                  return (
+                    <article key={group.key} className="manager-inventory__card">
+                      <button
+                        type="button"
+                        className="manager-inventory__card-summary"
+                        onClick={() => toggleProductGroup(group.key)}
+                      >
+                        <div className="manager-inventory__card-main">
+                          <span className="manager-inventory__card-title">{group.productName}</span>
+                          <span className="manager-inventory__card-subtitle">
+                            {group.lowStockCount > 0
+                              ? `${group.lowStockCount} variant${group.lowStockCount > 1 ? "s" : ""} below threshold`
+                              : "All variants are healthy"}
+                          </span>
+                        </div>
+                        <div className="manager-inventory__card-stats">
+                          <span className="manager-inventory__stat-pill">{group.variants.length} variants</span>
+                          <span className="manager-inventory__stat-pill">{group.totalQuantity} units</span>
+                          <span className="manager-inventory__expand-pill">{isExpanded ? "Hide" : "Show"}</span>
+                        </div>
+                      </button>
+
+                      {isExpanded ? (
+                        <div className="manager-inventory__card-body">
+                          <div className={`manager-inventory__variant-head manager-inventory__variant-grid ${poMode ? "manager-inventory__variant-grid--po" : ""}`}>
+                            {poMode ? <span>Select</span> : null}
+                            <span>Variant</span>
+                            <span>SKU</span>
+                            <span>Quantity</span>
+                            <span>Status</span>
+                            <span>Updated</span>
+                            {poMode ? <span>PO Qty</span> : null}
+                          </div>
+
+                          {group.variants.map((item) => {
+                            const variantId = item.productVariantId;
+                            const isSelected = Boolean(selectedItems[variantId]);
+                            const quantityValue = draftQuantities[variantId] || "";
+                            const showInvalidQuantity = isSelected && !isPositiveInteger(quantityValue);
+
+                            return (
+                              <div
+                                key={item.id || item.productVariantId}
+                                className={`manager-inventory__variant-grid ${poMode ? "manager-inventory__variant-grid--po" : ""} manager-inventory__variant-card ${item.isLowStock ? "manager-inventory__variant-card--low" : ""}`}
                               >
-                                <span className="manager-inventory__group-title">{group.productName}</span>
-                                <span className="manager-inventory__group-meta">
-                                  {group.variants.length} variants • {group.totalQuantity} units
-                                  {group.lowStockCount > 0 ? ` • ${group.lowStockCount} low stock` : ""}
+                                {poMode ? (
+                                  <label className="manager-inventory__selection-cell">
+                                    <input
+                                      type="checkbox"
+                                      aria-label={`Select ${item.productName}`}
+                                      checked={isSelected}
+                                      onChange={(event) => handleTogglePurchaseItem(item, event.target.checked)}
+                                    />
+                                  </label>
+                                ) : null}
+                                <div>
+                                  <div className="manager-inventory__variant-name">{item.color || "Default"}</div>
+                                  <div className="manager-inventory__variant-sub">Size {item.size || "-"} • Threshold {item.lowStockThreshold}</div>
+                                </div>
+                                <span>{item.sku || "-"}</span>
+                                <span>{item.quantity}</span>
+                                <span
+                                  className={`manager-inventory__status ${
+                                    item.isLowStock
+                                      ? "manager-inventory__status--low"
+                                      : "manager-inventory__status--healthy"
+                                  }`}
+                                >
+                                  {item.isLowStock ? "Low stock" : "Healthy"}
                                 </span>
-                                <span className="manager-inventory__group-chevron">{isExpanded ? "Hide" : "Show"}</span>
-                              </button>
-                            </td>
-                          </tr>
-
-                          {isExpanded
-                            ? group.variants.map((item) => {
-                                const variantId = item.productVariantId;
-                                const isSelected = Boolean(selectedItems[variantId]);
-                                const quantityValue = draftQuantities[variantId] || "";
-                                const showInvalidQuantity = isSelected && !isPositiveInteger(quantityValue);
-
-                                return (
-                                  <tr
-                                    key={item.id || item.productVariantId}
-                                    className={`manager-inventory__variant-row ${item.isLowStock ? "manager-inventory__row--low" : ""}`}
-                                  >
-                                    {poMode ? (
-                                      <td className="manager-inventory__selection-cell">
-                                        <input
-                                          type="checkbox"
-                                          aria-label={`Select ${item.productName}`}
-                                          checked={isSelected}
-                                          onChange={(event) => handleTogglePurchaseItem(item, event.target.checked)}
-                                        />
-                                      </td>
-                                    ) : null}
-                                    <td><span className="manager-inventory__variant-label">Variant</span></td>
-                                    <td>{item.sku || "-"}</td>
-                                    <td>{item.color || "-"}</td>
-                                    <td>{item.size || "-"}</td>
-                                    <td>{item.quantity}</td>
-                                    <td>{item.lowStockThreshold}</td>
-                                    <td>
-                                      <span
-                                        className={`manager-inventory__status ${
-                                          item.isLowStock
-                                            ? "manager-inventory__status--low"
-                                            : "manager-inventory__status--healthy"
-                                        }`}
-                                      >
-                                        {item.isLowStock ? "Low stock" : "Healthy"}
-                                      </span>
-                                    </td>
-                                    <td>{formatDate(item.updatedAt)}</td>
-                                    {poMode ? (
-                                      <td>
-                                        <input
-                                          type="number"
-                                          min="1"
-                                          step="1"
-                                          inputMode="numeric"
-                                          className={`manager-input manager-inventory__quantity-input ${
-                                            showInvalidQuantity ? "manager-inventory__quantity-input--error" : ""
-                                          }`}
-                                          aria-label={`PO quantity for ${item.productName}`}
-                                          disabled={!isSelected}
-                                          value={quantityValue}
-                                          onChange={(event) => handleQuantityChange(variantId, event.target.value)}
-                                        />
-                                      </td>
-                                    ) : null}
-                                  </tr>
-                                );
-                              })
-                            : null}
-                        </>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
+                                <span>{formatDate(item.updatedAt)}</span>
+                                {poMode ? (
+                                  <input
+                                    type="number"
+                                    min="1"
+                                    step="1"
+                                    inputMode="numeric"
+                                    className={`manager-input manager-inventory__quantity-input ${
+                                      showInvalidQuantity ? "manager-inventory__quantity-input--error" : ""
+                                    }`}
+                                    aria-label={`PO quantity for ${item.productName}`}
+                                    disabled={!isSelected}
+                                    value={quantityValue}
+                                    onChange={(event) => handleQuantityChange(variantId, event.target.value)}
+                                  />
+                                ) : null}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : null}
+                    </article>
+                  );
+                })
+              )}
             </div>
 
             {poMode ? (
@@ -413,6 +404,7 @@ const ManagerInventoryPage = () => {
 };
 
 export default ManagerInventoryPage;
+
 
 
 
