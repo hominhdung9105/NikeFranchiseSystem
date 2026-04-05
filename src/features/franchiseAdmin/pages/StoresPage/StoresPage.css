@@ -68,11 +68,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 96px;
+  width: fit-content;
+  max-width: 120px;
+  padding: 0.35rem 0.75rem;
   border-radius: 999px;
-  padding: 8px 12px;
-  font-size: 0.82rem;
-  font-weight: 800;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .stores-table__inventory-status--healthy {
@@ -157,7 +159,7 @@
 .stores-inventory__card {
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 22px;
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.88), rgba(15, 23, 42, 0.72));
+  background: linear-gradient(180deg, rgba(17, 19, 26, 0.96), rgba(12, 15, 22, 0.92));
   overflow: hidden;
 }
 
@@ -252,7 +254,7 @@
 }
 
 .stores-inventory__variant-row--low {
-  background: rgba(239, 68, 68, 0.08);
+  background: rgba(255, 140, 26, 0.08);
 }
 
 .stores-inventory__variant-name {
@@ -262,7 +264,7 @@
 
 .stores-inventory__variant-sub {
   margin-top: 4px;
-  color: var(--text-secondary);
+  color: var(--text-secondary, #b7bfcc);
   font-size: 0.9rem;
 }
 
@@ -292,3 +294,4 @@
     display: none;
   }
 }
+

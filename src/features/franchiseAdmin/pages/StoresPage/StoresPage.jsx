@@ -316,7 +316,7 @@ export default function StoresPage() {
                         >
                           <div>
                             <div className="stores-inventory__variant-name">{item.color || "Default"}</div>
-                            <div className="stores-inventory__variant-sub">Size {item.size || "-"}</div>
+                            <div className="stores-inventory__variant-sub">Size {item.size || "-"} / Threshold {item.lowStockThreshold}</div>
                           </div>
                           <span>{item.sku || "-"}</span>
                           <span>{item.quantity}</span>
@@ -357,6 +357,7 @@ export default function StoresPage() {
     </section>
   );
 }
+
 
 
 
