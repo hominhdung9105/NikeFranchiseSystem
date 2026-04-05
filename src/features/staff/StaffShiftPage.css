@@ -300,6 +300,7 @@
   border-radius: 22px;
   border: 1px solid rgba(255, 255, 255, 0.06);
   background: rgba(255, 255, 255, 0.02);
+  min-width: 0;
 }
 
 .staff-shift-page__day-header,
@@ -330,6 +331,7 @@
 .staff-shift-page__slot-list {
   display: grid;
   gap: 10px;
+  min-width: 0;
 }
 
 .staff-shift-page__slot-card {
@@ -338,11 +340,15 @@
   padding: 12px;
   border-radius: 18px;
   border: 1px solid rgba(255, 255, 255, 0.08);
+  min-width: 0;
+  overflow: hidden;
 }
 
 .staff-shift-page__slot-card-header div {
   display: grid;
   gap: 3px;
+  min-width: 0;
+  flex: 1;
 }
 
 .staff-shift-page__slot-card-header > span {
@@ -359,6 +365,7 @@
 .staff-shift-page__shift-list {
   display: grid;
   gap: 8px;
+  min-width: 0;
 }
 
 .staff-shift-page__shift-chip {
@@ -372,6 +379,7 @@
   border: 1px solid rgba(255, 255, 255, 0.06);
   background: rgba(255, 255, 255, 0.06);
   min-width: 0;
+  overflow: hidden;
 }
 
 .staff-shift-page__shift-chip-head {
@@ -403,6 +411,19 @@
   min-height: 30px;
   padding: 0 10px;
   font-size: 0.82rem;
+}
+
+.staff-shift-page__slot-card-header,
+.staff-shift-page__shift-chip-head {
+  min-width: 0;
+}
+
+.staff-shift-page__slot-card-header strong,
+.staff-shift-page__slot-card-header small,
+.staff-shift-page__slot-empty {
+  display: block;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 900px) {
