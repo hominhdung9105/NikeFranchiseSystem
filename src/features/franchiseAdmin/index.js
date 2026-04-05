@@ -8,4 +8,3 @@ export { default as StoresPage } from './pages/StoresPage/StoresPage';
 export { default as PurchaseOrderPage } from './pages/PurchaseOrderPage/PurchaseOrderPage';
 export { default as AdminQuarterlyRevenuePage } from './pages/AdminQuarterlyRevenuePage/AdminQuarterlyRevenuePage';
 export { default as AdminPurchaseOrdersPage } from './pages/AdminPurchaseOrdersPage';
-export { default as AdminInventoryPage } from './pages/AdminInventoryPage';

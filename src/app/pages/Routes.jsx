@@ -1,4 +1,4 @@
-﻿import { lazy, Suspense } from "react";
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 
 import HomePage from "@/features/home/pages/HomePage.jsx";
@@ -17,7 +17,6 @@ const AdminInspectionDetailPage = lazy(() => import("@/features/franchiseAdmin")
 const FranchiseeListPage = lazy(() => import("@/features/franchiseAdmin").then((m) => ({ default: m.FranchiseeListPage })));
 const CreateContractPage = lazy(() => import("@/features/admin").then((m) => ({ default: m.CreateContractPage })));
 const AdminPurchaseOrdersPage = lazy(() => import("@/features/franchiseAdmin").then((m) => ({ default: m.AdminPurchaseOrdersPage })));
-const AdminInventoryPage = lazy(() => import("@/features/franchiseAdmin").then((m) => ({ default: m.AdminInventoryPage })));
 const StoresPage = lazy(() => import("@/features/franchiseAdmin").then((m) => ({ default: m.StoresPage })));
 const AdminQuarterlyRevenuePage = lazy(() => import("@/features/franchiseAdmin").then((m) => ({ default: m.AdminQuarterlyRevenuePage })));
 
@@ -79,7 +78,6 @@ const AppRoutes = () => {
         <Route path="/admin/quarterly-revenue" element={<AdminQuarterlyRevenuePage />} />
         <Route path="/admin/stores" element={<StoresPage />} />
         <Route path="/admin/purchase-orders" element={<AdminPurchaseOrdersPage />} />
-        <Route path="/admin/inventory" element={<AdminInventoryPage />} />
         <Route path="/admin/applications" element={<ApplicationListPage />} />
         <Route path="/admin/applications/:id" element={<ApplicationDetailPage />} />
         <Route path="/admin/inspections" element={<AdminInspectionPage />} />
@@ -101,5 +99,6 @@ const AppRoutes = () => {
 };
 
 export default AppRoutes;
+
 
 

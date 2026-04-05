@@ -10,7 +10,6 @@ const menuItems = [
   { label: "Stores", to: "/admin/stores" },
   { label: "Purchase Orders", to: "/admin/purchase-orders" },
   { label: "Quarterly Revenue Report", to: "/admin/quarterly-revenue" },
-  { label: "Inventory", to: "/admin/inventory" },
 ];
 
 const AdminMenu = () => {
@@ -62,3 +61,4 @@ const AdminMenu = () => {
 };
 
 export default AdminMenu;
+
