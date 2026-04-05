@@ -80,43 +80,6 @@ const createEmptyPending = () => ({
   transactionCode: "",
 });
 
-const buildProductKey = (item = {}) => {
-  const rawKey = item.productId || `${item.productName || "product"}-${item.image || "image"}`;
-  return String(rawKey).trim().toLowerCase() || item.variantId || "product";
-};
-
-const toProductGroup = (items = []) => {
-  const productMap = new Map();
-
-  items.forEach((item) => {
-    const productKey = buildProductKey(item);
-    const existing = productMap.get(productKey);
-
-    if (!existing) {
-      productMap.set(productKey, {
-        productKey,
-        productId: item.productId || "",
-        productName: item.productName || "Unnamed product",
-        image: item.image || "",
-        totalQuantity: item.quantity,
-        minPrice: item.price,
-        maxPrice: item.price,
-        variantCount: 1,
-        variants: [item],
-      });
-      return;
-    }
-
-    existing.totalQuantity += item.quantity;
-    existing.minPrice = Math.min(existing.minPrice, item.price);
-    existing.maxPrice = Math.max(existing.maxPrice, item.price);
-    existing.variantCount += 1;
-    existing.variants.push(item);
-  });
-
-  return Array.from(productMap.values());
-};
-
 const getProductPriceLabel = (product) => {
   if (!product) return formatCurrency(0);
   if (product.minPrice === product.maxPrice) {
@@ -141,7 +104,7 @@ const NikePosPage = () => {
   const [pendingPayment, setPendingPayment] = useState(createEmptyPending());
   const [refreshingPayment, setRefreshingPayment] = useState(false);
 
-  const catalogProducts = useMemo(() => toProductGroup(products), [products]);
+  const catalogProducts = useMemo(() => (Array.isArray(products) ? products : []), [products]);
 
   const selectedProduct = useMemo(
     () => catalogProducts.find((item) => item.productKey === selectedProductKey) || catalogProducts[0] || null,

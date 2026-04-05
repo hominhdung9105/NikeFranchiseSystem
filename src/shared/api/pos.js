@@ -39,11 +39,11 @@ const PAYMENT_METHOD_MAP = {
   4: "VnPay",
 };
 
-const normalizePosProduct = (item = {}) => ({
+const normalizePosVariant = (item = {}, product = {}) => ({
   variantId: item.variantId || item.productVariantId || item.id || "",
-  productId: item.productId || "",
-  productName: item.productName || item.name || "Unnamed product",
-  image: item.image || item.thumbnail || "",
+  productId: item.productId || product.productId || "",
+  productName: item.productName || product.productName || product.name || "Unnamed product",
+  image: item.image || item.thumbnail || product.image || product.thumbnail || "",
   color: item.color || "",
   colorCode: item.colorCode || "",
   size: item.size || "",
@@ -53,6 +53,70 @@ const normalizePosProduct = (item = {}) => ({
   lowStockThreshold: Number(item.lowStockThreshold || 0),
   updatedAt: item.updatedAt || null,
 });
+
+const toGroupedCatalog = (items = []) => {
+  const productMap = new Map();
+
+  items.forEach((item) => {
+    const variant = normalizePosVariant(item);
+    const productKey = String(
+      item.productId || `${variant.productName || "product"}-${variant.image || "image"}`
+    )
+      .trim()
+      .toLowerCase();
+
+    const existing = productMap.get(productKey);
+
+    if (!existing) {
+      productMap.set(productKey, {
+        productKey,
+        productId: variant.productId,
+        productName: variant.productName,
+        image: variant.image,
+        totalQuantity: variant.quantity,
+        minPrice: variant.price,
+        maxPrice: variant.price,
+        variantCount: 1,
+        variants: [variant],
+      });
+      return;
+    }
+
+    existing.totalQuantity += variant.quantity;
+    existing.minPrice = Math.min(existing.minPrice, variant.price);
+    existing.maxPrice = Math.max(existing.maxPrice, variant.price);
+    existing.variantCount += 1;
+    existing.variants.push(variant);
+  });
+
+  return Array.from(productMap.values());
+};
+
+const normalizePosProductGroup = (item = {}) => {
+  const normalizedVariants = Array.isArray(item.variants)
+    ? item.variants.map((variant) => normalizePosVariant(variant, item))
+    : [normalizePosVariant(item)];
+
+  const prices = normalizedVariants.map((variant) => Number(variant.price || 0));
+  const quantities = normalizedVariants.map((variant) => Number(variant.quantity || 0));
+  const productKey = String(
+    item.productId || `${item.productName || item.name || "product"}-${item.image || item.thumbnail || "image"}`
+  )
+    .trim()
+    .toLowerCase();
+
+  return {
+    productKey,
+    productId: item.productId || normalizedVariants[0]?.productId || "",
+    productName: item.productName || item.name || normalizedVariants[0]?.productName || "Unnamed product",
+    image: item.image || item.thumbnail || normalizedVariants[0]?.image || "",
+    totalQuantity: quantities.reduce((total, quantity) => total + quantity, 0),
+    minPrice: prices.length > 0 ? Math.min(...prices) : 0,
+    maxPrice: prices.length > 0 ? Math.max(...prices) : 0,
+    variantCount: normalizedVariants.length,
+    variants: normalizedVariants,
+  };
+};
 
 const normalizeOrderSummary = (item = {}) => ({
   orderId: item.orderId || item.id || "",
@@ -117,16 +181,17 @@ export const posPaymentMethods = {
 export const getPosProducts = async ({ keyword = "", page = 1, pageSize = 24 } = {}) => {
   const payload = await request("/api/pos/products/search", { keyword, page, pageSize });
   const paged = toPaged(payload, page, pageSize);
+  const hasNestedVariants = paged.items.some((item) => Array.isArray(item?.variants));
 
   return {
     ...paged,
-    items: paged.items.map(normalizePosProduct),
+    items: hasNestedVariants ? paged.items.map(normalizePosProductGroup) : toGroupedCatalog(paged.items),
   };
 };
 
 export const getPosProductDetail = async (variantId) => {
   const payload = await request(`/api/pos/products/${variantId}`);
-  return normalizePosProduct(unwrapResponse(payload));
+  return normalizePosVariant(unwrapResponse(payload));
 };
 
 export const createPosOrder = async ({ items = [], paymentMethod }) => {
