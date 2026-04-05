@@ -26,11 +26,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 92px;
+  width: fit-content;
+  max-width: 120px;
   padding: 0.35rem 0.75rem;
   border-radius: 999px;
   font-size: 0.8rem;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .manager-inventory__status--healthy {
@@ -268,3 +270,4 @@
     grid-template-columns: 1fr;
   }
 }
+

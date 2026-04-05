@@ -118,10 +118,14 @@
 .inventory-status {
   display: inline-flex;
   align-items: center;
-  padding: 0.25rem 0.625rem;
+  justify-content: center;
+  width: fit-content;
+  max-width: 120px;
+  padding: 0.35rem 0.75rem;
   border-radius: 999px;
   font-size: 0.8rem;
-  font-weight: 600;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .inventory-status--healthy {
@@ -387,3 +391,4 @@
     grid-template-columns: 1fr;
   }
 }
+

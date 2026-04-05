@@ -510,7 +510,7 @@ const FranchiseeStorePage = () => {
                                 ) : null}
                                 <div>
                                   <div className="inventory-accordion__variant-name">{item.color || "Default"}</div>
-                                  <div className="inventory-accordion__variant-sub">Size {item.size || "-"} • Threshold {item.lowStockThreshold}</div>
+                                  <div className="inventory-accordion__variant-sub">Size {item.size || "-"} / Threshold {item.lowStockThreshold}</div>
                                 </div>
                                 <span>{item.sku || "-"}</span>
                                 <span>{item.quantity}</span>
@@ -561,6 +561,7 @@ const FranchiseeStorePage = () => {
 };
 
 export default FranchiseeStorePage;
+
 
 
 

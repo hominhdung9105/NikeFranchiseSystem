@@ -351,7 +351,7 @@ const ManagerInventoryPage = () => {
                                 ) : null}
                                 <div>
                                   <div className="manager-inventory__variant-name">{item.color || "Default"}</div>
-                                  <div className="manager-inventory__variant-sub">Size {item.size || "-"} • Threshold {item.lowStockThreshold}</div>
+                                  <div className="manager-inventory__variant-sub">Size {item.size || "-"} / Threshold {item.lowStockThreshold}</div>
                                 </div>
                                 <span>{item.sku || "-"}</span>
                                 <span>{item.quantity}</span>
@@ -404,6 +404,7 @@ const ManagerInventoryPage = () => {
 };
 
 export default ManagerInventoryPage;
+
 
 
 
