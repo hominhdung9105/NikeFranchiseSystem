@@ -335,3 +335,4 @@ const InspectorStoresPage = () => {
 };
 
 export default InspectorStoresPage;
+
