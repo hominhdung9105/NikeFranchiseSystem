@@ -97,6 +97,7 @@ const NikePosPage = () => {
   const [productsLoading, setProductsLoading] = useState(true);
   const [productsError, setProductsError] = useState("");
   const [selectedProductKey, setSelectedProductKey] = useState("");
+  const [variantModalOpen, setVariantModalOpen] = useState(false);
 
   const [cart, setCart] = useState([]);
   const [paymentMethod, setPaymentMethod] = useState("cash");
@@ -114,6 +115,7 @@ const NikePosPage = () => {
   useEffect(() => {
     if (catalogProducts.length === 0) {
       setSelectedProductKey("");
+      setVariantModalOpen(false);
       return;
     }
 
@@ -229,6 +231,8 @@ const NikePosPage = () => {
         },
       ];
     });
+
+    toast.success(`${product.productName} added to cart.`);
   };
 
   const changeQuantity = (variantId, delta) => {
@@ -355,7 +359,10 @@ const NikePosPage = () => {
                     key={product.productKey}
                     type="button"
                     className={isActive ? "pos-page__product-card pos-page__product-card--active" : "pos-page__product-card"}
-                    onClick={() => setSelectedProductKey(product.productKey)}
+                    onClick={() => {
+                      setSelectedProductKey(product.productKey);
+                      setVariantModalOpen(true);
+                    }}
                   >
                     <div className="pos-page__product-top">
                       <img
@@ -377,8 +384,9 @@ const NikePosPage = () => {
             )}
           </div>
 
-          {selectedProduct ? (
-            <div className="pos-page__variant-panel">
+          {selectedProduct && variantModalOpen ? (
+            <div className="pos-page__variant-overlay" onClick={() => setVariantModalOpen(false)}>
+            <div className="pos-page__variant-panel" onClick={(event) => event.stopPropagation()}>
               <div className="pos-page__variant-header">
                 <div className="pos-page__variant-hero">
                   <div className="pos-page__variant-hero-media">
@@ -406,7 +414,16 @@ const NikePosPage = () => {
                     </div>
                   </div>
                 </div>
-                <span className="pos-page__variant-pill">{selectedProduct.variantCount} variants</span>
+                <div className="pos-page__variant-header-actions">
+                  <span className="pos-page__variant-pill">{selectedProduct.variantCount} variants</span>
+                  <button
+                    type="button"
+                    className="pos-page__ghost-button"
+                    onClick={() => setVariantModalOpen(false)}
+                  >
+                    Close
+                  </button>
+                </div>
               </div>
 
               <div className="pos-page__variant-grid">
@@ -433,6 +450,7 @@ const NikePosPage = () => {
                   </article>
                 ))}
               </div>
+            </div>
             </div>
           ) : null}
         </section>
