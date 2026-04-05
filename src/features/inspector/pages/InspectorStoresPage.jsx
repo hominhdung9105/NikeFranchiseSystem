@@ -21,7 +21,8 @@ const createInitialForm = () => ({
   id: "",
   stageName: "",
   description: "",
-  imageUrl: "",
+  image: null,
+  currentImageUrl: "",
   advanceStoreStage: false,
 });
 
@@ -140,7 +141,8 @@ const InspectorStoresPage = () => {
       id: item.id,
       stageName: item.stageName || "",
       description: item.description || "",
-      imageUrl: item.imageUrl || "",
+      image: null,
+      currentImageUrl: item.imageUrl || "",
       advanceStoreStage: false,
     });
   };
@@ -174,7 +176,7 @@ const InspectorStoresPage = () => {
         await updateConstructionProgress(form.id, {
           stageName: form.stageName,
           description: form.description,
-          imageUrl: form.imageUrl,
+          image: form.image,
           advanceStoreStage: form.advanceStoreStage,
         });
         toast.success(form.advanceStoreStage ? "Progress updated and store stage advanced." : "Progress updated successfully.");
@@ -183,7 +185,7 @@ const InspectorStoresPage = () => {
           storeId: selectedStoreId,
           stageName: form.stageName,
           description: form.description,
-          imageUrl: form.imageUrl,
+          image: form.image,
           advanceStoreStage: form.advanceStoreStage,
         });
         toast.success(form.advanceStoreStage ? "Progress saved and store stage advanced." : "Progress saved successfully.");
@@ -277,13 +279,25 @@ const InspectorStoresPage = () => {
                     />
                   </label>
                   <label style={{ display: "grid", gap: 8 }}>
-                    <span>Image URL</span>
+                    <span>{form.id ? "Upload New Image" : "Upload Image"}</span>
                     <input
-                      value={form.imageUrl}
-                      onChange={(event) => setForm((prev) => ({ ...prev, imageUrl: event.target.value }))}
-                      placeholder="https://..."
+                      type="file"
+                      accept="image/*"
+                      onChange={(event) => {
+                        const nextFile = event.target.files?.[0] || null;
+                        setForm((prev) => ({ ...prev, image: nextFile }));
+                      }}
                       style={{ width: "100%", padding: "12px 14px", borderRadius: 14, border: "1px solid rgba(255,255,255,0.1)", background: "rgba(8, 14, 26, 0.78)", color: "#f6f7fb" }}
                     />
+                    {form.image ? (
+                      <small style={{ color: "var(--text-secondary, #b7bfcc)" }}>Selected file: {form.image.name}</small>
+                    ) : form.currentImageUrl ? (
+                      <a href={form.currentImageUrl} target="_blank" rel="noreferrer" style={{ color: "#ffbe73" }}>
+                        Open current image
+                      </a>
+                    ) : (
+                      <small style={{ color: "var(--text-secondary, #b7bfcc)" }}>No image selected.</small>
+                    )}
                   </label>
                 </div>
 
@@ -386,3 +400,6 @@ const InspectorStoresPage = () => {
 };
 
 export default InspectorStoresPage;
+
+
+

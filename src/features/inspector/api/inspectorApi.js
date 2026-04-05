@@ -1,4 +1,4 @@
-import { request } from "@/shared/api/http.js";
+import { request, uploadFiles } from "@/shared/api/http.js";
 
 const unwrapPayload = (payload) => {
   if (payload?.succeeded === false) {
@@ -37,20 +37,19 @@ const normalizeProgress = (item = {}) => ({
   createdAt: item.createdAt || null,
 });
 
-const buildProgressPayload = (body = {}, { includeStoreId = false } = {}) => {
+const buildProgressFormData = (body = {}, { includeStoreId = false } = {}) => {
   const payload = {
     stageName: String(body.stageName || "").trim(),
     description: String(body.description || "").trim(),
-    advanceStoreStage: Boolean(body.advanceStoreStage),
+    advanceStoreStage: String(Boolean(body.advanceStoreStage)),
   };
-
-  const imageUrl = String(body.imageUrl || "").trim();
-  if (imageUrl) {
-    payload.imageUrl = imageUrl;
-  }
 
   if (includeStoreId) {
     payload.storeId = body.storeId;
+  }
+
+  if (body.image instanceof File) {
+    payload.image = body.image;
   }
 
   return payload;
@@ -81,17 +80,17 @@ export const getConstructionProgressByStore = async (storeId) => {
 };
 
 export const createConstructionProgress = async (body = {}) => {
-  const payload = await request(
+  const payload = await uploadFiles(
     { path: "/api/inspector/construction-progress", method: "POST" },
-    buildProgressPayload(body, { includeStoreId: true })
+    buildProgressFormData(body, { includeStoreId: true })
   );
   return normalizeProgress(unwrapPayload(payload));
 };
 
 export const updateConstructionProgress = async (progressId, body = {}) => {
-  const payload = await request(
+  const payload = await uploadFiles(
     { path: `/api/inspector/construction-progress/${progressId}`, method: "PUT" },
-    buildProgressPayload(body)
+    buildProgressFormData(body)
   );
   return normalizeProgress(unwrapPayload(payload));
 };
@@ -100,3 +99,4 @@ export const deleteConstructionProgress = async (progressId) => {
   const payload = await request({ path: `/api/inspector/construction-progress/${progressId}`, method: "DELETE" });
   return Boolean(unwrapPayload(payload));
 };
+

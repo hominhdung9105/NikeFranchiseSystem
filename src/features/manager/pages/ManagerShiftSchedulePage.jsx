@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import ManagerMenu from "../components/managerMenu/ManagerMenu";
 import { getManagerStaffDirectory } from "@/shared/api/managerStaff.js";
@@ -167,9 +167,7 @@ const intervalsOverlap = (startA, endA, startB, endB) => startA < endB && endA >
 const ManagerShiftSchedulePage = () => {
   const [viewMode, setViewMode] = useState("week");
   const [anchorDate, setAnchorDate] = useState(toDateInput(new Date()));
-  const [searchTerm, setSearchTerm] = useState("");
-  const [quickAssignStaffId, setQuickAssignStaffId] = useState("");
-  const [staffDirectory, setStaffDirectory] = useState([]);
+  const [searchTerm, setSearchTerm] = useState("");  const [staffDirectory, setStaffDirectory] = useState([]);
   const [staffLoading, setStaffLoading] = useState(true);
   const [staffError, setStaffError] = useState("");
   const [shifts, setShifts] = useState([]);
@@ -249,12 +247,6 @@ const ManagerShiftSchedulePage = () => {
     );
   }, [searchTerm, staffDirectory]);
 
-  useEffect(() => {
-    if (!filteredStaffDirectory.some((staff) => staff.userId === quickAssignStaffId)) {
-      setQuickAssignStaffId("");
-    }
-  }, [filteredStaffDirectory, quickAssignStaffId]);
-
   const plannerShifts = useMemo(() => {
     const keyword = searchTerm.trim().toLowerCase();
 
@@ -298,26 +290,6 @@ const ManagerShiftSchedulePage = () => {
     return lookup;
   }, [plannerShifts]);
 
-  const staffStats = useMemo(() => {
-    const stats = new Map();
-    plannerShifts.forEach((shift) => {
-      const current = stats.get(shift.staffUserId) || { shiftCount: 0, hours: 0 };
-      current.shiftCount += 1;
-      const start = new Date(shift.startAt);
-      const end = new Date(shift.endAt);
-      if (!Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime())) {
-        current.hours += Math.max((end - start) / 3600000, 0);
-      }
-      stats.set(shift.staffUserId, current);
-    });
-    return stats;
-  }, [plannerShifts]);
-
-  const selectedQuickStaff = useMemo(
-    () => staffDirectory.find((staff) => staff.userId === quickAssignStaffId) || null,
-    [quickAssignStaffId, staffDirectory]
-  );
-
   const selectedSlot = useMemo(() => getSlotByKey(plannerForm.slotKey), [plannerForm.slotKey]);
   const selectedStaff = useMemo(
     () => staffDirectory.find((item) => item.userId === plannerForm.staffUserId) || null,
@@ -357,7 +329,6 @@ const ManagerShiftSchedulePage = () => {
 
     const defaultStaffId =
       staffUserId ||
-      quickAssignStaffId ||
       filteredStaffDirectory[0]?.userId ||
       staffDirectory[0]?.userId ||
       "";
@@ -376,7 +347,7 @@ const ManagerShiftSchedulePage = () => {
   const closeModal = () => {
     setModalOpen(false);
     setFormError("");
-    setPlannerForm(createInitialPlannerForm({ date: anchorDate, slotKey: SHIFT_SLOTS[0].key, staffUserId: quickAssignStaffId }));
+    setPlannerForm(createInitialPlannerForm({ date: anchorDate, slotKey: SHIFT_SLOTS[0].key }));
   };
 
   const validatePlannerForm = () => {
@@ -558,18 +529,6 @@ const ManagerShiftSchedulePage = () => {
           ))}
         </div>
 
-        {selectedQuickStaff ? (
-          <div className="manager-shifts-page__quick-banner">
-            <div>
-              <strong>Quick Assign:</strong> {selectedQuickStaff.fullName}
-              <span>{resolveRoleLabel(selectedQuickStaff)}</span>
-            </div>
-            <button type="button" className="manager-button manager-button--secondary" onClick={() => setQuickAssignStaffId("")}>
-              Clear
-            </button>
-          </div>
-        ) : null}
-
         {staffLoading ? <div className="manager-feedback">Loading store staff...</div> : null}
         {staffError ? <div className="manager-feedback manager-feedback--error">{staffError}</div> : null}
         {apiError ? <div className="manager-feedback manager-feedback--error">{apiError}</div> : null}
@@ -614,7 +573,7 @@ const ManagerShiftSchedulePage = () => {
 
                           {cellShifts.length === 0 ? (
                             <div className="manager-shifts-page__slot-empty">
-                              {selectedQuickStaff ? `Click to assign ${selectedQuickStaff.fullName}` : "Click to assign someone to this slot"}
+                              "Click to assign someone to this slot"
                             </div>
                           ) : (
                             <div className="manager-shifts-page__shift-list">
@@ -623,7 +582,7 @@ const ManagerShiftSchedulePage = () => {
                                   key={shift.id}
                                   role="button"
                                   tabIndex={0}
-                                  className={`manager-shifts-page__shift-chip ${quickAssignStaffId === shift.staffUserId ? "manager-shifts-page__shift-chip--active" : ""}`}
+                                  className="manager-shifts-page__shift-chip"
                                   title={formatShiftHoverText(shift)}
                                   aria-label={formatShiftHoverText(shift)}
                                   onClick={(event) => {
@@ -656,73 +615,6 @@ const ManagerShiftSchedulePage = () => {
         ) : (
           <div className="manager-feedback">Loading shift planner...</div>
         )}
-      </section>
-
-      <section className="manager-shifts-page__bottom-grid">
-        <article className="manager-surface manager-shifts-page__panel">
-          <div className="manager-shifts-page__panel-head">
-            <h3>Quick Assign Team</h3>
-            <span>{filteredStaffDirectory.length} people</span>
-          </div>
-          <div className="manager-shifts-page__roster">
-            {filteredStaffDirectory.length === 0 ? (
-              <div className="manager-shifts-page__empty-state">No team members match the current filter.</div>
-            ) : (
-              filteredStaffDirectory.map((staff) => {
-                const stat = staffStats.get(staff.userId) || { shiftCount: 0, hours: 0 };
-                const active = quickAssignStaffId === staff.userId;
-
-                return (
-                  <button
-                    type="button"
-                    key={staff.userId}
-                    className={`manager-shifts-page__roster-card ${active ? "manager-shifts-page__roster-card--active" : ""}`}
-                    onClick={() => setQuickAssignStaffId((prev) => (prev === staff.userId ? "" : staff.userId))}
-                  >
-                    <div>
-                      <strong>{staff.fullName}</strong>
-                      <span>{resolveRoleLabel(staff)}</span>
-                    </div>
-                    <small>{staff.email || staff.username}</small>
-                    <div className="manager-shifts-page__roster-meta">
-                      <span>{stat.shiftCount} shifts</span>
-                      <span>{stat.hours.toFixed(1)}h</span>
-                    </div>
-                  </button>
-                );
-              })
-            )}
-          </div>
-        </article>
-
-        <article className="manager-surface manager-shifts-page__panel">
-          <div className="manager-shifts-page__panel-head">
-            <h3>Recent Assignments</h3>
-            <span>{plannerShifts.length} items</span>
-          </div>
-          <div className="manager-shifts-page__recent-list">
-            {plannerShifts.length === 0 ? (
-              <div className="manager-shifts-page__empty-state">No shifts in the current planning window yet.</div>
-            ) : (
-              plannerShifts
-                .slice()
-                .sort((left, right) => new Date(left.startAt) - new Date(right.startAt))
-                .slice(0, 14)
-                .map((shift) => (
-                  <button
-                    type="button"
-                    key={shift.id}
-                    className="manager-shifts-page__recent-item"
-                    onClick={() => openEditModal(shift)}
-                  >
-                    <strong>{shift.staff?.fullName || "Store Team Member"}</strong>
-                    <span>{`${shift.slot.label} • ${formatDateTime(shift.startAt)}`}</span>
-                    <small>{formatDuration(shift.startAt, shift.endAt)}</small>
-                  </button>
-                ))
-            )}
-          </div>
-        </article>
       </section>
 
       {modalOpen ? (
@@ -778,7 +670,7 @@ const ManagerShiftSchedulePage = () => {
                   <option value="">Select team member</option>
                   {filteredStaffDirectory.map((staff) => (
                     <option key={staff.userId} value={staff.userId}>
-                      {`${staff.fullName} • ${resolveRoleLabel(staff)}`}
+                      {`${staff.fullName} � ${resolveRoleLabel(staff)}`}
                     </option>
                   ))}
                 </select>
@@ -840,5 +732,7 @@ const ManagerShiftSchedulePage = () => {
 };
 
 export default ManagerShiftSchedulePage;
+
+
 
 
