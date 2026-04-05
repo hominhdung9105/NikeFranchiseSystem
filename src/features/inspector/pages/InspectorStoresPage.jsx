@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { ImagePlus, PencilLine, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import InspectorShell from "../components/InspectorShell.jsx";
 import {
@@ -8,14 +9,7 @@ import {
   getInspectorStores,
   updateConstructionProgress,
 } from "../api/inspectorApi.js";
-
-const cardStyle = {
-  padding: 24,
-  borderRadius: 24,
-  background: "linear-gradient(180deg, rgba(11, 16, 29, 0.92), rgba(7, 12, 21, 0.94))",
-  border: "1px solid rgba(255, 255, 255, 0.08)",
-  boxShadow: "0 20px 44px rgba(0, 0, 0, 0.28)",
-};
+import "./InspectorStoresPage.css";
 
 const createInitialForm = () => ({
   id: "",
@@ -53,6 +47,11 @@ const InspectorStoresPage = () => {
   const selectedStore = useMemo(
     () => stores.find((store) => store.storeId === selectedStoreId) || null,
     [stores, selectedStoreId]
+  );
+
+  const canSubmit = useMemo(
+    () => Boolean(selectedStoreId && form.stageName.trim() && form.description.trim()),
+    [selectedStoreId, form.stageName, form.description]
   );
 
   const loadStores = async () => {
@@ -126,11 +125,6 @@ const InspectorStoresPage = () => {
     loadProgress(selectedStoreId);
   }, [selectedStoreId]);
 
-  const canSubmit = useMemo(
-    () => Boolean(selectedStoreId && form.stageName.trim() && form.description.trim()),
-    [selectedStoreId, form.stageName, form.description]
-  );
-
   const handleSelectStore = (storeId) => {
     setSelectedStoreId(storeId);
     setForm(createInitialForm());
@@ -179,7 +173,7 @@ const InspectorStoresPage = () => {
           image: form.image,
           advanceStoreStage: form.advanceStoreStage,
         });
-        toast.success(form.advanceStoreStage ? "Progress updated and store stage advanced." : "Progress updated successfully.");
+        toast.success(form.advanceStoreStage ? "Progress updated and stage advanced." : "Progress updated successfully.");
       } else {
         await createConstructionProgress({
           storeId: selectedStoreId,
@@ -188,7 +182,7 @@ const InspectorStoresPage = () => {
           image: form.image,
           advanceStoreStage: form.advanceStoreStage,
         });
-        toast.success(form.advanceStoreStage ? "Progress saved and store stage advanced." : "Progress saved successfully.");
+        toast.success(form.advanceStoreStage ? "Progress saved and stage advanced." : "Progress saved successfully.");
       }
 
       setForm(createInitialForm());
@@ -203,192 +197,198 @@ const InspectorStoresPage = () => {
   return (
     <InspectorShell
       title="Inspector Stores"
-      subtitle="Review assigned stores and update construction progress with the inspector endpoints."
+      subtitle="Review assigned stores, document construction progress, and prepare each store for its next stage."
     >
-      {loading ? <div style={{ padding: 14, borderRadius: 14, background: "rgba(19, 25, 38, 0.86)" }}>Loading stores...</div> : null}
-      {error ? <div style={{ padding: 14, borderRadius: 14, background: "rgba(19, 25, 38, 0.86)", color: "#ffb3b3" }}>{error}</div> : null}
+      {loading ? <div className="inspector-stores__state">Loading stores...</div> : null}
+      {error ? <div className="inspector-stores__state inspector-stores__state--error">{error}</div> : null}
 
       {!loading ? (
-        <section style={{ display: "grid", gap: 20, gridTemplateColumns: "minmax(320px, 420px) minmax(0, 1fr)" }}>
-          <div style={cardStyle}>
-            <h2 style={{ marginTop: 0 }}>Assigned Stores</h2>
-            <div style={{ display: "grid", gap: 12 }}>
-              {stores.map((store) => {
-                const isActive = selectedStore?.storeId === store.storeId;
-                return (
-                  <button
-                    key={store.storeId}
-                    type="button"
-                    onClick={() => handleSelectStore(store.storeId)}
-                    style={{
-                      width: "100%",
-                      textAlign: "left",
-                      padding: "16px 18px",
-                      borderRadius: 18,
-                      border: isActive ? "1px solid rgba(255, 161, 74, 0.48)" : "1px solid rgba(255, 255, 255, 0.08)",
-                      background: "rgba(8, 14, 26, 0.74)",
-                      color: "#f6f7fb",
-                      cursor: "pointer",
-                      boxShadow: isActive ? "0 0 0 1px rgba(255, 161, 74, 0.3), 0 20px 36px rgba(0, 0, 0, 0.22)" : "none",
-                    }}
-                  >
-                    <strong>{store.storeName || store.storeId}</strong>
-                    <small style={{ display: "block", marginTop: 6, color: "var(--text-secondary, #b7bfcc)" }}>
-                      Region: {store.region || "-"}
-                    </small>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
-                      <span style={{ display: "inline-flex", padding: "8px 12px", borderRadius: 999, background: "rgba(255,255,255,0.06)" }}>
-                        {store.status || "Unknown"}
-                      </span>
-                      <span style={{ display: "inline-flex", padding: "8px 12px", borderRadius: 999, background: "rgba(255,255,255,0.06)" }}>
-                        Updates: {store.progressUpdates}
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
-
-              {stores.length === 0 ? <div>No stores found.</div> : null}
-            </div>
-          </div>
-
-          <div style={{ display: "grid", gap: 18 }}>
-            <section style={cardStyle}>
-              <h2 style={{ marginTop: 0 }}>{selectedStore?.storeName || "Select a store"}</h2>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 12, marginBottom: 18 }}>
-                <span style={{ display: "inline-flex", padding: "8px 12px", borderRadius: 999, background: "rgba(255,255,255,0.06)" }}>
-                  Status: {selectedStore?.status || "Unknown"}
-                </span>
-                <span style={{ display: "inline-flex", padding: "8px 12px", borderRadius: 999, background: "rgba(255,255,255,0.06)" }}>
-                  Region: {selectedStore?.region || "-"}
-                </span>
-                <span style={{ display: "inline-flex", padding: "8px 12px", borderRadius: 999, background: "rgba(255,255,255,0.06)" }}>
-                  Progress updates: {selectedStore?.progressUpdates ?? 0}
-                </span>
+        <section className="inspector-stores">
+          <aside className="inspector-stores__sidebar">
+            <div className="inspector-stores__panel">
+              <div className="inspector-stores__panel-head">
+                <div>
+                  <h2>Assigned Stores</h2>
+                  <p>Select one store to review progress and save a new update.</p>
+                </div>
               </div>
 
-              <form onSubmit={handleSubmit} style={{ display: "grid", gap: 14 }}>
-                <div style={{ display: "grid", gap: 14, gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
-                  <label style={{ display: "grid", gap: 8 }}>
-                    <span>Stage Name</span>
+              <div className="inspector-stores__store-list">
+                {stores.map((store) => {
+                  const isActive = selectedStore?.storeId === store.storeId;
+                  return (
+                    <button
+                      key={store.storeId}
+                      type="button"
+                      className={`inspector-stores__store-card ${isActive ? "inspector-stores__store-card--active" : ""}`}
+                      onClick={() => handleSelectStore(store.storeId)}
+                    >
+                      <div className="inspector-stores__store-main">
+                        <strong>{store.storeName || store.storeId}</strong>
+                        <small>{store.region || "-"}</small>
+                      </div>
+                      <div className="inspector-stores__store-meta">
+                        <span>{store.status || "Unknown"}</span>
+                        <span>{store.progressUpdates} updates</span>
+                      </div>
+                    </button>
+                  );
+                })}
+
+                {stores.length === 0 ? <div className="inspector-stores__state">No stores found.</div> : null}
+              </div>
+            </div>
+          </aside>
+
+          <div className="inspector-stores__content">
+            <section className="inspector-stores__panel">
+              <div className="inspector-stores__panel-head">
+                <div>
+                  <h2>{selectedStore?.storeName || "Select a store"}</h2>
+                  <p>Fill in a short milestone update, attach an image if needed, and optionally move the store forward.</p>
+                </div>
+              </div>
+
+              <div className="inspector-stores__hero">
+                <div className="inspector-stores__hero-card">
+                  <span>Status</span>
+                  <strong>{selectedStore?.status || "Unknown"}</strong>
+                </div>
+                <div className="inspector-stores__hero-card">
+                  <span>Region</span>
+                  <strong>{selectedStore?.region || "-"}</strong>
+                </div>
+                <div className="inspector-stores__hero-card">
+                  <span>Progress updates</span>
+                  <strong>{selectedStore?.progressUpdates ?? 0}</strong>
+                </div>
+              </div>
+
+              <form className="inspector-stores__form" onSubmit={handleSubmit}>
+                <div className="inspector-stores__form-grid">
+                  <label className="inspector-stores__field">
+                    <span>Stage name</span>
                     <input
                       value={form.stageName}
                       onChange={(event) => setForm((prev) => ({ ...prev, stageName: event.target.value }))}
-                      placeholder="e.g. Interior completed"
-                      style={{ width: "100%", padding: "12px 14px", borderRadius: 14, border: "1px solid rgba(255,255,255,0.1)", background: "rgba(8, 14, 26, 0.78)", color: "#f6f7fb" }}
+                      placeholder="Interior completed"
                     />
                   </label>
-                  <label style={{ display: "grid", gap: 8 }}>
-                    <span>{form.id ? "Upload New Image" : "Upload Image"}</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={(event) => {
-                        const nextFile = event.target.files?.[0] || null;
-                        setForm((prev) => ({ ...prev, image: nextFile }));
-                      }}
-                      style={{ width: "100%", padding: "12px 14px", borderRadius: 14, border: "1px solid rgba(255,255,255,0.1)", background: "rgba(8, 14, 26, 0.78)", color: "#f6f7fb" }}
-                    />
-                    {form.image ? (
-                      <small style={{ color: "var(--text-secondary, #b7bfcc)" }}>Selected file: {form.image.name}</small>
-                    ) : form.currentImageUrl ? (
-                      <a href={form.currentImageUrl} target="_blank" rel="noreferrer" style={{ color: "#ffbe73" }}>
+
+                  <label className="inspector-stores__field">
+                    <span>Progress image</span>
+                    <div className="inspector-stores__upload">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(event) => {
+                          const nextFile = event.target.files?.[0] || null;
+                          setForm((prev) => ({ ...prev, image: nextFile }));
+                        }}
+                      />
+                      <div className="inspector-stores__upload-copy">
+                        <ImagePlus size={18} />
+                        <div>
+                          <strong>{form.image ? form.image.name : form.currentImageUrl ? "Current image attached" : "Choose an image"}</strong>
+                          <small>
+                            {form.image
+                              ? "Ready to upload with this progress update."
+                              : form.currentImageUrl
+                                ? "Keep the current image or replace it with a new one."
+                                : "PNG, JPG, or any image file supported by your browser."}
+                          </small>
+                        </div>
+                      </div>
+                    </div>
+                    {form.currentImageUrl && !form.image ? (
+                      <a className="inspector-stores__link" href={form.currentImageUrl} target="_blank" rel="noreferrer">
                         Open current image
                       </a>
-                    ) : (
-                      <small style={{ color: "var(--text-secondary, #b7bfcc)" }}>No image selected.</small>
-                    )}
+                    ) : null}
                   </label>
                 </div>
 
-                <label style={{ display: "grid", gap: 8 }}>
+                <label className="inspector-stores__field">
                   <span>Description</span>
                   <textarea
                     value={form.description}
                     onChange={(event) => setForm((prev) => ({ ...prev, description: event.target.value }))}
-                    placeholder="Describe what was completed or checked"
+                    placeholder="Describe what was completed, checked, or observed at this stage."
                     rows={5}
-                    style={{ width: "100%", padding: "12px 14px", borderRadius: 14, border: "1px solid rgba(255,255,255,0.1)", background: "rgba(8, 14, 26, 0.78)", color: "#f6f7fb", resize: "vertical" }}
                   />
                 </label>
 
-                <label style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+                <label className="inspector-stores__checkbox">
                   <input
                     type="checkbox"
                     checked={form.advanceStoreStage}
                     onChange={(event) => setForm((prev) => ({ ...prev, advanceStoreStage: event.target.checked }))}
                   />
-                  <span>Advance store stage after saving this progress</span>
+                  <div>
+                    <strong>Advance store stage after saving</strong>
+                    <small>Use this only when the current milestone is fully completed and the store is ready for the next workflow step.</small>
+                  </div>
                 </label>
 
-                <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-                  <button
-                    type="submit"
-                    disabled={!canSubmit || saving || !selectedStoreId}
-                    style={{ padding: "12px 18px", borderRadius: 14, border: "none", cursor: "pointer", fontWeight: 700, background: "linear-gradient(135deg, #ff9f43, #ff6b35)", color: "#111" }}
-                  >
-                    {saving ? "Saving..." : form.id ? "Update Progress" : "Save Progress"}
+                <div className="inspector-stores__actions">
+                  <button type="submit" disabled={!canSubmit || saving || !selectedStoreId} className="inspector-stores__primary">
+                    <Save size={16} />
+                    <span>{saving ? "Saving..." : form.id ? "Update Progress" : "Save Progress"}</span>
                   </button>
                   {form.id ? (
-                    <button
-                      type="button"
-                      onClick={() => setForm(createInitialForm())}
-                      style={{ padding: "12px 18px", borderRadius: 14, border: "none", cursor: "pointer", fontWeight: 700, background: "rgba(255,255,255,0.08)", color: "#f6f7fb" }}
-                    >
-                      Cancel Edit
+                    <button type="button" className="inspector-stores__secondary" onClick={() => setForm(createInitialForm())}>
+                      Reset Form
                     </button>
                   ) : null}
                 </div>
               </form>
             </section>
 
-            <section style={cardStyle}>
-              <h3 style={{ marginTop: 0 }}>Progress Timeline</h3>
-              {progressLoading ? <div>Loading construction progress...</div> : null}
-              {progressError ? <div style={{ color: "#ffb3b3" }}>{progressError}</div> : null}
+            <section className="inspector-stores__panel">
+              <div className="inspector-stores__panel-head">
+                <div>
+                  <h2>Progress Timeline</h2>
+                  <p>Edit the latest entries quickly or remove an entry that was saved by mistake.</p>
+                </div>
+              </div>
+
+              {progressLoading ? <div className="inspector-stores__state">Loading construction progress...</div> : null}
+              {progressError ? <div className="inspector-stores__state inspector-stores__state--error">{progressError}</div> : null}
 
               {!progressLoading ? (
-                <div style={{ display: "grid", gap: 12 }}>
+                <div className="inspector-stores__timeline">
                   {progressList.map((item) => (
-                    <article
-                      key={item.id}
-                      style={{
-                        padding: "16px 18px",
-                        borderRadius: 18,
-                        background: "rgba(8, 14, 26, 0.72)",
-                        border: "1px solid rgba(255, 255, 255, 0.08)",
-                      }}
-                    >
-                      <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", color: "var(--text-secondary, #b7bfcc)", fontSize: "0.9rem" }}>
-                        <span>{item.stageName || "Progress"}</span>
-                        <span>{formatDateTime(item.createdAt)}</span>
+                    <article key={item.id} className="inspector-stores__timeline-card">
+                      <div className="inspector-stores__timeline-head">
+                        <div>
+                          <strong>{item.stageName || "Progress"}</strong>
+                          <small>{formatDateTime(item.createdAt)}</small>
+                        </div>
+                        {item.imageUrl ? (
+                          <a className="inspector-stores__link" href={item.imageUrl} target="_blank" rel="noreferrer">
+                            Open image
+                          </a>
+                        ) : null}
                       </div>
-                      <p style={{ marginTop: 10, marginBottom: 0 }}>{item.description || "-"}</p>
-                      {item.imageUrl ? (
-                        <a href={item.imageUrl} target="_blank" rel="noreferrer" style={{ display: "inline-block", marginTop: 10 }}>
-                          Open image
-                        </a>
-                      ) : null}
-                      <div style={{ display: "flex", gap: 10, marginTop: 12 }}>
-                        <button
-                          type="button"
-                          onClick={() => handleEditProgress(item)}
-                          style={{ padding: "10px 14px", borderRadius: 12, border: "none", cursor: "pointer", fontWeight: 700, background: "rgba(255,255,255,0.08)", color: "#f6f7fb" }}
-                        >
-                          Edit
+
+                      <p>{item.description || "-"}</p>
+
+                      <div className="inspector-stores__timeline-actions">
+                        <button type="button" className="inspector-stores__secondary" onClick={() => handleEditProgress(item)}>
+                          <PencilLine size={16} />
+                          <span>Edit</span>
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteProgress(item.id)}
-                          style={{ padding: "10px 14px", borderRadius: 12, border: "none", cursor: "pointer", fontWeight: 700, background: "rgba(255,107,107,0.18)", color: "#ffb3b3" }}
-                        >
-                          Delete
+                        <button type="button" className="inspector-stores__danger" onClick={() => handleDeleteProgress(item.id)}>
+                          <Trash2 size={16} />
+                          <span>Delete</span>
                         </button>
                       </div>
                     </article>
                   ))}
 
-                  {!progressError && progressList.length === 0 ? <div>No progress records found for this store.</div> : null}
+                  {!progressError && progressList.length === 0 ? (
+                    <div className="inspector-stores__state">No progress records found for this store.</div>
+                  ) : null}
                 </div>
               ) : null}
             </section>
@@ -400,6 +400,3 @@ const InspectorStoresPage = () => {
 };
 
 export default InspectorStoresPage;
-
-
-
