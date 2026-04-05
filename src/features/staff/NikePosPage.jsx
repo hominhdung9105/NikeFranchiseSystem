@@ -80,6 +80,52 @@ const createEmptyPending = () => ({
   transactionCode: "",
 });
 
+const buildProductKey = (item = {}) => {
+  const rawKey = item.productId || `${item.productName || "product"}-${item.image || "image"}`;
+  return String(rawKey).trim().toLowerCase() || item.variantId || "product";
+};
+
+const toProductGroup = (items = []) => {
+  const productMap = new Map();
+
+  items.forEach((item) => {
+    const productKey = buildProductKey(item);
+    const existing = productMap.get(productKey);
+
+    if (!existing) {
+      productMap.set(productKey, {
+        productKey,
+        productId: item.productId || "",
+        productName: item.productName || "Unnamed product",
+        image: item.image || "",
+        totalQuantity: item.quantity,
+        minPrice: item.price,
+        maxPrice: item.price,
+        variantCount: 1,
+        variants: [item],
+      });
+      return;
+    }
+
+    existing.totalQuantity += item.quantity;
+    existing.minPrice = Math.min(existing.minPrice, item.price);
+    existing.maxPrice = Math.max(existing.maxPrice, item.price);
+    existing.variantCount += 1;
+    existing.variants.push(item);
+  });
+
+  return Array.from(productMap.values());
+};
+
+const getProductPriceLabel = (product) => {
+  if (!product) return formatCurrency(0);
+  if (product.minPrice === product.maxPrice) {
+    return formatCurrency(product.minPrice);
+  }
+
+  return `From ${formatCurrency(product.minPrice)}`;
+};
+
 const NikePosPage = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -87,12 +133,35 @@ const NikePosPage = () => {
   const [products, setProducts] = useState([]);
   const [productsLoading, setProductsLoading] = useState(true);
   const [productsError, setProductsError] = useState("");
+  const [selectedProductKey, setSelectedProductKey] = useState("");
 
   const [cart, setCart] = useState([]);
   const [paymentMethod, setPaymentMethod] = useState("cash");
   const [submitting, setSubmitting] = useState(false);
   const [pendingPayment, setPendingPayment] = useState(createEmptyPending());
   const [refreshingPayment, setRefreshingPayment] = useState(false);
+
+  const catalogProducts = useMemo(() => toProductGroup(products), [products]);
+
+  const selectedProduct = useMemo(
+    () => catalogProducts.find((item) => item.productKey === selectedProductKey) || catalogProducts[0] || null,
+    [catalogProducts, selectedProductKey]
+  );
+
+  useEffect(() => {
+    if (catalogProducts.length === 0) {
+      setSelectedProductKey("");
+      return;
+    }
+
+    setSelectedProductKey((current) => {
+      if (catalogProducts.some((item) => item.productKey === current)) {
+        return current;
+      }
+
+      return catalogProducts[0].productKey;
+    });
+  }, [catalogProducts]);
 
   const vnpayReturn = useMemo(() => {
     const params = new URLSearchParams(location.search);
@@ -276,7 +345,7 @@ const NikePosPage = () => {
       <section className="staff-grid">
         <article className="staff-card pos-page__kpi">
           <div className="pos-page__kpi-label">Catalog results</div>
-          <div className="pos-page__kpi-value">{products.length}</div>
+          <div className="pos-page__kpi-value">{catalogProducts.length}</div>
         </article>
         <article className="staff-card pos-page__kpi">
           <div className="pos-page__kpi-label">Items in cart</div>
@@ -312,27 +381,75 @@ const NikePosPage = () => {
           {productsError ? <div className="pos-page__feedback pos-page__feedback--error">{productsError}</div> : null}
 
           <div className="pos-page__product-grid">
-            {!productsLoading && products.length === 0 ? (
+            {!productsLoading && catalogProducts.length === 0 ? (
               <div className="pos-page__feedback">No products match this search.</div>
             ) : (
-              products.map((product) => (
-                <button key={product.variantId} type="button" className="pos-page__product-card" onClick={() => addToCart(product)}>
-                  <div className="pos-page__product-top">
-                    <img src={product.image || "https://placehold.co/240x180/111827/f8fafc?text=NIKE"} alt={product.productName} />
-                    <span className={product.quantity <= 3 ? "pos-page__stock pos-page__stock--low" : "pos-page__stock"}>
-                      {product.quantity} in stock
-                    </span>
-                  </div>
-                  <div className="pos-page__product-body">
-                    <strong>{product.productName}</strong>
-                    <span>{product.color || "Standard"} • {product.size || "One size"}</span>
-                    <span>{product.sku || "No SKU"}</span>
-                    <div className="pos-page__product-price">{formatCurrency(product.price)}</div>
-                  </div>
-                </button>
-              ))
+              catalogProducts.map((product) => {
+                const isActive = selectedProduct?.productKey === product.productKey;
+
+                return (
+                  <button
+                    key={product.productKey}
+                    type="button"
+                    className={isActive ? "pos-page__product-card pos-page__product-card--active" : "pos-page__product-card"}
+                    onClick={() => setSelectedProductKey(product.productKey)}
+                  >
+                    <div className="pos-page__product-top">
+                      <img
+                        src={product.image || "https://placehold.co/240x180/111827/f8fafc?text=NIKE"}
+                        alt={product.productName}
+                      />
+                      <span className={product.totalQuantity <= 3 ? "pos-page__stock pos-page__stock--low" : "pos-page__stock"}>
+                        {product.totalQuantity} in stock
+                      </span>
+                    </div>
+                    <div className="pos-page__product-body">
+                      <strong>{product.productName}</strong>
+                      <span>{product.variantCount} variants available</span>
+                      <div className="pos-page__product-price">{getProductPriceLabel(product)}</div>
+                    </div>
+                  </button>
+                );
+              })
             )}
           </div>
+
+          {selectedProduct ? (
+            <div className="pos-page__variant-panel">
+              <div className="pos-page__variant-header">
+                <div>
+                  <h3>{selectedProduct.productName}</h3>
+                  <p>Choose a size/color variant to add this product to the cart.</p>
+                </div>
+                <span>{selectedProduct.variantCount} variants</span>
+              </div>
+
+              <div className="pos-page__variant-grid">
+                {selectedProduct.variants.map((variant) => (
+                  <article key={variant.variantId} className="pos-page__variant-card">
+                    <div>
+                      <strong>{variant.color || "Standard"} ? {variant.size || "One size"}</strong>
+                      <div className="pos-page__muted">{variant.sku || "No SKU"}</div>
+                      <div className="pos-page__variant-price">{formatCurrency(variant.price)}</div>
+                    </div>
+                    <div className="pos-page__variant-actions">
+                      <span className={variant.quantity <= 3 ? "pos-page__stock pos-page__stock--low pos-page__stock--inline" : "pos-page__stock pos-page__stock--inline"}>
+                        {variant.quantity} left
+                      </span>
+                      <button
+                        type="button"
+                        className="pos-page__secondary-button"
+                        onClick={() => addToCart(variant)}
+                        disabled={variant.quantity <= 0}
+                      >
+                        Add variant
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </div>
+          ) : null}
         </section>
 
         <section className="staff-card pos-page__cart-panel">
