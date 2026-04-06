@@ -7,6 +7,7 @@ const menuItems = [
   { label: "Applications", to: "/admin/applications" },
   { label: "Inspections", to: "/admin/inspections" },
   { label: "Franchisees", to: "/admin/franchisees" },
+  { label: "Contracts", to: "/admin/contracts" },
   { label: "Stores", to: "/admin/stores" },
   { label: "Purchase Orders", to: "/admin/purchase-orders" },
   { label: "Quarterly Revenue Report", to: "/admin/quarterly-revenue" },

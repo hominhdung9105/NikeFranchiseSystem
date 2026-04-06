@@ -1,0 +1,150 @@
+@import '../AdminShared.css';
+
+.admin-contracts__feedback {
+  margin-top: 12px;
+  font-size: 0.92rem;
+}
+
+.admin-contracts__feedback--error {
+  color: #ff8f8f;
+}
+
+.admin-contracts__filters {
+  display: grid;
+  grid-template-columns: 220px minmax(260px, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.admin-contracts__filters select,
+.admin-contracts__filters input {
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  padding: 0 16px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 140, 26, 0.22);
+  background: rgba(17, 19, 26, 0.92);
+  color: var(--text-primary);
+  outline: none;
+}
+
+.admin-contracts__filters input::placeholder {
+  color: var(--text-muted);
+}
+
+.admin-contracts__filters select:focus,
+.admin-contracts__filters input:focus {
+  border-color: rgba(255, 140, 26, 0.58);
+  box-shadow: 0 0 0 4px rgba(255, 140, 26, 0.12);
+}
+
+.admin-contracts__table {
+  min-width: 1040px;
+}
+
+.admin-contracts__row {
+  cursor: pointer;
+}
+
+.admin-contracts__code {
+  font-weight: 700;
+}
+
+.admin-contracts__sub {
+  margin-top: 4px;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.admin-contracts__rate {
+  font-weight: 700;
+  color: #ffd8b0;
+}
+
+.admin-contracts__modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.admin-contracts__modal {
+  width: min(920px, 92vw);
+  max-height: 90vh;
+  overflow-y: auto;
+  background: linear-gradient(135deg, rgba(18, 21, 29, 0.98), rgba(10, 13, 20, 0.96));
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 22px;
+  padding: 24px;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.42);
+}
+
+.admin-contracts__modal h2 {
+  margin: 0 0 16px;
+}
+
+.admin-contracts__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 18px;
+}
+
+.admin-contracts__line {
+  margin: 0;
+}
+
+.admin-contracts__link-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+.admin-contracts__link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 140, 26, 0.35);
+  background: rgba(255, 140, 26, 0.12);
+  color: #ffd8b0;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.admin-contracts__link:hover {
+  background: rgba(255, 140, 26, 0.2);
+}
+
+.admin-contracts__actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 18px;
+}
+
+.admin-contracts__btn {
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-primary);
+  border-radius: 999px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (max-width: 900px) {
+  .admin-contracts__filters {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-contracts__grid {
+    grid-template-columns: 1fr;
+  }
+}

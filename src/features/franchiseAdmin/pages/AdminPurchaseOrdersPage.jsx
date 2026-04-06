@@ -11,6 +11,7 @@ import {
   rejectAdminPurchaseOrder,
   shipAdminPurchaseOrder,
 } from "../api/adminOperationsApi.js";
+import "./ApplicationListPage/ApplicationListPage.css";
 import "./AdminPurchaseOrdersPage.css";
 import "./AdminShared.css";
 
@@ -183,7 +184,7 @@ const AdminPurchaseOrdersPage = () => {
       </div>
 
       <div className="admin-table-wrap admin-surface">
-        <table className="admin-po__table">
+        <table className="application-table admin-po__table">
           <thead>
             <tr>
               <th>PO Code</th>
@@ -198,7 +199,7 @@ const AdminPurchaseOrdersPage = () => {
             {poList.map((po) => (
               <tr
                 key={po.id}
-                className="admin-po__row"
+                className="application-table__row admin-po__row"
                 onClick={() => handleOpenDetail(po.id)}
               >
                 <td>{po.code}</td>
@@ -246,8 +247,7 @@ const AdminPurchaseOrdersPage = () => {
 
             {!detailLoading ? (
               <>
-                <p><strong>Franchisee ID:</strong> {selectedPO.franchiseeId}</p>
-                <p><strong>Store ID:</strong> {selectedPO.storeId}</p>
+                <p><strong>Store Name:</strong> {selectedPO.storeName || "-"}</p>
                 <p><strong>Date:</strong> {formatDate(selectedPO.createdAt)}</p>
                 <p>
                   <strong>Status:</strong>{" "}

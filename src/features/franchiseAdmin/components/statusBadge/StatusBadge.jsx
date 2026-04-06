@@ -21,6 +21,7 @@ const STATUS_CLASS_MAP = {
   drafted:              "status-badge--submitted",
   sent:                 "status-badge--assigned",
   franchiseesigned:     "status-badge--contracted",
+  fullysigned:          "status-badge--approved",
   construction:         "status-badge--submitted",
   finishing:            "status-badge--appointment-scheduled",
   inspection:           "status-badge--survey-submitted",

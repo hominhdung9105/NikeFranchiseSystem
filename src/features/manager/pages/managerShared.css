@@ -4,6 +4,7 @@
   position: relative;
   isolation: isolate;
   display: grid;
+  align-content: start;
   gap: 18px;
 }
 
@@ -264,12 +265,12 @@
   }
 }
 
-.manager-page .admin-menu,
-.manager-page .manager-menu-nav {
+.manager-page .admin-menu {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  align-content: flex-start;
+  justify-content: flex-start;
   gap: 14px;
   width: 100%;
   margin: 0;
@@ -278,25 +279,25 @@
   border-radius: 28px;
 }
 
-.manager-page .admin-menu__links,
-.manager-page .manager-menu-nav__links {
+.manager-page .admin-menu__links {
   display: flex;
+  flex: 1 1 auto;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
 }
 
-.manager-page .admin-menu__actions,
-.manager-page .manager-menu-nav__actions {
+.manager-page .admin-menu__actions {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: flex-end;
   gap: 12px;
   flex-wrap: wrap;
+  margin-left: auto;
 }
 
-.manager-page .admin-menu__button,
-.manager-page .manager-menu-nav__button {
+.manager-page .admin-menu__button {
   min-width: 136px;
   min-height: 44px;
 }

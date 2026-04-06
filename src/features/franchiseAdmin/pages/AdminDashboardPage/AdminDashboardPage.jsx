@@ -76,20 +76,26 @@ const AdminDashboardPage = () => {
 
   const royaltyChartData = useMemo(
     () =>
-      (dashboard.franchiseeBreakdowns || []).map((item) => ({
-        name: item.franchiseeName,
-        monthlyRoyalty: Number(item.royaltyThisMonth || 0),
-        totalRoyalty: Number(item.royaltyTotal || 0),
-      })),
+      (dashboard.franchiseeBreakdowns || [])
+        .map((item) => ({
+          name: item.franchiseeName,
+          monthlyRoyalty: Number(item.royaltyThisMonth || 0),
+          totalRoyalty: Number(item.royaltyTotal || 0),
+        }))
+        .sort((a, b) => b.monthlyRoyalty - a.monthlyRoyalty)
+        .slice(0, 3),
     [dashboard.franchiseeBreakdowns]
   );
 
   const royaltyShareData = useMemo(
     () =>
-      (dashboard.franchiseeBreakdowns || []).map((item) => ({
-        name: item.franchiseeName,
-        value: Number(item.royaltyThisMonth || 0),
-      })),
+      (dashboard.franchiseeBreakdowns || [])
+        .map((item) => ({
+          name: item.franchiseeName,
+          value: Number(item.royaltyThisMonth || 0),
+        }))
+        .sort((a, b) => b.value - a.value)
+        .slice(0, 3),
     [dashboard.franchiseeBreakdowns]
   );
 
@@ -123,13 +129,15 @@ const AdminDashboardPage = () => {
             {royaltyChartData.length ? (
               <div className="admin-dashboard-chart">
                 <ResponsiveContainer width="100%" height={320}>
-                  <BarChart data={royaltyChartData} margin={{ top: 10, right: 18, left: 8, bottom: 8 }}>
+                  <BarChart data={royaltyChartData} margin={{ top: 10, right: 18, left: 28, bottom: 8 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
                     <XAxis dataKey="name" stroke="#aab5c9" tickLine={false} axisLine={false} />
                     <YAxis
+                      width={96}
                       stroke="#aab5c9"
                       tickLine={false}
                       axisLine={false}
+                      tickMargin={8}
                       tickFormatter={(value) => formatAmount(value)}
                     />
                     <Tooltip

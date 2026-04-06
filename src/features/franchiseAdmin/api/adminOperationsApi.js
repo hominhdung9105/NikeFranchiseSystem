@@ -73,6 +73,7 @@ const normalizePurchaseOrder = (item = {}) => ({
   code: item.code || item.id || "",
   franchiseeId: item.franchiseeId || "",
   storeId: item.storeId || "",
+  storeName: item.storeName || item.store?.name || item.name || "",
   status: normalizePurchaseOrderStatus(item.status),
   totalAmount: Number(item.totalAmount || 0),
   createdAt: item.createdAt || null,
