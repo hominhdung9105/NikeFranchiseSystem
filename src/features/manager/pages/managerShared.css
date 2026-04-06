@@ -63,10 +63,24 @@
   font-size: 0.85rem;
 }
 
-.manager-stat__value {
-  margin-top: 8px;
-  font-size: 1.2rem;
-  font-weight: 800;
+
+.manager-stat-grid--compact {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.manager-stat--compact {
+  padding: 12px 14px;
+  border-radius: 20px;
+}
+
+.manager-stat__label--compact {
+  font-size: 0.8rem;
+}
+
+.manager-stat__value--compact {
+  margin-top: 6px;
+  font-size: 1rem;
 }
 
 .manager-schedule-board {
@@ -248,4 +262,41 @@
   .manager-schedule-board {
     overflow-x: auto;
   }
+}
+
+.manager-page .admin-menu,
+.manager-page .manager-menu-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  margin: 0;
+  padding: 14px 16px;
+  min-height: auto;
+  border-radius: 28px;
+}
+
+.manager-page .admin-menu__links,
+.manager-page .manager-menu-nav__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.manager-page .admin-menu__actions,
+.manager-page .manager-menu-nav__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.manager-page .admin-menu__button,
+.manager-page .manager-menu-nav__button {
+  min-width: 136px;
+  min-height: 44px;
 }

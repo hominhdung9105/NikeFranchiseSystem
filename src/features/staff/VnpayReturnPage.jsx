@@ -1,15 +1,10 @@
 import { useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import StaffShell from "./StaffShell";
+import { formatCurrencyVnd, formatDateTime } from "@/shared/utils/formatters.js";
 import "./VnpayReturnPage.css";
 
-const currencyFormatter = new Intl.NumberFormat("vi-VN", {
-  style: "currency",
-  currency: "VND",
-  maximumFractionDigits: 0,
-});
-
-const formatCurrency = (value) => currencyFormatter.format(Number(value || 0));
+const formatCurrency = formatCurrencyVnd;
 
 const normalizeRedirectPath = (redirectValue) => {
   if (!redirectValue) return "/pos";
@@ -40,14 +35,7 @@ const formatVnpPayDate = (value) => {
 
   if (Number.isNaN(date.getTime())) return "-";
 
-  return new Intl.DateTimeFormat("vi-VN", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  }).format(date);
+  return formatDateTime(date, "vi-VN", { second: "2-digit" });
 };
 
 const getResponseLabel = (code) => {
@@ -192,3 +180,4 @@ const VnpayReturnPage = () => {
 };
 
 export default VnpayReturnPage;
+

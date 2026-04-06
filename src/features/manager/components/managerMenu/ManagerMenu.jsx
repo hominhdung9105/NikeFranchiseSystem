@@ -1,6 +1,6 @@
-﻿import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import { clearAuthSession } from "@/shared/api/http";
-import "../../../franchiseAdmin/components/adminMenu/AdminMenu.css";
+import "./ManagerMenu.css";
 
 const menuItems = [
   { label: "Shift Schedule", to: "/manager/shift" },
@@ -13,30 +13,32 @@ const ManagerMenu = () => {
   const navigate = useNavigate();
 
   return (
-    <nav className="admin-menu" aria-label="Manager navigation">
-      <div className="admin-menu__links">
+    <nav className="manager-menu-nav" aria-label="Manager navigation">
+      <div className="manager-menu-nav__links">
         {menuItems.map((item) => (
           <NavLink
             key={item.label}
             to={item.to}
-            className={({ isActive }) => `admin-menu__item ${isActive ? "admin-menu__item--active" : ""}`}
+            className={({ isActive }) =>
+              `manager-menu-nav__item ${isActive ? "manager-menu-nav__item--active" : ""}`
+            }
           >
             {item.label}
           </NavLink>
         ))}
       </div>
 
-      <div className="admin-menu__actions">
+      <div className="manager-menu-nav__actions">
         <button
           type="button"
-          className="admin-menu__button admin-menu__button--secondary"
+          className="manager-menu-nav__button manager-menu-nav__button--secondary"
           onClick={() => navigate("/")}
         >
           Home Page
         </button>
         <button
           type="button"
-          className="admin-menu__button admin-menu__button--primary"
+          className="manager-menu-nav__button manager-menu-nav__button--primary"
           onClick={() => {
             clearAuthSession();
             navigate("/signin", { replace: true });
@@ -50,5 +52,3 @@ const ManagerMenu = () => {
 };
 
 export default ManagerMenu;
-
-

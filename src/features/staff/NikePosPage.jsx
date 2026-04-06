@@ -13,15 +13,10 @@ import {
   initPosVnpay,
   posPaymentMethods,
 } from "@/shared/api/pos.js";
+import { formatCurrencyVnd, formatDateTime } from "@/shared/utils/formatters.js";
 import "./NikePosPage.css";
 
-const currencyFormatter = new Intl.NumberFormat("vi-VN", {
-  style: "currency",
-  currency: "VND",
-  maximumFractionDigits: 0,
-});
-
-const formatCurrency = (value) => currencyFormatter.format(Number(value || 0));
+const formatCurrency = formatCurrencyVnd;
 
 const formatVnpayDateTime = (value) => {
   const raw = String(value || "").trim();
@@ -37,14 +32,7 @@ const formatVnpayDateTime = (value) => {
 
   if (Number.isNaN(date.getTime())) return "-";
 
-  return new Intl.DateTimeFormat("vi-VN", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  }).format(date);
+  return formatDateTime(date, "vi-VN", { second: "2-digit" });
 };
 
 const getVnpayResponseLabel = (code) => {
@@ -362,3 +350,4 @@ const NikePosPage = () => {
 };
 
 export default NikePosPage;
+

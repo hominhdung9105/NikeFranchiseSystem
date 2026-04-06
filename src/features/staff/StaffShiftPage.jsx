@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+﻿import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getStaffShifts } from "@/shared/api/shifts.js";
+import { formatDate, formatDateTime } from "@/shared/utils/formatters.js";
 import StaffShiftHero from "./components/StaffShiftHero.jsx";
 import StaffShiftPlannerGrid from "./components/StaffShiftPlannerGrid.jsx";
 import StaffShiftPlannerToolbar from "./components/StaffShiftPlannerToolbar.jsx";
@@ -56,34 +57,21 @@ const toIsoDateRange = (fromDate, toDate) => ({
   to: `${toDateInput(toDate)}T23:59:59Z`,
 });
 
-const formatDateTime = (value) => {
-  if (!value) return "-";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "-";
-  return new Intl.DateTimeFormat("en-US", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
-};
-
 const formatDayNumber = (value) =>
-  new Intl.DateTimeFormat("en-US", {
+  formatDate(normalizeDate(value), "en-US", {
     day: "2-digit",
     month: "2-digit",
-  }).format(normalizeDate(value));
+  });
 
 const formatPlannerTitle = (viewMode, rangeStart, rangeEnd, anchorDate) => {
   if (viewMode === "week") {
     return `${formatDayNumber(rangeStart)} - ${formatDayNumber(rangeEnd)}`;
   }
 
-  return new Intl.DateTimeFormat("en-US", {
+  return formatDate(normalizeDate(anchorDate), "en-US", {
     month: "long",
     year: "numeric",
-  }).format(normalizeDate(anchorDate));
+  });
 };
 
 const formatSlotTime = (slot) => `${String(slot.startHour).padStart(2, "0")}:00 - ${String(slot.endHour).padStart(2, "0")}:00`;
@@ -275,7 +263,13 @@ const StaffShiftPage = () => {
         </article>
       </section>
 
-      <StaffShiftHero nextShift={nextShift} formatDateTime={formatDateTime} getShiftStatus={getShiftStatus} now={now} navigate={navigate} />
+      <StaffShiftHero
+        nextShift={nextShift}
+        formatDateTime={(value) => formatDateTime(value, "en-US")}
+        getShiftStatus={getShiftStatus}
+        now={now}
+        navigate={navigate}
+      />
 
       <section className="staff-card staff-shift-page__planner-shell">
         <StaffShiftPlannerToolbar
@@ -323,3 +317,4 @@ const StaffShiftPage = () => {
 };
 
 export default StaffShiftPage;
+

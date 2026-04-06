@@ -8,6 +8,7 @@ import {
   toInventoryArray,
 } from "@/shared/utils/inventory.js";
 import ManagerMenu from "../components/managerMenu/ManagerMenu";
+import ManagerFeedbackMessage from "../components/ManagerFeedbackMessage.jsx";
 import "./managerShared.css";
 import "./ManagerInventoryPage.css";
 
@@ -35,6 +36,7 @@ const ManagerInventoryPage = () => {
   const identity = useMemo(() => getAuthIdentity(), []);
   const storeId = identity?.user?.storeId || identity?.user?.StoreId || "";
   const [inventory, setInventory] = useState([]);
+  const [storeName, setStoreName] = useState("");
   const [loading, setLoading] = useState(true);
   const [apiError, setApiError] = useState("");
   const [poMode, setPoMode] = useState(false);
@@ -59,11 +61,14 @@ const ManagerInventoryPage = () => {
       }
 
       const inventoryPayload = await request(`/api/manager/stores/${storeId}/inventory`);
+      const payloadData = inventoryPayload?.data ?? inventoryPayload ?? {};
+      setStoreName(payloadData.storeName || "");
       setInventory(normalizeInventory(inventoryPayload, storeId));
       setExpandedProducts({});
     } catch (error) {
       const message = error.message || "Unable to load store inventory.";
       setApiError(message);
+      setStoreName("");
       setInventory([]);
       toast.error(message);
     } finally {
@@ -173,7 +178,7 @@ const ManagerInventoryPage = () => {
           <div>
             <h2>Store inventory</h2>
             <div className="manager-toolbar__meta">
-              {storeId ? `Store ID: ${shortId(storeId)}` : "Missing store context"}
+              {storeName || (storeId ? shortId(storeId) : "Missing store context")}
             </div>
           </div>
 
@@ -210,8 +215,8 @@ const ManagerInventoryPage = () => {
           </div>
         </div>
 
-        {loading ? <p className="manager-feedback">Loading inventory...</p> : null}
-        {apiError ? <p className="manager-feedback manager-feedback--error">{apiError}</p> : null}
+        {loading ? <ManagerFeedbackMessage as="p">Loading inventory...</ManagerFeedbackMessage> : null}
+        {apiError ? <ManagerFeedbackMessage as="p" tone="error">{apiError}</ManagerFeedbackMessage> : null}
 
         {!loading && !apiError ? (
           <>
@@ -258,53 +263,50 @@ const ManagerInventoryPage = () => {
                             const variantId = item.productVariantId;
                             const isSelected = Boolean(selectedItems[variantId]);
                             const quantityValue = draftQuantities[variantId] || "";
-                            const showInvalidQuantity = isSelected && !isPositiveInteger(quantityValue);
 
                             return (
                               <div
-                                key={item.id || item.productVariantId}
-                                className={`manager-inventory__variant-grid ${poMode ? "manager-inventory__variant-grid--po" : ""} manager-inventory__variant-card ${item.isLowStock ? "manager-inventory__variant-card--low" : ""}`}
+                                key={item.id}
+                                className={`manager-inventory__variant-row manager-inventory__variant-grid ${
+                                  poMode ? "manager-inventory__variant-grid--po" : ""
+                                } ${isSelected ? "manager-inventory__variant-row--selected" : ""}`}
                               >
                                 {poMode ? (
-                                  <label className="manager-inventory__selection-cell">
+                                  <label className="manager-inventory__checkbox-wrap">
                                     <input
                                       type="checkbox"
-                                      aria-label={`Select ${item.productName}`}
                                       checked={isSelected}
                                       onChange={(event) => handleTogglePurchaseItem(item, event.target.checked)}
                                     />
                                   </label>
                                 ) : null}
-                                <div>
-                                  <div className="manager-inventory__variant-name">{item.color || "Default"}</div>
-                                  <div className="manager-inventory__variant-sub">Size {item.size || "-"} / Threshold {item.lowStockThreshold}</div>
+
+                                <div className="manager-inventory__variant-meta">
+                                  <strong>{item.color}</strong>
+                                  <span>{`Size ${item.size} / Threshold ${item.lowStockThreshold}`}</span>
                                 </div>
-                                <span>{item.sku || "-"}</span>
-                                <span>{item.quantity}</span>
-                                <span
-                                  className={`manager-inventory__status ${
-                                    item.isLowStock
-                                      ? "manager-inventory__status--low"
-                                      : "manager-inventory__status--healthy"
-                                  }`}
-                                >
-                                  {item.isLowStock ? "Low stock" : "Healthy"}
-                                </span>
-                                <span>{formatDate(item.updatedAt)}</span>
+                                <div>{item.sku}</div>
+                                <div>{item.quantity}</div>
+                                <div>
+                                  <span className={`manager-inventory__status ${item.isLowStock ? "manager-inventory__status--low" : "manager-inventory__status--healthy"}`}>
+                                    {item.isLowStock ? "Low" : "Healthy"}
+                                  </span>
+                                </div>
+                                <div>{formatDate(item.updatedAt)}</div>
+
                                 {poMode ? (
-                                  <input
-                                    type="number"
-                                    min="1"
-                                    step="1"
-                                    inputMode="numeric"
-                                    className={`manager-input manager-inventory__quantity-input ${
-                                      showInvalidQuantity ? "manager-inventory__quantity-input--error" : ""
-                                    }`}
-                                    aria-label={`PO quantity for ${item.productName}`}
-                                    disabled={!isSelected}
-                                    value={quantityValue}
-                                    onChange={(event) => handleQuantityChange(variantId, event.target.value)}
-                                  />
+                                  <div>
+                                    <input
+                                      type="number"
+                                      min="1"
+                                      step="1"
+                                      className="manager-input manager-inventory__qty-input"
+                                      value={quantityValue}
+                                      onChange={(event) => handleQuantityChange(variantId, event.target.value)}
+                                      disabled={!isSelected}
+                                      placeholder="1"
+                                    />
+                                  </div>
                                 ) : null}
                               </div>
                             );
@@ -316,12 +318,6 @@ const ManagerInventoryPage = () => {
                 })
               )}
             </div>
-
-            {poMode ? (
-              <p className="manager-feedback manager-inventory__hint">
-                Select inventory items and enter a positive quantity for each one to create a purchase order.
-              </p>
-            ) : null}
           </>
         ) : null}
       </section>
@@ -330,12 +326,3 @@ const ManagerInventoryPage = () => {
 };
 
 export default ManagerInventoryPage;
-
-
-
-
-
-
-
-
-

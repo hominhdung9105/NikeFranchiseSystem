@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import FranchiseeShell from "../../components/FranchiseeShell";
+import FranchiseePurchaseOrderDetailModal from "./components/FranchiseePurchaseOrderDetailModal.jsx";
+import FranchiseePurchaseOrderListSection from "./components/FranchiseePurchaseOrderListSection.jsx";
 import {
   approveFranchiseePurchaseOrder,
   cancelPurchaseOrder,
@@ -13,80 +15,26 @@ import {
   rejectFranchiseePurchaseOrder,
   updatePurchaseOrder,
 } from "../../api/stores";
+import { formatCurrencyVnd, formatDateTime } from "@/shared/utils/formatters.js";
+import {
+  canCancelFranchiseePurchaseOrder,
+  canEditFranchiseePurchaseOrder,
+  getPurchaseOrderStatusClassName,
+  isManagerCreatedPurchaseOrder,
+  isPendingFranchiseeApprovalPurchaseOrderStatus,
+  isShippedPurchaseOrderStatus,
+} from "@/shared/utils/purchaseOrders.js";
 import "./FranchiseePurchaseOrdersPage.css";
 
-const fmtDate = (value) => {
-  if (!value) return "-";
-  return new Intl.DateTimeFormat("en-US", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(value));
-};
+const fmtDate = (value) => formatDateTime(value, "en-US");
 
-const fmtMoney = (value) => {
-  const amount = Number(value ?? 0);
-  if (!Number.isFinite(amount)) return "-";
+const fmtMoney = formatCurrencyVnd;
 
-  return new Intl.NumberFormat("vi-VN", {
-    style: "currency",
-    currency: "VND",
-    maximumFractionDigits: 0,
-  }).format(amount);
-};
+const statusClassName = (status = "") =>
+  getPurchaseOrderStatusClassName(status, "franchisee-po__status");
 
-const statusClassName = (status = "") => {
-  const normalized = String(status).toLowerCase();
-
-  if (normalized === "approved" || normalized === "delivered") {
-    return "franchisee-po__status franchisee-po__status--success";
-  }
-
-  if (normalized === "shipped") {
-    return "franchisee-po__status franchisee-po__status--info";
-  }
-
-  if (normalized === "rejected" || normalized === "cancelledbyfranchisee") {
-    return "franchisee-po__status franchisee-po__status--danger";
-  }
-
-  return "franchisee-po__status franchisee-po__status--warning";
-};
-
-const normalizeStatusKey = (status = "") => String(status || "").replace(/[\s_-]+/g, "").toLowerCase();
 const isPositiveInteger = (value) => /^[1-9]\d*$/.test(String(value ?? "").trim());
 const isValidReceivedQuantity = (value) => /^\d+$/.test(String(value ?? "").trim());
-const isPendingFranchiseeApprovalStatus = (status) =>
-  normalizeStatusKey(status) === "pendingfranchiseeapproval";
-const isSubmittedStatus = (status) => normalizeStatusKey(status) === "submitted";
-const isShippedStatus = (status) => normalizeStatusKey(status) === "shipped";
-const isClosedStatus = (status) =>
-  ["approved", "delivered", "rejected", "cancelledbyfranchisee"].includes(normalizeStatusKey(status));
-
-const isManagerCreatedOrder = (order) =>
-  Boolean(order?.isManagerCreated) ||
-  normalizeStatusKey(order?.sourceType) === "manager" ||
-  isPendingFranchiseeApprovalStatus(order?.status);
-
-const canEditPurchaseOrder = (order) => {
-  if (!order || order.isEditable === false || isClosedStatus(order.status) || isShippedStatus(order.status)) {
-    return false;
-  }
-
-  if (isManagerCreatedOrder(order)) {
-    return isPendingFranchiseeApprovalStatus(order.status) || isSubmittedStatus(order.status);
-  }
-
-  return isSubmittedStatus(order.status);
-};
-
-const canCancelPurchaseOrder = (order) =>
-  Boolean(order) &&
-  !isManagerCreatedOrder(order) &&
-  order.isEditable !== false &&
-  isSubmittedStatus(order.status);
 
 const toEditItemDraft = (item) => ({
   purchaseOrderItemId: item.purchaseOrderItemId || item.id || "",
@@ -179,7 +127,7 @@ const FranchiseePurchaseOrdersPage = () => {
   const getStatusLabel = (status) => statusLabelMap[String(status || "").trim()] || status || "-";
 
   const buildReceiptDraft = (order) => {
-    if (!order || !isShippedStatus(order.status)) {
+    if (!order || !isShippedPurchaseOrderStatus(order.status)) {
       setReceiptNote("Received from warehouse");
       setReceiptQuantities({});
       return;
@@ -278,12 +226,12 @@ const FranchiseePurchaseOrdersPage = () => {
   );
 
   const hasInvalidReceiptInput =
-    isShippedStatus(selectedOrder?.status)
+    isShippedPurchaseOrderStatus(selectedOrder?.status)
       ? receiptItems.some((item) => !isValidReceivedQuantity(item.receivedQuantity))
       : false;
 
   const canConfirmReceipt =
-    isShippedStatus(selectedOrder?.status) &&
+    isShippedPurchaseOrderStatus(selectedOrder?.status) &&
     !editingOrder &&
     !confirmingReceipt &&
     String(receiptNote || "").trim() &&
@@ -291,8 +239,8 @@ const FranchiseePurchaseOrdersPage = () => {
     !hasInvalidReceiptInput;
 
   const canReviewManagerOrder =
-    isManagerCreatedOrder(selectedOrder) &&
-    isPendingFranchiseeApprovalStatus(selectedOrder?.status) &&
+    isManagerCreatedPurchaseOrder(selectedOrder) &&
+    isPendingFranchiseeApprovalPurchaseOrderStatus(selectedOrder?.status) &&
     !editingOrder;
 
   const canRejectOrder =
@@ -322,7 +270,7 @@ const FranchiseePurchaseOrdersPage = () => {
     !productsLoading;
 
   const canSubmitCancel =
-    canCancelPurchaseOrder(selectedOrder) &&
+    canCancelFranchiseePurchaseOrder(selectedOrder) &&
     !editingOrder &&
     !cancellingOrder &&
     String(cancelReason || "").trim();
@@ -394,11 +342,11 @@ const FranchiseePurchaseOrdersPage = () => {
   };
 
   const handleStartEdit = async () => {
-    if (!selectedOrder?.id || !canEditPurchaseOrder(selectedOrder)) return;
+    if (!selectedOrder?.id || !canEditFranchiseePurchaseOrder(selectedOrder)) return;
 
     try {
       setLoadingEditData(true);
-      const managerOrder = isManagerCreatedOrder(selectedOrder);
+      const managerOrder = isManagerCreatedPurchaseOrder(selectedOrder);
       const editData = await getPurchaseOrderEditData(selectedOrder.id, { managerOrder });
 
       navigate("/franchisee/stores", {
@@ -469,7 +417,7 @@ const FranchiseePurchaseOrdersPage = () => {
 
     try {
       setSavingOrder(true);
-      const managerOrder = isManagerCreatedOrder(selectedOrder);
+      const managerOrder = isManagerCreatedPurchaseOrder(selectedOrder);
       const updatedOrder = await updatePurchaseOrder(
         selectedOrder.id,
         {
@@ -529,457 +477,76 @@ const FranchiseePurchaseOrdersPage = () => {
         {error ? <div className="franchisee-feedback franchisee-feedback--error">{error}</div> : null}
 
         {!loading && !error ? (
-          <div className="franchisee-table-wrap">
-            <table className="franchisee-table franchisee-po__table">
-              <thead>
-                <tr>
-                  <th>PO Code</th>
-                  <th>Store</th>
-                  <th>Status</th>
-                  <th>Created At</th>
-                  <th>Item Lines</th>
-                  <th>Note</th>
-                </tr>
-              </thead>
-              <tbody>
-                {orders.length === 0 ? (
-                  <tr>
-                    <td colSpan={6}>No purchase orders yet.</td>
-                  </tr>
-                ) : (
-                  orders.map((order) => (
-                    <tr
-                      key={order.id || order.code}
-                      className="franchisee-po__row"
-                      onClick={() => handleOpenDetail(order.id)}
-                    >
-                      <td>{order.code || order.purchaseOrderCode || "-"}</td>
-                      <td>{order.storeName || order.store?.name || "-"}</td>
-                      <td>
-                        <span className={statusClassName(order.status)}>{getStatusLabel(order.status)}</span>
-                      </td>
-                      <td>{fmtDate(order.createdAt || order.createdDate)}</td>
-                      <td>{Array.isArray(order.items) ? order.items.length : order.itemCount ?? "-"}</td>
-                      <td>{order.note || "-"}</td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+          <FranchiseePurchaseOrderListSection
+            loading={loading}
+            orders={orders}
+            statusClassName={statusClassName}
+            getStatusLabel={getStatusLabel}
+            fmtDate={fmtDate}
+            handleOpenDetail={handleOpenDetail}
+          />
         ) : null}
       </section>
 
-      {selectedOrderId ? (
-        <div className="franchisee-po__modal-overlay" onClick={handleCloseDetail}>
-          <div className="franchisee-po__modal" onClick={(event) => event.stopPropagation()}>
-            <div className="franchisee-po__modal-header">
-              <div>
-                <h2>PO Detail: {selectedOrder?.code || selectedOrderId}</h2>
-                <p className="franchisee-po__modal-subtitle">
-                  Review details, edit within the allowed window, or confirm receipt when the shipment arrives.
-                </p>
-              </div>
-              <button
-                type="button"
-                className="franchisee-btn franchisee-btn--secondary"
-                onClick={handleCloseDetail}
-              >
-                Close
-              </button>
-            </div>
-
-            {detailLoading ? (
-              <div className="franchisee-feedback">Loading purchase order detail...</div>
-            ) : selectedOrder ? (
-              <>
-                <div className="franchisee-po__meta-grid">
-                  <div className="franchisee-po__meta-card">
-                    <span className="franchisee-po__meta-label">Store</span>
-                    <strong>{selectedOrder.storeName || "-"}</strong>
-                  </div>
-                  <div className="franchisee-po__meta-card">
-                    <span className="franchisee-po__meta-label">Status</span>
-                    <strong>
-                      <span className={statusClassName(selectedOrder.status)}>
-                        {getStatusLabel(selectedOrder.status)}
-                      </span>
-                    </strong>
-                  </div>
-                  <div className="franchisee-po__meta-card">
-                    <span className="franchisee-po__meta-label">Created At</span>
-                    <strong>{fmtDate(selectedOrder.createdAt)}</strong>
-                  </div>
-                  <div className="franchisee-po__meta-card">
-                    <span className="franchisee-po__meta-label">Editable Until</span>
-                    <strong>{fmtDate(selectedOrder.editableUntil)}</strong>
-                  </div>
-                  <div className="franchisee-po__meta-card">
-                    <span className="franchisee-po__meta-label">Delivered At</span>
-                    <strong>{fmtDate(selectedOrder.deliveredAt)}</strong>
-                  </div>
-                  <div className="franchisee-po__meta-card">
-                    <span className="franchisee-po__meta-label">Total Amount</span>
-                    <strong>{fmtMoney(selectedOrder.totalAmount)}</strong>
-                  </div>
-                </div>
-
-                {selectedOrder.note && !editingOrder ? (
-                  <div className="franchisee-feedback">
-                    <strong>Note:</strong> {selectedOrder.note}
-                  </div>
-                ) : null}
-
-                {selectedOrder.rejectReason ? (
-                  <div className="franchisee-feedback franchisee-feedback--error">
-                    <strong>Reject Reason:</strong> {selectedOrder.rejectReason}
-                  </div>
-                ) : null}
-
-                {selectedOrder.cancelReason ? (
-                  <div className="franchisee-feedback franchisee-feedback--error">
-                    <strong>Cancel Reason:</strong> {selectedOrder.cancelReason}
-                  </div>
-                ) : null}
-
-                {editingOrder ? (
-                  <>
-                    <div className="franchisee-po__edit-toolbar">
-                      <div className="franchisee-po__edit-field">
-                        <label className="franchisee-po__receipt-label" htmlFor="franchisee-po-edit-note">
-                          Note
-                        </label>
-                        <textarea
-                          id="franchisee-po-edit-note"
-                          className="franchisee-po__receipt-note"
-                          value={editNote}
-                          onChange={(event) => setEditNote(event.target.value)}
-                          rows={3}
-                          placeholder="Update purchase order note"
-                        />
-                      </div>
-
-                      <div className="franchisee-po__edit-add-row">
-                        <div className="franchisee-po__edit-field">
-                          <label className="franchisee-po__receipt-label" htmlFor="franchisee-po-add-product">
-                            Add Product
-                          </label>
-                          <select
-                            id="franchisee-po-add-product"
-                            className="franchisee-input franchisee-po__inline-input"
-                            value={addProductVariantId}
-                            onChange={(event) => setAddProductVariantId(event.target.value)}
-                            disabled={productsLoading}
-                          >
-                            <option value="">Select product</option>
-                            {addableProducts.map((product) => (
-                              <option key={product.productVariantId} value={product.productVariantId}>
-                                {(product.productName || product.name || product.productVariantId) +
-                                  (product.sku ? ` | ${product.sku}` : "")}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-
-                        <div className="franchisee-po__edit-field franchisee-po__edit-field--compact">
-                          <label className="franchisee-po__receipt-label" htmlFor="franchisee-po-add-quantity">
-                            Quantity
-                          </label>
-                          <input
-                            id="franchisee-po-add-quantity"
-                            type="number"
-                            min="1"
-                            step="1"
-                            inputMode="numeric"
-                            className="franchisee-input franchisee-po__inline-input"
-                            value={addProductQuantity}
-                            onChange={(event) => setAddProductQuantity(event.target.value)}
-                          />
-                        </div>
-
-                        <button
-                          type="button"
-                          className="franchisee-btn franchisee-btn--secondary"
-                          onClick={handleAddEditItem}
-                          disabled={!canAddProduct}
-                        >
-                          Add Item
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="franchisee-table-wrap">
-                      <table className="franchisee-table franchisee-po__detail-table">
-                        <thead>
-                          <tr>
-                            <th>Product</th>
-                            <th>SKU</th>
-                            <th>Unit Price</th>
-                            <th>Requested</th>
-                            <th>Line Total</th>
-                            <th>Action</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {editItems.length ? (
-                            editItems.map((item) => {
-                              const invalidQuantity = !isPositiveInteger(item.requestedQuantity);
-                              const lineTotal = invalidQuantity
-                                ? 0
-                                : Number(item.requestedQuantity) * Number(item.unitPrice || 0);
-
-                              return (
-                                <tr key={item.productVariantId || item.purchaseOrderItemId}>
-                                  <td>{item.productName}</td>
-                                  <td>{item.sku}</td>
-                                  <td>{fmtMoney(item.unitPrice)}</td>
-                                  <td>
-                                    <input
-                                      type="number"
-                                      min="1"
-                                      step="1"
-                                      inputMode="numeric"
-                                      className={`franchisee-input franchisee-po__received-input ${
-                                        invalidQuantity ? "franchisee-po__received-input--error" : ""
-                                      }`}
-                                      aria-label={`Requested quantity for ${item.productName}`}
-                                      value={item.requestedQuantity}
-                                      onChange={(event) =>
-                                        handleEditQuantityChange(
-                                          item.productVariantId,
-                                          event.target.value
-                                        )
-                                      }
-                                    />
-                                  </td>
-                                  <td>{fmtMoney(lineTotal)}</td>
-                                  <td>
-                                    <button
-                                      type="button"
-                                      className="franchisee-btn franchisee-btn--secondary franchisee-po__danger-button"
-                                      onClick={() => handleRemoveEditItem(item.productVariantId)}
-                                    >
-                                      Remove
-                                    </button>
-                                  </td>
-                                </tr>
-                              );
-                            })
-                          ) : (
-                            <tr>
-                              <td colSpan={6}>Add at least one item before saving this purchase order.</td>
-                            </tr>
-                          )}
-                        </tbody>
-                      </table>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    {canReviewManagerOrder ? (
-                      <div className="franchisee-po__review-form">
-                        <label className="franchisee-po__receipt-label" htmlFor="franchisee-po-reject-reason">
-                          Reject Reason
-                        </label>
-                        <textarea
-                          id="franchisee-po-reject-reason"
-                          className="franchisee-po__receipt-note"
-                          value={rejectReason}
-                          onChange={(event) => setRejectReason(event.target.value)}
-                          rows={3}
-                          placeholder="Enter reject reason"
-                        />
-                      </div>
-                    ) : null}
-
-                    <div className="franchisee-table-wrap">
-                      <table className="franchisee-table franchisee-po__detail-table">
-                        <thead>
-                          <tr>
-                            <th>Product</th>
-                            <th>SKU</th>
-                            <th>Unit Price</th>
-                            <th>Requested</th>
-                            <th>Approved</th>
-                            <th>Received</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {selectedOrder.items?.length ? (
-                            selectedOrder.items.map((item) => (
-                              <tr key={item.purchaseOrderItemId || item.id || item.productName}>
-                                <td>{item.productName || "-"}</td>
-                                <td>{item.sku || "-"}</td>
-                                <td>{fmtMoney(item.unitPrice)}</td>
-                                <td>{item.requestedQuantity ?? "-"}</td>
-                                <td>{item.approvedQuantity ?? "-"}</td>
-                                <td>
-                                  {isShippedStatus(selectedOrder.status) ? (
-                                    <input
-                                      type="number"
-                                      min="0"
-                                      step="1"
-                                      inputMode="numeric"
-                                      className={`franchisee-input franchisee-po__received-input ${
-                                        !isValidReceivedQuantity(
-                                          receiptQuantities[item.purchaseOrderItemId || item.id]
-                                        )
-                                          ? "franchisee-po__received-input--error"
-                                          : ""
-                                      }`}
-                                      aria-label={`Received quantity for ${item.productName}`}
-                                      value={receiptQuantities[item.purchaseOrderItemId || item.id] ?? ""}
-                                      onChange={(event) =>
-                                        handleReceiptQuantityChange(
-                                          item.purchaseOrderItemId || item.id,
-                                          event.target.value
-                                        )
-                                      }
-                                    />
-                                  ) : (
-                                    item.receivedQuantity ?? "-"
-                                  )}
-                                </td>
-                              </tr>
-                            ))
-                          ) : (
-                            <tr>
-                              <td colSpan={6}>No items found for this purchase order.</td>
-                            </tr>
-                          )}
-                        </tbody>
-                      </table>
-                    </div>
-
-                    {isShippedStatus(selectedOrder.status) ? (
-                      <div className="franchisee-po__receipt-form">
-                        <label className="franchisee-po__receipt-label" htmlFor="franchisee-po-receipt-note">
-                          Receipt Note
-                        </label>
-                        <textarea
-                          id="franchisee-po-receipt-note"
-                          className="franchisee-po__receipt-note"
-                          value={receiptNote}
-                          onChange={(event) => setReceiptNote(event.target.value)}
-                          rows={3}
-                          placeholder="Received from warehouse"
-                        />
-                      </div>
-                    ) : null}
-
-                    {canCancelPurchaseOrder(selectedOrder) ? (
-                      <div className="franchisee-po__review-form">
-                        <label className="franchisee-po__receipt-label" htmlFor="franchisee-po-cancel-reason">
-                          Cancel Reason
-                        </label>
-                        <textarea
-                          id="franchisee-po-cancel-reason"
-                          className="franchisee-po__receipt-note"
-                          value={cancelReason}
-                          onChange={(event) => setCancelReason(event.target.value)}
-                          rows={3}
-                          placeholder="Enter cancel reason"
-                        />
-                      </div>
-                    ) : null}
-                  </>
-                )}
-
-                <div className="franchisee-po__modal-actions">
-                  {canEditPurchaseOrder(selectedOrder) && !editingOrder ? (
-                    <button
-                      type="button"
-                      className="franchisee-btn franchisee-btn--secondary"
-                      onClick={handleStartEdit}
-                      disabled={loadingEditData || approvingOrder || rejectingOrder || confirmingReceipt}
-                    >
-                      {loadingEditData ? "Loading edit..." : "Edit PO"}
-                    </button>
-                  ) : null}
-
-                  {editingOrder ? (
-                    <>
-                      <button
-                        type="button"
-                        className="franchisee-btn franchisee-btn--secondary"
-                        onClick={handleCancelEdit}
-                        disabled={savingOrder}
-                      >
-                        Cancel Edit
-                      </button>
-                      <button
-                        type="button"
-                        className="franchisee-btn franchisee-btn--primary"
-                        onClick={handleSaveEdit}
-                        disabled={!canSaveEdit}
-                      >
-                        {savingOrder ? "Saving..." : "Save Changes"}
-                      </button>
-                    </>
-                  ) : null}
-
-                  {canReviewManagerOrder ? (
-                    <>
-                      <button
-                        type="button"
-                        className="franchisee-btn franchisee-btn--primary"
-                        onClick={handleApproveOrder}
-                        disabled={approvingOrder || rejectingOrder}
-                      >
-                        {approvingOrder ? "Approving..." : "Approve"}
-                      </button>
-                      <button
-                        type="button"
-                        className="franchisee-btn franchisee-btn--secondary franchisee-po__reject-button"
-                        onClick={handleRejectOrder}
-                        disabled={!canRejectOrder}
-                      >
-                        {rejectingOrder ? "Rejecting..." : "Reject"}
-                      </button>
-                    </>
-                  ) : null}
-
-                  {isShippedStatus(selectedOrder.status) ? (
-                    <button
-                      type="button"
-                      className="franchisee-btn franchisee-btn--primary"
-                      onClick={handleConfirmReceipt}
-                      disabled={!canConfirmReceipt}
-                    >
-                      {confirmingReceipt ? "Confirming..." : "Confirm Receipt"}
-                    </button>
-                  ) : null}
-
-                  {canCancelPurchaseOrder(selectedOrder) && !editingOrder ? (
-                    <button
-                      type="button"
-                      className="franchisee-btn franchisee-btn--secondary franchisee-po__danger-button"
-                      onClick={handleCancelPurchaseOrder}
-                      disabled={!canSubmitCancel}
-                    >
-                      {cancellingOrder ? "Cancelling..." : "Cancel PO"}
-                    </button>
-                  ) : null}
-
-                  <button
-                    type="button"
-                    className="franchisee-btn franchisee-btn--secondary"
-                    onClick={handleCloseDetail}
-                  >
-                    Close
-                  </button>
-                </div>
-              </>
-            ) : (
-              <div className="franchisee-feedback franchisee-feedback--error">
-                Unable to load purchase order detail.
-              </div>
-            )}
-          </div>
-        </div>
-      ) : null}
+      <FranchiseePurchaseOrderDetailModal
+        selectedOrderId={selectedOrderId}
+        selectedOrder={selectedOrder}
+        detailLoading={detailLoading}
+        handleCloseDetail={handleCloseDetail}
+        editingOrder={editingOrder}
+        statusClassName={statusClassName}
+        getStatusLabel={getStatusLabel}
+        fmtDate={fmtDate}
+        fmtMoney={fmtMoney}
+        editNote={editNote}
+        setEditNote={setEditNote}
+        addableProducts={addableProducts}
+        addProductVariantId={addProductVariantId}
+        setAddProductVariantId={setAddProductVariantId}
+        addProductQuantity={addProductQuantity}
+        setAddProductQuantity={setAddProductQuantity}
+        isPositiveInteger={isPositiveInteger}
+        handleAddEditItem={handleAddEditItem}
+        productsLoading={productsLoading}
+        editItems={editItems}
+        handleEditItemChange={handleEditQuantityChange}
+        handleRemoveEditItem={handleRemoveEditItem}
+        isValidReceivedQuantity={isValidReceivedQuantity}
+        receiptQuantities={receiptQuantities}
+        handleReceiptQuantityChange={handleReceiptQuantityChange}
+        isShippedPurchaseOrderStatus={isShippedPurchaseOrderStatus}
+        receiptNote={receiptNote}
+        setReceiptNote={setReceiptNote}
+        canCancelFranchiseePurchaseOrder={canCancelFranchiseePurchaseOrder}
+        cancelReason={cancelReason}
+        setCancelReason={setCancelReason}
+        canEditFranchiseePurchaseOrder={canEditFranchiseePurchaseOrder}
+        loadingEditData={loadingEditData}
+        approvingOrder={approvingOrder}
+        rejectingOrder={rejectingOrder}
+        confirmingReceipt={confirmingReceipt}
+        handleStartEdit={handleStartEdit}
+        savingOrder={savingOrder}
+        handleCancelEdit={handleCancelEdit}
+        handleSaveEdit={handleSaveEdit}
+        canSaveEdit={canSaveEdit}
+        canReviewManagerOrder={canReviewManagerOrder}
+        handleApproveOrder={handleApproveOrder}
+        canRejectOrder={canRejectOrder}
+        handleRejectOrder={handleRejectOrder}
+        canConfirmReceipt={canConfirmReceipt}
+        handleConfirmReceipt={handleConfirmReceipt}
+        canSubmitCancel={canSubmitCancel}
+        handleCancelPurchaseOrder={handleCancelPurchaseOrder}
+      />
     </FranchiseeShell>
   );
 };
-
 export default FranchiseePurchaseOrdersPage;
+
+
+
+
+
+
+

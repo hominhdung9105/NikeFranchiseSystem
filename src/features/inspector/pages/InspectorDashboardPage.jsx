@@ -1,18 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+﻿import { useEffect, useMemo, useState } from "react";
+import { formatDate } from "@/shared/utils/formatters.js";
 import InspectorShell from "../components/InspectorShell.jsx";
 import { getInspectorDashboard } from "../api/inspectorApi.js";
 import "./InspectorDashboardPage.css";
-
-const formatDate = (value) => {
-  if (!value) return "-";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "-";
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).format(date);
-};
 
 const emptyDashboard = {
   totalAssignedStores: 0,
@@ -124,7 +114,7 @@ const InspectorDashboardPage = () => {
                   <span>{store.region || "-"}</span>
                   <span className="inspector-dashboard__pill">{store.status || "Unknown"}</span>
                   <span>{store.progressUpdates} updates</span>
-                  <span>{formatDate(store.createdAt)}</span>
+                  <span>{formatDate(store.createdAt, "en-GB")}</span>
                 </article>
               ))}
 
@@ -140,3 +130,4 @@ const InspectorDashboardPage = () => {
 };
 
 export default InspectorDashboardPage;
+

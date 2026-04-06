@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+﻿import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { formatDateTime } from "@/shared/utils/formatters.js";
 import InspectorShell from "../components/InspectorShell.jsx";
 import InspectorProgressForm from "../components/InspectorProgressForm.jsx";
 import InspectorProgressTimeline from "../components/InspectorProgressTimeline.jsx";
@@ -17,19 +18,6 @@ const createInitialForm = () => ({
   image: null,
   advanceStoreStage: false,
 });
-
-const formatDateTime = (value) => {
-  if (!value) return "-";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "-";
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
-};
 
 const InspectorStoresPage = () => {
   const [stores, setStores] = useState([]);
@@ -194,7 +182,7 @@ const InspectorStoresPage = () => {
                 progressLoading={progressLoading}
                 progressError={progressError}
                 progressList={progressList}
-                formatDateTime={formatDateTime}
+                formatDateTime={(value) => formatDateTime(value, "en-GB")}
               />
             </div>
           </div>
@@ -205,3 +193,4 @@ const InspectorStoresPage = () => {
 };
 
 export default InspectorStoresPage;
+

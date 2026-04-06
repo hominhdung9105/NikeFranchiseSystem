@@ -4,6 +4,8 @@ import ManagerMenu from "../components/managerMenu/ManagerMenu";
 import ManagerShiftPlannerGrid from "../components/ManagerShiftPlannerGrid.jsx";
 import ManagerShiftPlannerModal from "../components/ManagerShiftPlannerModal.jsx";
 import ManagerShiftPlannerToolbar from "../components/ManagerShiftPlannerToolbar.jsx";
+import ManagerFeedbackMessage from "../components/ManagerFeedbackMessage.jsx";
+import ManagerStatCards from "../components/ManagerStatCards.jsx";
 import { getManagerStaffDirectory } from "@/shared/api/managerStaff.js";
 import {
   createManagerShift,
@@ -11,6 +13,7 @@ import {
   getManagerShifts,
   updateManagerShift,
 } from "@/shared/api/shifts.js";
+import { formatDate, formatDateTime } from "@/shared/utils/formatters.js";
 import "./managerShared.css";
 import "./ManagerShiftSchedulePage.css";
 
@@ -69,19 +72,6 @@ const toIsoDateRange = (fromDate, toDate) => ({
   to: `${toDateInput(toDate)}T23:59:59Z`,
 });
 
-const formatDateTime = (value) => {
-  if (!value) return "-";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "-";
-  return new Intl.DateTimeFormat("en-US", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
-};
-
 const formatDuration = (startAt, endAt) => {
   const start = new Date(startAt);
   const end = new Date(endAt);
@@ -94,7 +84,8 @@ const formatDuration = (startAt, endAt) => {
 const formatMonthTitle = (value) =>
   new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" }).format(normalizeDate(value));
 
-const formatDayNumber = (value) => new Intl.DateTimeFormat("en-US", { day: "2-digit", month: "2-digit" }).format(normalizeDate(value));
+const formatDayNumber = (value) =>
+  formatDate(normalizeDate(value), "en-US", { day: "2-digit", month: "2-digit" });
 
 const formatSlotTime = (slot) => `${String(slot.startHour).padStart(2, "0")}:00 - ${String(slot.endHour).padStart(2, "0")}:00`;
 
@@ -103,7 +94,7 @@ const formatShiftHoverText = (shift) => {
   const lines = [
     name,
     `${shift.slot.label} (${formatSlotTime(shift.slot)})`,
-    `${formatDateTime(shift.startAt)} - ${formatDateTime(shift.endAt)}`,
+    `${formatDateTime(shift.startAt, "en-US")} - ${formatDateTime(shift.endAt, "en-US")}`,
   ];
 
   if (shift.note) {
@@ -449,24 +440,14 @@ const ManagerShiftSchedulePage = () => {
 
       <ManagerMenu />
 
-      <section className="manager-stat-grid">
-        <article className="manager-surface manager-stat">
-          <div className="manager-stat__label">Store Team Members</div>
-          <div className="manager-stat__value">{staffDirectory.length}</div>
-        </article>
-        <article className="manager-surface manager-stat">
-          <div className="manager-stat__label">Filled Shift Slots</div>
-          <div className="manager-stat__value">{filledSlotCount}</div>
-        </article>
-        <article className="manager-surface manager-stat">
-          <div className="manager-stat__label">Open Shift Slots</div>
-          <div className="manager-stat__value">{openSlotCount}</div>
-        </article>
-        <article className="manager-surface manager-stat">
-          <div className="manager-stat__label">Scheduled Hours</div>
-          <div className="manager-stat__value">{totalScheduledHours.toFixed(1)}h</div>
-        </article>
-      </section>
+      <ManagerStatCards
+        items={[
+          { label: "Store Team Members", value: staffDirectory.length },
+          { label: "Filled Shift Slots", value: filledSlotCount },
+          { label: "Open Shift Slots", value: openSlotCount },
+          { label: "Scheduled Hours", value: `${totalScheduledHours.toFixed(1)}h` },
+        ]}
+      />
 
       <section className="manager-surface manager-shifts-page">
         <ManagerShiftPlannerToolbar
@@ -490,9 +471,9 @@ const ManagerShiftSchedulePage = () => {
           ))}
         </div>
 
-        {staffLoading ? <div className="manager-feedback">Loading store staff...</div> : null}
-        {staffError ? <div className="manager-feedback manager-feedback--error">{staffError}</div> : null}
-        {apiError ? <div className="manager-feedback manager-feedback--error">{apiError}</div> : null}
+        {staffLoading ? <ManagerFeedbackMessage>Loading store staff...</ManagerFeedbackMessage> : null}
+        {staffError ? <ManagerFeedbackMessage tone="error">{staffError}</ManagerFeedbackMessage> : null}
+        {apiError ? <ManagerFeedbackMessage tone="error">{apiError}</ManagerFeedbackMessage> : null}
 
         <ManagerShiftPlannerGrid
           loading={loading}
@@ -538,3 +519,7 @@ const ManagerShiftSchedulePage = () => {
 };
 
 export default ManagerShiftSchedulePage;
+
+
+
+

@@ -1,18 +1,12 @@
-import { request } from "@/shared/api/http.js";
+﻿import { request } from "@/shared/api/http.js";
 import { flattenInventoryRecords, normalizeInventoryRecord } from "@/shared/utils/inventory.js";
+import {
+  isPendingFranchiseeApprovalPurchaseOrderStatus,
+  normalizePurchaseOrderStatus,
+  resolvePurchaseOrderSourceType,
+} from "@/shared/utils/purchaseOrders.js";
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK_API !== "false";
-
-const PURCHASE_ORDER_STATUS_MAP = {
-  1: "Draft",
-  2: "Submitted",
-  3: "Approved",
-  4: "Shipped",
-  5: "Delivered",
-  6: "Rejected",
-  7: "PendingFranchiseeApproval",
-  8: "CancelledByFranchisee",
-};
 
 const unwrapResponse = (payload) => {
   if (payload?.succeeded === false) {
@@ -207,43 +201,6 @@ const normalizeStore = (store = {}) => ({
   managerName: store.managerName || store.manager?.fullName || "",
 });
 
-const normalizePurchaseOrderStatus = (status) => {
-  if (typeof status === "number") {
-    return PURCHASE_ORDER_STATUS_MAP[status] || String(status);
-  }
-
-  return String(status || "Unknown");
-};
-
-const normalizeStatusKey = (status = "") => String(status || "").replace(/[\s_-]+/g, "").toLowerCase();
-
-const isPendingFranchiseeApprovalStatus = (status) =>
-  normalizeStatusKey(status) === "pendingfranchiseeapproval";
-
-const isSubmittedStatus = (status) => normalizeStatusKey(status) === "submitted";
-
-const normalizeSourceType = (order = {}) => {
-  const rawSource =
-    order.sourceType ??
-    order.source ??
-    order.purchaseOrderSource ??
-    order.createdByRole ??
-    order.createdByType ??
-    order.createdBy;
-
-  const normalizedSource = String(rawSource || "").trim().toLowerCase();
-
-  if (order.isManagerCreated === true || normalizedSource === "manager") {
-    return "Manager";
-  }
-
-  if (order.isManagerCreated === false || normalizedSource === "franchisee") {
-    return "Franchisee";
-  }
-
-  return isPendingFranchiseeApprovalStatus(order.status) ? "Manager" : "Franchisee";
-};
-
 const toMoneyNumber = (value) => {
   if (value === null || value === undefined || value === "") return null;
   const number = Number(value);
@@ -333,8 +290,8 @@ const normalizePurchaseOrder = (order = {}) => ({
   note: order.note || "",
   rejectReason: order.rejectReason || "",
   cancelReason: order.cancelReason || "",
-  sourceType: normalizeSourceType(order),
-  isManagerCreated: normalizeSourceType(order) === "Manager",
+  sourceType: resolvePurchaseOrderSourceType(order),
+  isManagerCreated: resolvePurchaseOrderSourceType(order) === "Manager",
   isEditable: typeof order.isEditable === "boolean" ? order.isEditable : null,
   editableUntil: order.editableUntil || null,
   totalAmount: toMoneyNumber(order.totalAmount),
@@ -929,6 +886,7 @@ export async function rejectFranchiseePurchaseOrder(id, rejectReason) {
   const data = unwrapResponse(payload);
   return data ? normalizePurchaseOrder(data) : null;
 }
+
 
 
 
