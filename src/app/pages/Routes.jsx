@@ -25,6 +25,9 @@ const FranchiseeDashboardPage = lazy(() => import("@/features/franchisee").then(
 const FranchiseeStorePage = lazy(() => import("@/features/franchisee").then((m) => ({ default: m.FranchiseeStorePage })));
 const FranchiseeStaffPage = lazy(() => import("@/features/franchisee").then((m) => ({ default: m.FranchiseeStaffPage })));
 const FranchiseePurchaseOrdersPage = lazy(() => import("@/features/franchisee").then((m) => ({ default: m.FranchiseePurchaseOrdersPage })));
+const FranchiseePurchaseOrderPaymentResultPage = lazy(() =>
+  import("@/features/franchisee/pages/FranchiseePurchaseOrderPaymentResultPage/FranchiseePurchaseOrderPaymentResultPage.jsx")
+);
 const FranchiseeContractsPage = lazy(() => import("@/features/franchisee").then((m) => ({ default: m.FranchiseeContractsPage })));
 const FranchiseeContractPreviewPage = lazy(() => import("@/features/franchisee/pages/FranchiseeContractPreviewPage/FranchiseeContractPreviewPage.jsx"));
 
@@ -68,6 +71,8 @@ const AppRoutes = () => {
         <Route path="/franchisee/stores" element={<FranchiseeStorePage />} />
         <Route path="/franchisee/staff" element={<FranchiseeStaffPage />} />
         <Route path="/franchisee/purchase-orders" element={<FranchiseePurchaseOrdersPage />} />
+        <Route path="/franchisee/purchase-orders/payment-result" element={<FranchiseePurchaseOrderPaymentResultPage />} />
+        <Route path="/purchase-orders/payment-result" element={<Navigate to="/franchisee/purchase-orders/payment-result" replace />} />
         <Route path="/franchisee/contracts" element={<FranchiseeContractsPage />} />
         <Route path="/franchisee/contracts/:contractId" element={<FranchiseeContractPreviewPage />} />
 

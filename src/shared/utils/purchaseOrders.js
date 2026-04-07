@@ -7,6 +7,8 @@
   6: "Rejected",
   7: "PendingFranchiseeApproval",
   8: "CancelledByFranchisee",
+  9: "AwaitingPayment",
+  10: "Paid",
 };
 
 export const normalizePurchaseOrderStatus = (status) => {
@@ -30,7 +32,7 @@ export const isShippedPurchaseOrderStatus = (status) =>
   normalizePurchaseOrderStatusKey(status) === "shipped";
 
 export const isClosedPurchaseOrderStatus = (status) =>
-  ["approved", "delivered", "rejected", "cancelledbyfranchisee"].includes(
+  ["approved", "delivered", "rejected", "cancelledbyfranchisee", "paid"].includes(
     normalizePurchaseOrderStatusKey(status)
   );
 
@@ -90,7 +92,7 @@ export const canCancelFranchiseePurchaseOrder = (order) =>
 export const getPurchaseOrderStatusTone = (status = "") => {
   const normalized = normalizePurchaseOrderStatusKey(status);
 
-  if (normalized === "approved" || normalized === "delivered") {
+  if (normalized === "approved" || normalized === "delivered" || normalized === "paid") {
     return "success";
   }
 

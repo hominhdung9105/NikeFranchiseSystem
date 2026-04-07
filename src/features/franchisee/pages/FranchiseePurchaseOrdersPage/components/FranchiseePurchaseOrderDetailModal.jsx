@@ -53,6 +53,9 @@ const FranchiseePurchaseOrderDetailModal = ({
   canSubmitCancel,
   cancellingOrder,
   handleCancelPurchaseOrder,
+  canInitVnpayPayment,
+  initializingPayment,
+  handleInitVnpayPayment,
 }) => {
   if (!selectedOrderId) return null;
 
@@ -297,6 +300,17 @@ const FranchiseePurchaseOrderDetailModal = ({
             )}
 
             <div className="franchisee-po__modal-actions">
+              {canInitVnpayPayment ? (
+                <button
+                  type="button"
+                  className="franchisee-btn franchisee-btn--primary"
+                  onClick={handleInitVnpayPayment}
+                  disabled={initializingPayment}
+                >
+                  {initializingPayment ? "Redirecting..." : "Thanh toán qua VNPAY"}
+                </button>
+              ) : null}
+
               {canEditFranchiseePurchaseOrder(selectedOrder) && !editingOrder ? (
                 <button
                   type="button"

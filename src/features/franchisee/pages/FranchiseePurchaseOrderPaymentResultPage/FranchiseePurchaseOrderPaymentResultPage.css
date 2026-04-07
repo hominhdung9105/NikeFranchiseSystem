@@ -1,0 +1,128 @@
+.franchisee-payment-result {
+  display: grid;
+  gap: 18px;
+}
+
+.franchisee-payment-result__hero {
+  display: grid;
+  gap: 14px;
+  position: relative;
+  overflow: hidden;
+}
+
+.franchisee-payment-result__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-weight: 800;
+}
+
+.franchisee-payment-result__badge--success {
+  background: rgba(46, 204, 113, 0.16);
+  color: #8cf0ae;
+}
+
+.franchisee-payment-result__badge--processing {
+  background: rgba(255, 176, 32, 0.16);
+  color: #ffd38a;
+}
+
+.franchisee-payment-result__badge--error {
+  background: rgba(239, 68, 68, 0.16);
+  color: #ffb3b3;
+}
+
+.franchisee-payment-result__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.franchisee-payment-result__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.franchisee-payment-result__grid div {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.franchisee-payment-result__grid span,
+.franchisee-payment-result__hint {
+  color: var(--text-secondary, #b7bfcc);
+}
+
+.franchisee-payment-result__confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.franchisee-payment-result__confetti span {
+  position: absolute;
+  top: -16px;
+  width: 8px;
+  height: 14px;
+  border-radius: 99px;
+  animation: franchisee-confetti-fall 1.8s ease-in infinite;
+}
+
+.franchisee-payment-result__confetti span:nth-child(1) {
+  left: 12%;
+  background: #ff8c1a;
+  animation-delay: 0s;
+}
+
+.franchisee-payment-result__confetti span:nth-child(2) {
+  left: 28%;
+  background: #3b82f6;
+  animation-delay: 0.2s;
+}
+
+.franchisee-payment-result__confetti span:nth-child(3) {
+  left: 50%;
+  background: #22c55e;
+  animation-delay: 0.4s;
+}
+
+.franchisee-payment-result__confetti span:nth-child(4) {
+  left: 68%;
+  background: #f97316;
+  animation-delay: 0.1s;
+}
+
+.franchisee-payment-result__confetti span:nth-child(5) {
+  left: 84%;
+  background: #eab308;
+  animation-delay: 0.35s;
+}
+
+@keyframes franchisee-confetti-fall {
+  0% {
+    transform: translateY(-20px) rotate(0deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(220px) rotate(220deg);
+    opacity: 0;
+  }
+}
+
+@media (max-width: 768px) {
+  .franchisee-payment-result__grid {
+    grid-template-columns: 1fr;
+  }
+}

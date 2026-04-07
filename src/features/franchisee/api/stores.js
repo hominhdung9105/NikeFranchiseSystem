@@ -282,6 +282,10 @@ const flattenInventoryItems = (items = [], storeId = "") =>
   });
 
 const normalizePurchaseOrder = (order = {}) => ({
+  statusId:
+    order.statusId ??
+    order.purchaseOrderStatusId ??
+    (typeof order.status === "number" && Number.isFinite(order.status) ? Number(order.status) : null),
   id: order.id || order.purchaseOrderId || "",
   code: order.code || order.purchaseOrderCode || "",
   storeId: order.storeId || order.store?.id || "",
@@ -543,6 +547,19 @@ export async function getPurchaseOrderById(id) {
 
   const payload = await request(`/api/purchase-orders/${id}`);
   return normalizePurchaseOrder(unwrapResponse(payload));
+}
+
+export async function initPurchaseOrderVnpayPayment(id, returnUrl) {
+  if (!id) {
+    throw new Error("Purchase order id is required.");
+  }
+
+  const payload = await request(`/api/franchisee/purchase-orders/${id}/payments/vnpay-init`, {
+    method: "POST",
+    body: JSON.stringify({ returnUrl }),
+  });
+
+  return unwrapResponse(payload);
 }
 
 export async function createPurchaseOrder({ storeId, note = "", items = [] }) {

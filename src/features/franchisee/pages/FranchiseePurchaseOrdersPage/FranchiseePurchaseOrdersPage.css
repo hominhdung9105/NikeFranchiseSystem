@@ -199,6 +199,63 @@
   color: #ffadad;
 }
 
+.franchisee-po__payment-popup-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1150;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(4, 7, 12, 0.72);
+}
+
+.franchisee-po__payment-popup {
+  width: min(520px, 100%);
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: linear-gradient(135deg, rgba(18, 21, 29, 0.98), rgba(12, 14, 20, 0.96));
+  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.35);
+  padding: 20px;
+  display: grid;
+  gap: 10px;
+}
+
+.franchisee-po__payment-popup h3 {
+  margin: 0;
+}
+
+.franchisee-po__payment-popup p {
+  margin: 0;
+  color: var(--text-secondary, #b7bfcc);
+}
+
+.franchisee-po__payment-popup-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  width: fit-content;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-weight: 800;
+}
+
+.franchisee-po__payment-popup-badge--success {
+  background: rgba(46, 204, 113, 0.16);
+  color: #8cf0ae;
+}
+
+.franchisee-po__payment-popup-badge--error {
+  background: rgba(239, 68, 68, 0.16);
+  color: #ffb3b3;
+}
+
+.franchisee-po__payment-popup-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
 @media (max-width: 768px) {
   .franchisee-po__modal-overlay {
     align-items: flex-end;

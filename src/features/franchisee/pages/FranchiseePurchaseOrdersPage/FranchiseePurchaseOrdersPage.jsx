@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import FranchiseeShell from "../../components/FranchiseeShell";
 import FranchiseePurchaseOrderDetailModal from "./components/FranchiseePurchaseOrderDetailModal.jsx";
 import FranchiseePurchaseOrderListSection from "./components/FranchiseePurchaseOrderListSection.jsx";
@@ -12,6 +12,7 @@ import {
   getPurchaseOrderEditData,
   getPurchaseOrderStatuses,
   getPurchaseOrders,
+  initPurchaseOrderVnpayPayment,
   rejectFranchiseePurchaseOrder,
   updatePurchaseOrder,
 } from "../../api/stores";
@@ -23,6 +24,7 @@ import {
   isManagerCreatedPurchaseOrder,
   isPendingFranchiseeApprovalPurchaseOrderStatus,
   isShippedPurchaseOrderStatus,
+  normalizePurchaseOrderStatusKey,
 } from "@/shared/utils/purchaseOrders.js";
 import "./FranchiseePurchaseOrdersPage.css";
 
@@ -46,6 +48,7 @@ const toEditItemDraft = (item) => ({
 });
 
 const FranchiseePurchaseOrdersPage = () => {
+  const location = useLocation();
   const navigate = useNavigate();
   const [orders, setOrders] = useState([]);
   const [statusOptions, setStatusOptions] = useState([]);
@@ -61,6 +64,7 @@ const FranchiseePurchaseOrdersPage = () => {
   const [confirmingReceipt, setConfirmingReceipt] = useState(false);
   const [approvingOrder, setApprovingOrder] = useState(false);
   const [rejectingOrder, setRejectingOrder] = useState(false);
+  const [initializingPayment, setInitializingPayment] = useState(false);
   const [receiptNote, setReceiptNote] = useState("Received from warehouse");
   const [receiptQuantities, setReceiptQuantities] = useState({});
   const [rejectReason, setRejectReason] = useState("");
@@ -71,6 +75,7 @@ const FranchiseePurchaseOrdersPage = () => {
   const [productsLoading, setProductsLoading] = useState(false);
   const [addProductVariantId, setAddProductVariantId] = useState("");
   const [addProductQuantity, setAddProductQuantity] = useState("1");
+  const [paymentPopup, setPaymentPopup] = useState(null);
 
   const loadPurchaseOrders = async () => {
     try {
@@ -90,6 +95,27 @@ const FranchiseePurchaseOrdersPage = () => {
   useEffect(() => {
     loadPurchaseOrders();
   }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const responseCode = params.get("vnp_ResponseCode") || "";
+    const transactionStatus = params.get("vnp_TransactionStatus") || "";
+
+    if (!responseCode && !transactionStatus) return;
+
+    const amount = Number(params.get("vnp_Amount") || 0);
+    const success = responseCode === "00" && (!transactionStatus || transactionStatus === "00");
+
+    setPaymentPopup({
+      success,
+      poId: params.get("poId") || "",
+      txnRef: params.get("vnp_TxnRef") || "-",
+      amount: amount > 0 ? amount / 100 : 0,
+      responseCode: responseCode || "-",
+    });
+
+    navigate("/franchisee/purchase-orders", { replace: true });
+  }, [location.search, navigate]);
 
   useEffect(() => {
     let cancelled = false;
@@ -274,6 +300,13 @@ const FranchiseePurchaseOrdersPage = () => {
     !editingOrder &&
     !cancellingOrder &&
     String(cancelReason || "").trim();
+
+  const canInitVnpayPayment =
+    Boolean(selectedOrder?.id) &&
+    !editingOrder &&
+    !initializingPayment &&
+    (Number(selectedOrder?.statusId) === 3 ||
+      normalizePurchaseOrderStatusKey(selectedOrder?.status) === "approved");
 
   const handleApproveOrder = async () => {
     if (!selectedOrder?.id || !canReviewManagerOrder) return;
@@ -466,6 +499,29 @@ const FranchiseePurchaseOrdersPage = () => {
     }
   };
 
+  const handleInitVnpayPayment = async () => {
+    if (!selectedOrder?.id || !canInitVnpayPayment) return;
+
+    try {
+      setInitializingPayment(true);
+      const returnUrl =
+        `${window.location.origin}/franchisee/purchase-orders` +
+        `?poId=${encodeURIComponent(selectedOrder.id)}`;
+      const response = await initPurchaseOrderVnpayPayment(selectedOrder.id, returnUrl);
+      const paymentUrl = response?.paymentUrl || response?.url || "";
+
+      if (!paymentUrl) {
+        throw new Error("Cannot initialize payment at the moment.");
+      }
+
+      window.location.href = paymentUrl;
+    } catch (apiError) {
+      toast.error(apiError.message || "Cannot initialize payment. Please try again.");
+    } finally {
+      setInitializingPayment(false);
+    }
+  };
+
   return (
     <FranchiseeShell
       title="Purchase Orders"
@@ -539,7 +595,55 @@ const FranchiseePurchaseOrdersPage = () => {
         canSubmitCancel={canSubmitCancel}
         cancellingOrder={cancellingOrder}
         handleCancelPurchaseOrder={handleCancelPurchaseOrder}
+        canInitVnpayPayment={canInitVnpayPayment}
+        initializingPayment={initializingPayment}
+        handleInitVnpayPayment={handleInitVnpayPayment}
       />
+
+      {paymentPopup ? (
+        <div className="franchisee-po__payment-popup-overlay" onClick={() => setPaymentPopup(null)}>
+          <div className="franchisee-po__payment-popup" onClick={(event) => event.stopPropagation()}>
+            <div
+              className={`franchisee-po__payment-popup-badge ${
+                paymentPopup.success
+                  ? "franchisee-po__payment-popup-badge--success"
+                  : "franchisee-po__payment-popup-badge--error"
+              }`}
+            >
+              {paymentPopup.success ? "Thanh toán thành công" : "Thanh toán chưa hoàn tất"}
+            </div>
+
+            <h3>
+              {paymentPopup.success
+                ? "Đơn hàng đã nhận thông tin thanh toán."
+                : "Giao dịch chưa thành công hoặc đã bị hủy."}
+            </h3>
+
+            <p>
+              PO: <strong>{paymentPopup.poId || "-"}</strong>
+            </p>
+            <p>
+              Txn Ref: <strong>{paymentPopup.txnRef}</strong>
+            </p>
+            <p>
+              Amount: <strong>{paymentPopup.amount ? fmtMoney(paymentPopup.amount) : "-"}</strong>
+            </p>
+            <p>
+              Response Code: <strong>{paymentPopup.responseCode}</strong>
+            </p>
+
+            <div className="franchisee-po__payment-popup-actions">
+              <button
+                type="button"
+                className="franchisee-btn franchisee-btn--primary"
+                onClick={() => setPaymentPopup(null)}
+              >
+                Đóng
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </FranchiseeShell>
   );
 };
