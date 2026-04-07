@@ -9,6 +9,8 @@ const PURCHASE_ORDER_STATUS_MAP = {
   6: "Rejected",
   7: "PendingFranchiseeApproval",
   8: "CancelledByFranchisee",
+  9: "AwaitingPayment",
+  10: "Paid",
 };
 
 const pickArray = (payload) => {
@@ -71,6 +73,10 @@ const normalizePurchaseOrderItem = (item = {}) => ({
 const normalizePurchaseOrder = (item = {}) => ({
   id: item.id || "",
   code: item.code || item.id || "",
+  statusId:
+    item.statusId ??
+    item.purchaseOrderStatusId ??
+    (typeof item.status === "number" && Number.isFinite(item.status) ? item.status : null),
   franchiseeId: item.franchiseeId || "",
   storeId: item.storeId || "",
   storeName: item.storeName || item.store?.name || item.name || "",

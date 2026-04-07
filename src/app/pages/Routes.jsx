@@ -5,6 +5,7 @@ import HomePage from "@/features/home/pages/HomePage.jsx";
 import SignInPage from "@/features/auth/pages/SignInPage.jsx";
 import PosPage from "@/features/staff/NikePosPage.jsx";
 import StaffShiftPage from "@/features/staff/StaffShiftPage.jsx";
+import StaffSalesOrdersPage from "@/features/staff/StaffSalesOrdersPage.jsx";
 import VnpayReturnPage from "@/features/staff/VnpayReturnPage.jsx";
 
 const NotFound = lazy(() => import("@/shared/pages/NotFound.jsx"));
@@ -58,6 +59,7 @@ const AppRoutes = () => {
         <Route path="/pos" element={<PosPage />} />
         <Route path="/payments/vnpay/return" element={<VnpayReturnPage />} />
         <Route path="/staff/shifts" element={<StaffShiftPage />} />
+        <Route path="/staff/sales-orders" element={<StaffSalesOrdersPage />} />
         <Route path="/staff/pos" element={<Navigate to="/pos" replace />} />
 
         <Route path="/manager/shift" element={<ManagerShiftSchedulePage />} />

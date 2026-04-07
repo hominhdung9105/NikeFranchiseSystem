@@ -7,6 +7,7 @@ import "./staff-shell.css";
 const navItems = [
   { label: "Shift Schedule", to: "/staff/shifts" },
   { label: "POS", to: "/pos" },
+  { label: "Sales Orders", to: "/staff/sales-orders" },
 ];
 
 const StaffShell = ({ title, subtitle, children }) => {

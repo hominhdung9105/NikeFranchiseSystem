@@ -307,7 +307,7 @@ const FranchiseePurchaseOrderDetailModal = ({
                   onClick={handleInitVnpayPayment}
                   disabled={initializingPayment}
                 >
-                  {initializingPayment ? "Redirecting..." : "Thanh toán qua VNPAY"}
+                  {initializingPayment ? "Redirecting..." : "Pay with VNPAY"}
                 </button>
               ) : null}
 

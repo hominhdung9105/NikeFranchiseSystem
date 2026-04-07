@@ -39,6 +39,12 @@ const getStatusLabel = (status, options = []) =>
       (Number.isFinite(Number(status)) && item.id === Number(status))
   )?.label || status || "Unknown";
 
+const canShipPurchaseOrder = (purchaseOrder) => {
+  if (!purchaseOrder) return false;
+
+  return Number(purchaseOrder.statusId) === 10 || String(purchaseOrder.status || "").trim() === "Paid";
+};
+
 const AdminPurchaseOrdersPage = () => {
   const [poList, setPoList] = useState([]);
   const [selectedPO, setSelectedPO] = useState(null);
@@ -304,7 +310,7 @@ const AdminPurchaseOrdersPage = () => {
                 </>
               )}
 
-              {selectedPO.status === "Approved" && (
+              {canShipPurchaseOrder(selectedPO) && (
                 <button
                   className="admin-po__btn admin-po__btn--deliver"
                   onClick={handleShip}
