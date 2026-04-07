@@ -17,6 +17,7 @@ import { formatCurrencyVnd, formatDateTime } from "@/shared/utils/formatters.js"
 import "./NikePosPage.css";
 
 const formatCurrency = formatCurrencyVnd;
+const FRONTEND_BASE_URL = (import.meta.env.VITE_FRONTEND_BASE_URL || "").replace(/\/$/, "");
 
 const formatVnpayDateTime = (value) => {
   const raw = String(value || "").trim();
@@ -258,7 +259,10 @@ const NikePosPage = () => {
         return;
       }
 
-      const paymentInit = await initPosVnpay(order.orderId, `${window.location.origin}/pos`);
+      const paymentInit = await initPosVnpay(
+        order.orderId,
+        `${FRONTEND_BASE_URL || window.location.origin}/pos`
+      );
       setPendingPayment({
         orderId: order.orderId,
         orderCode: order.orderCode,
