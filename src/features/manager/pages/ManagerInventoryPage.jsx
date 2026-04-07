@@ -17,6 +17,11 @@ const formatDate = (value) => {
   return String(value).replace("T", " ").slice(0, 19);
 };
 
+const formatPrice = (value) => {
+  if (value === null || value === undefined || Number.isNaN(Number(value))) return "-";
+  return `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(Number(value))} VND`;
+};
+
 const shortId = (value = "") => {
   const text = String(value || "");
   if (!text) return "-";
@@ -254,6 +259,7 @@ const ManagerInventoryPage = () => {
                             <span>Variant</span>
                             <span>SKU</span>
                             <span>Quantity</span>
+                            <span>Unit Price</span>
                             <span>Status</span>
                             <span>Updated</span>
                             {poMode ? <span>PO Qty</span> : null}
@@ -287,6 +293,7 @@ const ManagerInventoryPage = () => {
                                 </div>
                                 <div>{item.sku}</div>
                                 <div>{item.quantity}</div>
+                                <div>{formatPrice(item.unitPrice)}</div>
                                 <div>
                                   <span className={`manager-inventory__status ${item.isLowStock ? "manager-inventory__status--low" : "manager-inventory__status--healthy"}`}>
                                     {item.isLowStock ? "Low" : "Healthy"}

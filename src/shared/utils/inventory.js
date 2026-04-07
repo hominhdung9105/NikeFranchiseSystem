@@ -56,7 +56,10 @@ export const normalizeInventoryRecord = (item = {}, index = 0, options = {}) => 
       item.product?.size ||
       productDetails.size ||
       defaultText,
-    price: Number(item.price ?? productDetails.price ?? 0),
+    unitPrice: Number(
+      item.unitPrice ?? item.price ?? productDetails.unitPrice ?? productDetails.price ?? 0
+    ),
+    price: Number(item.price ?? item.unitPrice ?? productDetails.price ?? productDetails.unitPrice ?? 0),
     quantity,
     lowStockThreshold,
     updatedAt: item.updatedAt || item.lastUpdatedAt || item.lastUpdated || null,

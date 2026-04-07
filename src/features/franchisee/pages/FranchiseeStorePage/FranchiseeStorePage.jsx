@@ -22,6 +22,11 @@ const formatDate = (value) => {
   return String(value).replace("T", " ").slice(0, 19);
 };
 
+const formatPrice = (value) => {
+  if (value === null || value === undefined || Number.isNaN(Number(value))) return "-";
+  return `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(Number(value))} VND`;
+};
+
 const toQuantityValue = (value) => String(value ?? "").trim();
 
 const isPositiveInteger = (value) => /^[1-9]\d*$/.test(toQuantityValue(value));
@@ -456,6 +461,7 @@ const FranchiseeStorePage = () => {
                             <span>Variant</span>
                             <span>SKU</span>
                             <span>Quantity</span>
+                            <span>Unit Price</span>
                             <span>Status</span>
                             <span>Updated</span>
                             {poMode ? <span>PO Qty</span> : null}
@@ -488,6 +494,7 @@ const FranchiseeStorePage = () => {
                                 </div>
                                 <span>{item.sku || "-"}</span>
                                 <span>{item.quantity}</span>
+                                <span>{formatPrice(item.unitPrice)}</span>
                                 <span
                                   className={`inventory-status ${
                                     item.isLowStock ? "inventory-status--low" : "inventory-status--healthy"
