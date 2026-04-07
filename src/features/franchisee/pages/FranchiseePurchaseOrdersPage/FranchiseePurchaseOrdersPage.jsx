@@ -31,6 +31,7 @@ import "./FranchiseePurchaseOrdersPage.css";
 const fmtDate = (value) => formatDateTime(value, "en-US");
 
 const fmtMoney = formatCurrencyVnd;
+const FRONTEND_BASE_URL = (import.meta.env.VITE_FRONTEND_BASE_URL || "").replace(/\/$/, "");
 
 const statusClassName = (status = "") =>
   getPurchaseOrderStatusClassName(status, "franchisee-po__status");
@@ -505,7 +506,7 @@ const FranchiseePurchaseOrdersPage = () => {
     try {
       setInitializingPayment(true);
       const returnUrl =
-        `${window.location.origin}/franchisee/purchase-orders` +
+        `${FRONTEND_BASE_URL || window.location.origin}/franchisee/purchase-orders` +
         `?poId=${encodeURIComponent(selectedOrder.id)}`;
       const response = await initPurchaseOrderVnpayPayment(selectedOrder.id, returnUrl);
       const paymentUrl = response?.paymentUrl || response?.url || "";
