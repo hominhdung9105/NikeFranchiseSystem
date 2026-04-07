@@ -5,8 +5,6 @@ const ManagerShiftPlannerToolbar = ({
   movePlanner,
   setAnchorDate,
   toDateInput,
-  searchTerm,
-  setSearchTerm,
   anchorDate,
 }) => (
   <div className="manager-shifts-page__planner-header">
@@ -50,16 +48,6 @@ const ManagerShiftPlannerToolbar = ({
       <label className="manager-shifts-page__date-anchor">
         <span>Schedule Anchor</span>
         <input type="date" value={anchorDate} onChange={(event) => setAnchorDate(event.target.value)} />
-      </label>
-
-      <label className="manager-shifts-page__search">
-        <span>Search Team</span>
-        <input
-          type="search"
-          value={searchTerm}
-          onChange={(event) => setSearchTerm(event.target.value)}
-          placeholder="Search by name, email, or role"
-        />
       </label>
     </div>
   </div>

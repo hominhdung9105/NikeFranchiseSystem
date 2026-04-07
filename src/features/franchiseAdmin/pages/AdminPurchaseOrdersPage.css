@@ -10,26 +10,8 @@
 }
 
 .admin-po__filters {
-    display: flex;
-    gap: 12px;
-    flex-wrap: wrap;
+    grid-template-columns: 220px minmax(260px, 1fr);
     margin-bottom: 20px;
-}
-
-.admin-po__filters select,
-.admin-po__filters input {
-    height: 40px;
-    padding: 0 12px;
-    border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    background: rgba(255, 255, 255, 0.04);
-    color: var(--text-primary);
-    font-size: 0.9rem;
-    outline: none;
-}
-
-.admin-po__filters input::placeholder {
-    color: var(--text-secondary);
 }
 
 .admin-po__table {

@@ -29,6 +29,9 @@ const STATUS_CLASS_MAP = {
   closed:               "status-badge--withdrawn",
   pendingfranchiseeapproval: "status-badge--appointment-scheduled",
   cancelledbyfranchisee: "status-badge--withdrawn",
+  draft:     "status-badge--submitted",
+  shipped:   "status-badge--appointment-scheduled",
+  delivered: "status-badge--approved",
   // legacy
   pending:   "status-badge--submitted",
   approved:  "status-badge--approved",
@@ -40,8 +43,9 @@ const getStatusClassName = (status = "") => {
   return `status-badge ${STATUS_CLASS_MAP[key] || "status-badge--default"}`;
 };
 
-const StatusBadge = ({ status }) => {
-  return <span className={getStatusClassName(status)}>{status || "Unknown"}</span>;
+const StatusBadge = ({ status, className = "" }) => {
+  const extraClassName = String(className || "").trim();
+  return <span className={`${getStatusClassName(status)} ${extraClassName}`.trim()}>{status || "Unknown"}</span>;
 };
 
 export default StatusBadge;

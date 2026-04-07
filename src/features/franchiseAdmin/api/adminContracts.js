@@ -80,3 +80,11 @@ export const getAdminContractById = async (contractId) => {
   const payload = await request(`/api/admin/franchise/contracts/${contractId}`);
   return normalizeContract(payload?.data || payload);
 };
+
+export const terminateAdminContract = async (contractId) => {
+  const payload = await request(`/api/admin/franchise/contracts/${contractId}/terminate`, {
+    method: "PATCH",
+  });
+
+  return payload?.data ?? payload;
+};

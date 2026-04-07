@@ -4,7 +4,7 @@ import Pagination from "@/shared/components/molecules/pagination/Pagination";
 import { getContractStatuses } from "@/shared/api/statuses";
 import AdminMenu from "../../components/adminMenu/AdminMenu";
 import StatusBadge from "../../components/statusBadge/StatusBadge";
-import { getAdminContractById, getAdminContracts } from "../../api/adminContracts";
+import { getAdminContractById, getAdminContracts, terminateAdminContract } from "../../api/adminContracts";
 import "../ApplicationListPage/ApplicationListPage.css";
 import "../AdminShared.css";
 import "./AdminContractsPage.css";
@@ -56,6 +56,9 @@ const getStatusDisplayName = (status, options = []) =>
   status ||
   "Unknown";
 
+const isFullySignedStatus = (status) =>
+  String(status || "").toLowerCase().replace(/[^a-z]/g, "") === "fullysigned";
+
 const AdminContractsPage = () => {
   const [contracts, setContracts] = useState([]);
   const [selectedContract, setSelectedContract] = useState(null);
@@ -65,6 +68,7 @@ const AdminContractsPage = () => {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [terminating, setTerminating] = useState(false);
   const [apiError, setApiError] = useState("");
   const [pagination, setPagination] = useState({
     totalPages: 1,
@@ -154,6 +158,50 @@ const AdminContractsPage = () => {
       toast.error(error.message || "Unable to load contract detail.");
     } finally {
       setDetailLoading(false);
+    }
+  };
+
+  const handleTerminate = async () => {
+    if (!selectedContract?.id || !isFullySignedStatus(selectedContract.status)) return;
+
+    const confirmed = window.confirm("Terminate this contract?");
+    if (!confirmed) return;
+
+    try {
+      setTerminating(true);
+      const message = await terminateAdminContract(selectedContract.id);
+
+      toast.success(typeof message === "string" ? message : "Contract terminated successfully.");
+
+      setSelectedContract((current) =>
+        current
+          ? {
+              ...current,
+              status: "Terminated",
+            }
+          : current,
+      );
+
+      setContracts((current) =>
+        current.map((item) =>
+          item.id === selectedContract.id
+            ? {
+                ...item,
+                status: "Terminated",
+              }
+            : item,
+        ),
+      );
+    } catch (error) {
+      if (error?.status === 404) {
+        toast.error("Contract not found.");
+      } else if (error?.status === 409) {
+        toast.error("Only FullySigned contracts can be terminated.");
+      } else {
+        toast.error(error.message || "Unable to terminate contract.");
+      }
+    } finally {
+      setTerminating(false);
     }
   };
 
@@ -310,6 +358,16 @@ const AdminContractsPage = () => {
             ) : null}
 
             <div className="admin-contracts__actions">
+              {isFullySignedStatus(selectedContract.status) && (
+                <button
+                  className="admin-contracts__btn admin-contracts__btn--terminate"
+                  type="button"
+                  onClick={handleTerminate}
+                  disabled={terminating}
+                >
+                  {terminating ? "Terminating..." : "Terminate"}
+                </button>
+              )}
               <button className="admin-contracts__btn" type="button" onClick={() => setSelectedContract(null)}>
                 Close
               </button>

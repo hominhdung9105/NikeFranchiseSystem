@@ -15,7 +15,7 @@ const InspectorProgressTimeline = ({ progressLoading, progressError, progressLis
         {progressList.map((item) => (
           <article key={item.id} className="inspector-stores__timeline-card">
             <div className="inspector-stores__timeline-head">
-              <div>
+              <div className="inspector-stores__timeline-head-meta">
                 <strong>{item.stageName || "Progress"}</strong>
                 <small>{formatDateTime(item.createdAt)}</small>
               </div>

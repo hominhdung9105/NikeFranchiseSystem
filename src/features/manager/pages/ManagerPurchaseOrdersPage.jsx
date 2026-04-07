@@ -68,8 +68,20 @@ const getStatusLabel = (status, options = []) =>
       (Number.isFinite(Number(status)) && item.id === Number(status))
   )?.label || status || "Unknown";
 
-const formatManagerDateTime = (value) =>
-  value ? new Date(value).toLocaleString("vi-VN") : "-";
+const formatManagerDateTime = (value) => {
+  if (!value) return "-";
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return String(value);
+
+  return parsed.toLocaleString("en-GB", {
+    hour12: false,
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+};
 
 const ManagerPurchaseOrdersPage = () => {
   const navigate = useNavigate();

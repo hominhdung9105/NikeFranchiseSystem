@@ -1,3 +1,5 @@
+import StatusBadge from "@/features/franchiseAdmin/components/statusBadge/StatusBadge.jsx";
+
 const InspectorStoreList = ({ stores, selectedStoreId, onSelectStore }) => (
   <aside className="inspector-stores__sidebar">
     <div className="inspector-stores__panel">
@@ -23,7 +25,7 @@ const InspectorStoreList = ({ stores, selectedStoreId, onSelectStore }) => (
                 <small>{store.region || "-"}</small>
               </div>
               <div className="inspector-stores__store-meta">
-                <span>{store.status || "Unknown"}</span>
+                <StatusBadge status={store.status || "Unknown"} className="inspector-stores__status-badge" />
                 <span>{store.progressUpdates} updates</span>
               </div>
             </button>

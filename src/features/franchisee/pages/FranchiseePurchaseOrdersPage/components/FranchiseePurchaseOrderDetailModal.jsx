@@ -51,6 +51,7 @@ const FranchiseePurchaseOrderDetailModal = ({
   canConfirmReceipt,
   handleConfirmReceipt,
   canSubmitCancel,
+  cancellingOrder,
   handleCancelPurchaseOrder,
 }) => {
   if (!selectedOrderId) return null;

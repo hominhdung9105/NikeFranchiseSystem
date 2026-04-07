@@ -9,6 +9,17 @@
   min-width: 0;
 }
 
+.inspector-stores {
+  display: grid;
+  grid-template-columns: minmax(290px, 360px) minmax(0, 1fr);
+  gap: 24px;
+}
+
+.inspector-stores__sidebar,
+.inspector-stores__content {
+  min-width: 0;
+}
+
 .inspector-stores__content {
   display: grid;
 }
@@ -74,6 +85,7 @@
 .inspector-stores__store-card:hover {
   transform: translateY(-1px);
   border-color: rgba(255, 161, 74, 0.24);
+  box-shadow: 0 14px 24px rgba(0, 0, 0, 0.18);
 }
 
 .inspector-stores__store-card--active {
@@ -84,6 +96,16 @@
 .inspector-stores__store-main {
   display: grid;
   gap: 6px;
+}
+
+.inspector-stores__store-main strong,
+.inspector-stores__timeline-head strong {
+  color: var(--text-primary, #f5f7fb);
+}
+
+.inspector-stores__store-main strong {
+  font-size: 1.02rem;
+  line-height: 1.35;
 }
 
 .inspector-stores__store-main small,
@@ -98,6 +120,7 @@
 
 .inspector-stores__store-meta {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 12px;
@@ -111,6 +134,18 @@
   background: var(--surface-border);
   color: #f5f7fb;
   font-weight: 600;
+}
+
+.inspector-stores__status-badge {
+  min-width: auto;
+  width: fit-content;
+  padding: 7px 12px;
+  font-size: 0.76rem;
+  line-height: 1;
+}
+
+.inspector-stores__status-badge--hero {
+  margin-top: 2px;
 }
 
 .inspector-stores__hero {
@@ -127,6 +162,10 @@
   border: 1px solid var(--surface-border-soft);
   display: grid;
   gap: 8px;
+}
+
+.inspector-stores__hero-card .status-badge {
+  justify-self: start;
 }
 
 .inspector-stores__hero-card span {
@@ -219,22 +258,25 @@
   flex-wrap: wrap;
 }
 
-.inspector-stores__primary {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0.9rem 1.1rem;
-  border: 0;
-  border-radius: 14px;
-  cursor: pointer;
-  font-weight: 700;
-  background: linear-gradient(135deg, #ff9f43, #ff6b35);
-  color: #111;
+.inspector-stores__timeline-head {
+  align-items: flex-start;
 }
 
-.inspector-stores__primary:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
+.inspector-stores__timeline-head-meta {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.inspector-stores__timeline-head strong {
+  display: block;
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+.inspector-stores__timeline-head small {
+  display: block;
+  margin-top: 0;
 }
 
 .inspector-stores__timeline-card p {
@@ -246,6 +288,7 @@
   color: #ffbe73;
   text-decoration: none;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .inspector-stores__link:hover {
@@ -285,6 +328,11 @@
 
   .inspector-stores__form-grid {
     grid-template-columns: 1fr;
+  }
+
+  .inspector-stores__timeline-head {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }
 

@@ -52,12 +52,12 @@ export async function rejectAdminSiteInspection(inspectionId, body = {}) {
 }
 
 export async function getAdminApplications(params = {}) {
-  const { page = 1, pageSize = 20, status, preferredRegion, search } = params;
+  const { page = 1, pageSize = 20, status, region, search } = params;
   const searchParams = new URLSearchParams();
   searchParams.set("page", String(page));
   searchParams.set("pageSize", String(pageSize));
   if (status && status !== "All") searchParams.set("status", status);
-  if (preferredRegion && preferredRegion !== "All") searchParams.set("preferredRegion", preferredRegion);
+  if (region && region !== "All") searchParams.set("region", region);
   if (search && search.trim()) searchParams.set("search", search.trim());
 
   const json = await request(`/api/admin/franchise/applications?${searchParams.toString()}`);

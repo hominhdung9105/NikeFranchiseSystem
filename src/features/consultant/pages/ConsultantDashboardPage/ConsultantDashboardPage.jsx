@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import StatusBadge from "@/features/franchiseAdmin/components/statusBadge/StatusBadge";
 import ConsultantMenu from "../../components/ConsultantMenu/ConsultantMenu";
 import { getConsultantDashboard } from "../../api/consultantApi";
 import { getApplicationStatuses } from "@/shared/api/statuses.js";
@@ -152,7 +153,12 @@ const ConsultantDashboardPage = () => {
                         <td>{item.code}</td>
                         <td>{item.fullName}</td>
                         <td>{item.region}</td>
-                        <td>{getStatusLabel(item.status, statusOptions)}</td>
+                        <td>
+                          <StatusBadge
+                            status={getStatusLabel(item.status, statusOptions)}
+                            className="consultant-status-badge"
+                          />
+                        </td>
                         <td>{String(item.assignedAt || "").slice(0, 10) || "—"}</td>
                       </tr>
                     ))}

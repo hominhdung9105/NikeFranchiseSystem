@@ -1,4 +1,5 @@
 import { ImagePlus, Save } from "lucide-react";
+import StatusBadge from "@/features/franchiseAdmin/components/statusBadge/StatusBadge.jsx";
 
 const InspectorProgressForm = ({
   selectedStore,
@@ -21,7 +22,7 @@ const InspectorProgressForm = ({
     <div className="inspector-stores__hero">
       <div className="inspector-stores__hero-card">
         <span>Status</span>
-        <strong>{selectedStore?.status || "Unknown"}</strong>
+        <StatusBadge status={selectedStore?.status || "Unknown"} className="inspector-stores__status-badge inspector-stores__status-badge--hero" />
       </div>
       <div className="inspector-stores__hero-card">
         <span>Region</span>

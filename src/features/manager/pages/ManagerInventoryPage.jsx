@@ -269,7 +269,7 @@ const ManagerInventoryPage = () => {
                                 key={item.id}
                                 className={`manager-inventory__variant-row manager-inventory__variant-grid ${
                                   poMode ? "manager-inventory__variant-grid--po" : ""
-                                } ${isSelected ? "manager-inventory__variant-row--selected" : ""}`}
+                                } ${item.isLowStock ? "manager-inventory__variant-row--low" : ""} ${isSelected ? "manager-inventory__variant-row--selected" : ""}`}
                               >
                                 {poMode ? (
                                   <label className="manager-inventory__checkbox-wrap">
@@ -282,8 +282,8 @@ const ManagerInventoryPage = () => {
                                 ) : null}
 
                                 <div className="manager-inventory__variant-meta">
-                                  <strong>{item.color}</strong>
-                                  <span>{`Size ${item.size} / Threshold ${item.lowStockThreshold}`}</span>
+                                  <div className="manager-inventory__variant-name">{item.color || "Default"}</div>
+                                  <div className="manager-inventory__variant-sub">{`Size ${item.size || "-"} / Threshold ${item.lowStockThreshold}`}</div>
                                 </div>
                                 <div>{item.sku}</div>
                                 <div>{item.quantity}</div>

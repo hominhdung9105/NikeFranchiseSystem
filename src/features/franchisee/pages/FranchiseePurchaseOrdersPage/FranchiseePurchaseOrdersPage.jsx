@@ -537,6 +537,7 @@ const FranchiseePurchaseOrdersPage = () => {
         canConfirmReceipt={canConfirmReceipt}
         handleConfirmReceipt={handleConfirmReceipt}
         canSubmitCancel={canSubmitCancel}
+        cancellingOrder={cancellingOrder}
         handleCancelPurchaseOrder={handleCancelPurchaseOrder}
       />
     </FranchiseeShell>

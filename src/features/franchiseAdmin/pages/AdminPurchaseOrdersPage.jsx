@@ -165,7 +165,7 @@ const AdminPurchaseOrdersPage = () => {
 
       <AdminMenu />
 
-      <div className="admin-po__filters">
+      <div className="filters admin-po__filters">
         <select value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="All">Status: All</option>
           {statusOptions.map((item) => (
@@ -177,7 +177,7 @@ const AdminPurchaseOrdersPage = () => {
 
         <input
           type="search"
-          placeholder="Search by PO code, store ID, franchisee ID..."
+          placeholder="Search by PO code or store name..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -188,8 +188,7 @@ const AdminPurchaseOrdersPage = () => {
           <thead>
             <tr>
               <th>PO Code</th>
-              <th>Franchisee ID</th>
-              <th>Store ID</th>
+              <th>Store Name</th>
               <th>Date</th>
               <th>Status</th>
               <th>Total</th>
@@ -203,8 +202,7 @@ const AdminPurchaseOrdersPage = () => {
                 onClick={() => handleOpenDetail(po.id)}
               >
                 <td>{po.code}</td>
-                <td>{shortId(po.franchiseeId)}</td>
-                <td>{shortId(po.storeId)}</td>
+                <td>{po.storeName || "-"}</td>
                 <td>{formatDate(po.createdAt)}</td>
                 <td>
                   <StatusBadge status={getStatusLabel(po.status, statusOptions)} />

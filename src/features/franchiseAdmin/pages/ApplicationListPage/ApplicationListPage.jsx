@@ -21,8 +21,6 @@ const ApplicationListPage = () => {
   const [status, setStatus] = useState("All");
   const [region, setRegion] = useState("All");
   const [search, setSearch] = useState("");
-  const [fromDate, setFromDate] = useState("");
-  const [toDate, setToDate] = useState("");
   const [applications, setApplications] = useState([]);
   const [statuses, setStatuses] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -38,7 +36,7 @@ const ApplicationListPage = () => {
 
   useEffect(() => {
     setPage(1);
-  }, [status, region, search, fromDate, toDate]);
+  }, [status, region, search]);
 
   useEffect(() => {
     const loadApplications = async () => {
@@ -48,7 +46,7 @@ const ApplicationListPage = () => {
 
         const response = await getAdminApplications({
           status,
-          preferredRegion: region,
+          region,
           search,
           page,
           pageSize: PAGE_SIZE,
@@ -70,7 +68,7 @@ const ApplicationListPage = () => {
     };
 
     loadApplications();
-  }, [status, region, search, fromDate, toDate, page]);
+  }, [status, region, search, page]);
 
   const data = applications;
 
@@ -78,7 +76,7 @@ const ApplicationListPage = () => {
     <section className="admin-page">
       <header className="admin-page__header">
         <h1>Franchise Application List</h1>
-        <p>Manage applications by status, region, and submission date.</p>
+        <p>Manage applications by status and region.</p>
         {!!apiError && <p className="application-list__feedback application-list__feedback--error">{apiError}</p>}
       </header>
 
@@ -94,24 +92,10 @@ const ApplicationListPage = () => {
 
         <select value={region} onChange={(event) => setRegion(event.target.value)}>
           <option value="All">Region: All</option>
-          <option value="Hồ Chí Minh">Ho Chi Minh</option>
-          <option value="Hà Nội">Ha Noi</option>
-          <option value="Đà Nẵng">Da Nang</option>
+          <option value="North">North (Miền Bắc)</option>
+          <option value="Central">Central (Miền Trung)</option>
+          <option value="South">South (Miền Nam)</option>
         </select>
-
-        <input
-          type="date"
-          value={fromDate}
-          onChange={(event) => setFromDate(event.target.value)}
-          aria-label="From date"
-        />
-
-        <input
-          type="date"
-          value={toDate}
-          onChange={(event) => setToDate(event.target.value)}
-          aria-label="To date"
-        />
 
         <input
           type="search"

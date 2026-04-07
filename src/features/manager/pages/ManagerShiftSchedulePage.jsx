@@ -161,7 +161,6 @@ const intervalsOverlap = (startA, endA, startB, endB) => startA < endB && endA >
 const ManagerShiftSchedulePage = () => {
   const [viewMode, setViewMode] = useState("week");
   const [anchorDate, setAnchorDate] = useState(toDateInput(new Date()));
-  const [searchTerm, setSearchTerm] = useState("");
   const [staffDirectory, setStaffDirectory] = useState([]);
   const [staffLoading, setStaffLoading] = useState(true);
   const [staffError, setStaffError] = useState("");
@@ -231,20 +230,9 @@ const ManagerShiftSchedulePage = () => {
     [staffDirectory]
   );
 
-  const filteredStaffDirectory = useMemo(() => {
-    const keyword = searchTerm.trim().toLowerCase();
-    if (!keyword) return staffDirectory;
-
-    return staffDirectory.filter((staff) =>
-      [staff.fullName, staff.email, staff.username, resolveRoleLabel(staff)]
-        .filter(Boolean)
-        .some((value) => String(value).toLowerCase().includes(keyword))
-    );
-  }, [searchTerm, staffDirectory]);
+  const filteredStaffDirectory = staffDirectory;
 
   const plannerShifts = useMemo(() => {
-    const keyword = searchTerm.trim().toLowerCase();
-
     return shifts
       .map((shift) => {
         const slot = getSlotForShift(shift);
@@ -256,23 +244,8 @@ const ManagerShiftSchedulePage = () => {
           slot,
           dayKey,
         };
-      })
-      .filter((shift) => {
-        if (!keyword) return true;
-
-        return [
-          shift.note,
-          shift.staffUserId,
-          shift.staff?.fullName,
-          shift.staff?.email,
-          shift.staff?.username,
-          resolveRoleLabel(shift.staff || {}),
-          shift.slot.label,
-        ]
-          .filter(Boolean)
-          .some((value) => String(value).toLowerCase().includes(keyword));
       });
-  }, [searchTerm, shifts, staffById]);
+  }, [shifts, staffById]);
 
   const plannerLookup = useMemo(() => {
     const lookup = new Map();
@@ -457,8 +430,6 @@ const ManagerShiftSchedulePage = () => {
           movePlanner={movePlanner}
           setAnchorDate={setAnchorDate}
           toDateInput={toDateInput}
-          searchTerm={searchTerm}
-          setSearchTerm={setSearchTerm}
           anchorDate={anchorDate}
         />
 

@@ -139,6 +139,17 @@
   cursor: pointer;
 }
 
+.admin-contracts__btn--terminate {
+  border-color: rgba(239, 68, 68, 0.35);
+  background: rgba(239, 68, 68, 0.14);
+  color: #ffb4b4;
+}
+
+.admin-contracts__btn--terminate:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 @media (max-width: 900px) {
   .admin-contracts__filters {
     grid-template-columns: 1fr;
