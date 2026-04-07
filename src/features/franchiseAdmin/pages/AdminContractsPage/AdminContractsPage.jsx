@@ -69,6 +69,7 @@ const AdminContractsPage = () => {
   const [loading, setLoading] = useState(true);
   const [detailLoading, setDetailLoading] = useState(false);
   const [terminating, setTerminating] = useState(false);
+  const [confirmTerminateOpen, setConfirmTerminateOpen] = useState(false);
   const [apiError, setApiError] = useState("");
   const [pagination, setPagination] = useState({
     totalPages: 1,
@@ -164,8 +165,11 @@ const AdminContractsPage = () => {
   const handleTerminate = async () => {
     if (!selectedContract?.id || !isFullySignedStatus(selectedContract.status)) return;
 
-    const confirmed = window.confirm("Terminate this contract?");
-    if (!confirmed) return;
+    setConfirmTerminateOpen(true);
+  };
+
+  const handleConfirmTerminate = async () => {
+    if (!selectedContract?.id || !isFullySignedStatus(selectedContract.status)) return;
 
     try {
       setTerminating(true);
@@ -202,6 +206,7 @@ const AdminContractsPage = () => {
       }
     } finally {
       setTerminating(false);
+      setConfirmTerminateOpen(false);
     }
   };
 
@@ -363,7 +368,7 @@ const AdminContractsPage = () => {
                   className="admin-contracts__btn admin-contracts__btn--terminate"
                   type="button"
                   onClick={handleTerminate}
-                  disabled={terminating}
+                  disabled={terminating || confirmTerminateOpen}
                 >
                   {terminating ? "Terminating..." : "Terminate"}
                 </button>
@@ -373,6 +378,36 @@ const AdminContractsPage = () => {
               </button>
             </div>
           </div>
+
+          {confirmTerminateOpen ? (
+            <div className="admin-contracts__confirm-overlay" onClick={() => setConfirmTerminateOpen(false)}>
+              <div className="admin-contracts__confirm-dialog" onClick={(event) => event.stopPropagation()}>
+                <h3>Confirm Termination</h3>
+                <p>
+                  Are you sure you want to terminate contract <strong>{selectedContract.code || "-"}</strong>?
+                </p>
+
+                <div className="admin-contracts__confirm-actions">
+                  <button
+                    type="button"
+                    className="admin-contracts__btn"
+                    onClick={() => setConfirmTerminateOpen(false)}
+                    disabled={terminating}
+                  >
+                    Keep Contract
+                  </button>
+                  <button
+                    type="button"
+                    className="admin-contracts__btn admin-contracts__btn--terminate"
+                    onClick={handleConfirmTerminate}
+                    disabled={terminating}
+                  >
+                    {terminating ? "Terminating..." : "Confirm Terminate"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : null}
         </div>
       )}
     </section>

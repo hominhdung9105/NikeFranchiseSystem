@@ -150,6 +150,42 @@
   cursor: not-allowed;
 }
 
+.admin-contracts__confirm-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 1100;
+}
+
+.admin-contracts__confirm-dialog {
+  width: min(440px, 92vw);
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(135deg, rgba(18, 21, 29, 0.98), rgba(10, 13, 20, 0.96));
+  padding: 20px;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.42);
+}
+
+.admin-contracts__confirm-dialog h3 {
+  margin: 0 0 10px;
+}
+
+.admin-contracts__confirm-dialog p {
+  margin: 0;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.admin-contracts__confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+
 @media (max-width: 900px) {
   .admin-contracts__filters {
     grid-template-columns: 1fr;
